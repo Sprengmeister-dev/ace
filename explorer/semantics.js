@@ -274,7 +274,7 @@ function meaningMap(m,{withLedger=true}={}){
   if(passive&&attr(v.ARG0,'--PSV')==='apsv')features.push('passive');
   const tense=attr(v.ARG0,'TENSE'), perfect=attr(v.ARG0,'PERF')==='+';
   if(tense==='fut')features.push(perfect?'futurePerfect':'future');
-  else if(perfect)features.push('perfect');
+  else if(perfect)features.push(['past','pst'].includes(tense)?'pastPerfect':'perfect');
   else if(tense==='pres')features.push('present');
   else if(['past','pst'].includes(tense))features.push('past');
   const clause=m.clauses?.find(s=>s.a<=v.a&&v.b<=s.b);
@@ -577,6 +577,7 @@ const meaningBadges={
  past:['Vergangenheit','Past','M3 5v5h5M3.4 10A9 9 0 1 1 4 16m8-9v5l-3 2'],
  future:['Zukunft','Future','M21 5v5h-5m4.6 0A9 9 0 1 0 20 16M12 7v5l3 2'],
  futurePerfect:['Futur II','Future perfect','M21 5v5h-5m4.6 0A9 9 0 1 0 20 16M8 12l3 3 5-6'],
+ pastPerfect:['Plusquamperfekt','Past perfect','M4 5h16v16H4ZM8 3v5m8-5v5M4 10h16m-9 3-3 2.5 3 2.5m5-5-3 2.5 3 2.5'],
  perfect:['Perfekt','Perfect','M5 5.5h14a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2ZM7.5 3v5m9-5v5M8 14.5l2.8 2.8 5.5-5.5'],
  passive:['Passiv','Passive','M3 8h17l-4-4m5 12H4l4 4']
 };

@@ -158,6 +158,10 @@ In the Explorer, **Passive ranking** brings the two readings in which the woman 
 
 Run `python3 explorer/passive.py /path/to/gg/lexicon.tdl` after updating the lexicon and restart the server. This generates a local index of human senses in `build/gg-human.json`. Without it the ranking can still recognize first and second person and explicit viewpoints.
 
+### When no reading is found
+
+The Explorer highlights potential causes in German and English. It can quote the word reported in a lexical gap and check small changes to capitalization, spelling, compounds, punctuation, articles or verb forms. Only a variant that ACE parses under the current settings is shown. The check is local and limited to 12 candidates in a single batch with a 1.5 second budget. A successful variant suggests a possible change. The original sentence may also be grammatical. The input changes only when the user selects the variant. Successful parses, including guesses about proper names, do not trigger this diagnostic.
+
 ### Optional local retry
 
 After a failed parse the Explorer can offer a second attempt. Train the local model from [UD German GSD](https://universaldependencies.org/treebanks/de_gsd/index.html) training data ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). The second command optionally indexes the installed GG noun stems.

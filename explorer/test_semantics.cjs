@@ -17,7 +17,9 @@ const aside='Peter schläft (er kommt?).',title='Kennst du den Roman „Wo warst
 const future='Wird der Mann die Frau mit dem Fernglas sehen?',futurePerfect='Er wird geschlafen haben.';
 const passivePerfect='Wird der Mann von der Frau mit dem Fernglas gesehen worden sein?';
 const surprise='Nun sieh mal einer an!',exclaim='Guck mal an!',command='Sieh ihn an!',address='Hilf mir mal einer!';
-const samples=[...examples,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const pluperfect='Der Mann hatte die Frau gesehen.',pastArrival='Der Mann war gekommen.';
+const presentPerfect='Der Mann hat die Frau gesehen.',earlier='Ich glaube, dass er geschlafen hatte.';
+const samples=[...examples,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -70,6 +72,11 @@ assert.equal(passiveMaps.filter(m=>m.cards[0].cols.some(c=>c.text==='von der Fra
 for(const m of passiveMaps)assert.deepEqual(badges(app.meaningTitle(m)),
   [['ques','Frage'],['passive','Passiv'],['futurePerfect','Futur II']]);
 assert.deepEqual(badges(app.meaningTitle(model(futurePerfect))),[['prop','Aussage'],['futurePerfect','Futur II']]);
+for(const sentence of [pluperfect,pastArrival]){
+ assert.deepEqual(badges(app.meaningTitle(model(sentence))),[['prop','Aussage'],['pastPerfect','Plusquamperfekt']]);
+}
+assert.deepEqual(badges(app.meaningTitle(model(presentPerfect))),[['prop','Aussage'],['perfect','Perfekt']]);
+assert.deepEqual(badges(app.meaningDiagram(model(earlier))),[['present','Gegenwart'],['pastPerfect','Plusquamperfekt']]);
 assert.match(app.typeHint('fut'),/Zukunft/);
 assert.deepEqual(badges(app.meaningTitle(model(where)))[0],['ques','Frage']);
 assert.deepEqual(badges(app.meaningDiagram(model(passive))),[]);
@@ -187,6 +194,7 @@ assert.match(model(where).heading,/location/);
 assert.match(model(nested).heading,/parts/);
 assert.equal(model(tag).force,'Tag question');
 assert.deepEqual(badges(app.meaningTitle(model(future))),[['ques','Question'],['future','Future']]);
+assert.deepEqual(badges(app.meaningTitle(model(pluperfect))),[['prop','Statement'],['pastPerfect','Past perfect']]);
 assert.match(app.typeHint('fut'),/Future/);
 assert.deepEqual(badges(app.meaningTitle(model(tag))),[['tag','Tag question'],['present','Present']]);
 assert.equal(model(dative).items.find(n=>n.text==='dem Kind').label,'To whom?');

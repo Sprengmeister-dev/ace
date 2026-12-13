@@ -91,7 +91,8 @@ MASS-UNIT|Maßeinheit für eine Menge, etwa „Liter“ in „ein Liter Wasser�
 E|Zeit und Darstellungsweise eines Vorgangs, z. B. Gegenwart und Wirklichkeitsform.|Time and manner of presenting an event, such as present tense and indicative mood.
 TENSE|Zeitform des Verbs, z. B. „geht“ gegenüber „ging“.|Verb tense, for example “geht” (goes) versus “ging” (went).
 MOOD|Aussageweise, etwa „ist“ für eine Feststellung oder „wäre“ für eine Möglichkeit.|Mood, for example “ist” for a statement or “wäre” for a possibility.
-PERF PERFECTIVE|Merkmal für Perfekt oder Abschluss eines Vorgangs, abhängig von der Verbform.|Marks the perfect or the completion of an event, depending on the verb form.
+PERF|Ein Plus ergibt je nach Zeitform (TENSE) Perfekt, Plusquamperfekt oder Futur II.|A plus combines with TENSE to mark the present perfect, past perfect or future perfect.
+PERFECTIVE|Bezeichnet einen Vorgang als Ganzes.|Presents an event as a whole.
 STAT STATIVE|Beschreibt der Ausdruck einen Zustand wie „wissen“?|Does this expression describe a state like “knowing”?
 SF|Satzfunktion. Wird etwas ausgesagt, gefragt oder verlangt?|Sentence function. Is this a statement, question or command?
 LABEL-NAME|Kürzel für diesen Knoten im Syntaxbaum.|Short label for this node in the syntax tree.
@@ -409,7 +410,7 @@ nf-pp|Eine mit einer Präposition eingeleitete Angabe, etwa „im Garten“.|A m
 nf-pp-aux|Bei einer Angabe vor der Verbgruppe prüft die Grammatik, ob hier ein gebeugtes Hilfsverb folgt.|For a modifier before a verb cluster, the grammar checks whether a finite auxiliary follows here.
 secondary-state|Angaben dazu, welchen Zustand ein Partizip beschreibt und für wen oder was er gilt.|Information about the state described by a participle and who or what is in that state.
 nonresult-transitive-le|Verb mit Objekt, etwa „sehen“. Dass man jemanden sieht, versetzt ihn allein noch in keinen neuen Zustand.|Verb with an object, like “sehen” (see). Seeing someone does not by itself put them in a new state.
-past|Vergangenheit, etwa „er ging“.|Past tense, as in “er ging” (he went).
+past|Vergangenheit, etwa „er ging“. Zusammen mit PERF + ergibt sich das Plusquamperfekt, etwa „er war gegangen“.|Past tense, as in “he went”. Combined with PERF + this gives the past perfect, as in “he had gone”.
 fut|Zukunft, etwa „er wird gehen“. Zusammen mit PERF + steht die Form im Futur II, etwa „er wird gegangen sein“.|Future tense, as in “he will go”. With PERF + this is the future perfect, as in “he will have gone”.
 perfect|Perfekt, etwa „er ist gegangen“.|Perfect tense, as in “er ist gegangen” (he has gone).
 finite|Gebeugtes Verb mit Person und Zahl, etwa „geht“.|Finite verb marked for person and number, such as “geht”.

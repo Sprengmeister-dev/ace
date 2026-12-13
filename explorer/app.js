@@ -73,6 +73,44 @@ function resizeInput(){
 function message(text=''){
  $('notice').hidden=!text;$('notice').textContent=text;
 }
+function showDiagnostic(){
+ const {kind,word,suggestion}=result.diagnostic||{kind:'structure'};
+ const reasons={
+  lexicon:L('Für „'+word+'“ findet ACE hier keinen passenden Lexikoneintrag. Prüfe die Schreibweise und die Wortform. Auch im Wörterbuch der Grammatik kann ein Eintrag fehlen.',
+            'ACE cannot find a matching entry for “'+word+'” here. Check the spelling and inflection. The grammar may also be missing an entry.'),
+  coverage:L('Für einen Teil der Eingabe findet ACE keine passende Wortanalyse. Prüfe ungewöhnliche Schreibweisen und zusammengesetzte Wörter.',
+             'ACE could not analyze part of the input as words. Check unusual spellings and compounds.'),
+  case:L('Es könnte an der Groß- und Kleinschreibung liegen.','Capitalization may be the issue.'),
+  spelling:L('Im DE-Modus könnte hier ein ß nötig sein. Für Schweizer Schreibweisen kannst du CH wählen.',
+             'In DE mode this word may need ß. Select CH for Swiss spelling.'),
+  comma:L('Prüfe die Kommasetzung an der Satzgrenze.','Check the comma at the clause boundary.'),
+  end:L('Am Satzende fehlt möglicherweise ein Satzzeichen.','The sentence may need final punctuation.'),
+  pair:L('Prüfe, ob alle Klammern und Anführungszeichen ein Gegenstück haben.',
+         'Check for an unmatched bracket or quotation mark.'),
+  article:L('Der Artikel passt möglicherweise in Genus, Zahl oder Fall nicht zum Nomen.',
+            'The article may not agree with the noun in gender, number or case.'),
+  verb:L('Prüfe, ob die Verbform zum Subjekt passt.','Check whether the verb agrees with the subject.'),
+  join:L('Prüfe das Fugen-s zwischen den Teilen des zusammengesetzten Wortes.',
+         'Check the linking s between the parts of the compound.'),
+  structure:L('ACE konnte die Wörter nicht zu einem vollständigen Satz verbinden. Prüfe die Wortstellung und die Ergänzungen des Verbs. Auch ein korrekter Satz kann der Grammatik noch fehlen.',
+              'ACE could not combine the words into a complete sentence. Check word order and the complements of the verb. The grammar may also lack support for a valid sentence.')
+ };
+ const title=L('Keine vollständige Analyse','No complete analysis');
+ const variant=suggestion?'<div class="variant"><small>'+L('Mit dieser Variante findet ACE eine Analyse','ACE found a reading for this variant')+'</small><div lang="de">'+esc(suggestion)+'</div></div>':'';
+ const accept=suggestion?'<button type="button" id="tryVariant" class="primary">'+L('Variante analysieren','Analyze variant')+'</button>':'';
+ const retry=result.canEstimate?'<button type="button" id="estimate" class="'+(suggestion?'':'primary')+'">'+L('Mit Wortartschätzung versuchen','Retry with estimated word classes')+'</button>':'';
+ $('panels').innerHTML='<div class="diagnostic"><div role="status"><h2>'+title+'</h2><p>'+esc(reasons[kind]||reasons.structure)+'</p>'+variant+'</div><div class="choices">'+accept+retry+'</div></div>';
+ if(suggestion)$('tryVariant').onclick=()=>{
+  if(input.value.trim()!==result.sentence)return;
+  input.value=suggestion;resizeInput();analyze();
+ };
+ if(result.canEstimate)$('estimate').onclick=()=>analyze(input.value.trim()===result.sentence);
+ syncDiagnostic();
+}
+function syncDiagnostic(){
+ const panel=document.querySelector('.diagnostic');
+ if(panel)panel.querySelectorAll('button').forEach(b=>b.disabled=input.value.trim()!==result.sentence);
+}
 async function analyze(estimate=false){
  if(busy||!input.value.trim())return;
  busy=true;for(const button of spellingButtons)button.disabled=true;strictCase.disabled=$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
@@ -90,12 +128,7 @@ async function analyze(estimate=false){
   result=await api({sentence:input.value.trim(),estimate,spelling,strictCase:strictCase.getAttribute('aria-pressed')!=='false'});rows=result.analyses;
   $('count').textContent=rows.length+(result.truncated?'+':'');
   if(!rows.length){
-    const prompt=result.canEstimate
-      ? '<button class="primary" id="estimate" type="button">Mit Wortarten und Wortergänzungen erneut versuchen</button>'
-      : 'Versuche eine andere Formulierung.';
-    const hint=result.strictCase?'Prüfe auch die Groß- und Kleinschreibung.<br>':'';
-    $('panels').innerHTML='<div class="empty">Keine vollständige Analyse gefunden.<br>'+hint+prompt+'</div>';
-    if(result.canEstimate)$('estimate').onclick=()=>analyze(input.value.trim()===result.sentence);
+    showDiagnostic();
     if(estimate)message('Auch der zweite Versuch ergab keine Analyse.');
     return;
   }
@@ -981,10 +1014,10 @@ strictCase.onclick=()=>{
  strictCase.setAttribute('aria-pressed',String(strictCase.getAttribute('aria-pressed')==='false'));
  analyze();
 };
-input.oninput=resizeInput;
+input.oninput=()=>{resizeInput();syncDiagnostic()};
 input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();analyze()}};
 input.onpaste=e=>{
- e.preventDefault();input.setRangeText(e.clipboardData.getData('text').replace(/\s+/g,' '),input.selectionStart,input.selectionEnd,'end');resizeInput();
+ e.preventDefault();input.setRangeText(e.clipboardData.getData('text').replace(/\s+/g,' '),input.selectionStart,input.selectionEnd,'end');resizeInput();syncDiagnostic();
 };
 window.onresize=()=>{resizeInput();fit(false)};
 new ResizeObserver(()=>fit(false)).observe($('panels'));

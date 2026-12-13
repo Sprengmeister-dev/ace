@@ -13,9 +13,10 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 if __package__:
-    from . import passive, word_classes
+    from . import diagnostics, passive, word_classes
     from .mrs_groups import group_readings
 else:
+    import diagnostics
     import passive
     import word_classes
     from mrs_groups import group_readings
@@ -74,15 +75,15 @@ def tree(d, labels, sentence):
 
 
 def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH'):
-    cmd = [str(BUILD / 'ace'), '-g', str(BUILD / 'gg.dat'), '--report-both',
-           '-n', str(LIMIT + 1), '--max-chart-megabytes', '900',
-           '--max-unpack-megabytes', '900']
-    if rank:
-        cmd[3:6] = ['-R', '-n', str(rank), '--feature-rank', str(rank)]
+    base = [str(BUILD / 'ace'), '-g', str(BUILD / 'gg.dat')]
+    options = ['--max-chart-megabytes', '900', '--max-unpack-megabytes', '900']
     if spelling == 'DE':
-        cmd.append('--no-swiss-spelling')
+        options.append('--no-swiss-spelling')
     if not strict_case:
-        cmd.append('--ignore-case')
+        options.append('--ignore-case')
+    report = (['-R', '-n', str(rank), '--feature-rank', str(rank)] if rank else
+              ['--report-both', '-n', str(LIMIT + 1)])
+    cmd = base + report + options
     start = time.monotonic()
     hints = []
     text = sentence
@@ -91,7 +92,7 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH'):
         # Use the same grammar tokenizer as the first attempt, including
         # punctuation and original character offsets. ACE -E exits 255 even
         # when successful because this mode produces no readings.
-        tokens = subprocess.run(cmd[:3] + ['-E', '-v'], input=sentence+'\n',
+        tokens = subprocess.run(base + ['-E', '-v'], input=sentence+'\n',
                                 capture_output=True, encoding='utf8', timeout=8, env=env)
         seq = word_classes.aligned(sentence, tokens.stdout)
         text, hints = word_classes.tagged_input(seq)
@@ -124,7 +125,11 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH'):
         analyses.append(dict(mrs=mrs,
                              tree=tree(sexpr(udf), sexpr(labels), sentence), udf=udf))
     stats = re.search(r'added (\d+) / \d+ edges.*RAM:\s*(\d+)k', proc.stderr)
-    return dict(sentence=sentence, strictCase=strict_case, spelling=spelling, analyses=analyses, groups=group_readings(analyses), ms=elapsed,
+    diagnostic = None
+    if not analyses:
+        diagnostic = diagnostics.explain(sentence, proc.stderr, base + options, env,
+                                         strict_case, spelling, 45 - (time.monotonic() - start))
+    return dict(diagnostic=diagnostic, sentence=sentence, strictCase=strict_case, spelling=spelling, analyses=analyses, groups=group_readings(analyses), ms=elapsed,
                 readingOrder=passive.reading_order(analyses, BUILD),
                 estimates=hints, canEstimate=not analyses and not estimate and word_classes.MODEL.is_file(),
                 truncated=len(rows) > LIMIT, edges=int(stats[1]) if stats else None,

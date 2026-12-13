@@ -158,7 +158,8 @@ function initLanguage(){
     language=code;
     try{localStorage.setItem('ace.language',code)}catch{}
     apply();
-    if(view==='mrs')render();
+    if(document.querySelector('.diagnostic'))showDiagnostic();
+    else if(view==='mrs')render();
    };
    container.append(b);
   }
