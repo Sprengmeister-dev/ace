@@ -347,9 +347,23 @@ int didsent;
 int feature_rank = 0;
 static int reading_number;
 
+// A compiler-generated intersection such as g(614) has no stable meaning
+// across grammars. Report its actual supertypes once per requested reading.
+static void write_intersection(struct type *t, unsigned char *seen)
+{
+	if(!t || strncmp(t->name, "g(", 2) || seen[t->tnum])return;
+	seen[t->tnum] = 1;
+	printf("TYPE %s", t->name);
+	for(int i = 0; i < t->nparents; i++)
+		printf(" %s", t->parents[i]->name);
+	putchar('\n');
+	for(int i = 0; i < t->nparents; i++)
+		write_intersection(t->parents[i], seen);
+}
+
 // One LUI-style feature structure per derivation node, in preorder.
 // Shared values retain ACE's local coindex tags within each structure.
-static void write_features(struct hypothesis *h)
+static void write_features(struct hypothesis *h, unsigned char *seen)
 {
 	extern int dag_print_style;
 	int old_style = dag_print_style;
@@ -359,10 +373,20 @@ static void write_features(struct hypothesis *h)
 	if(!buf)exit(EXIT_FAILURE);
 	snprint_dg(buf, size + 1, h->dg);
 	printf("AVM %d %s\n", h->eid, buf);
+	for(char *p = buf; (p = strstr(p, "#D[g(")); )
+	{
+		p += 3;
+		char *end = strchr(p, ')');
+		if(!end)break;
+		char saved = end[1];
+		end[1] = 0;
+		write_intersection(th_lookup_type(default_type_hierarchy(), p), seen);
+		end[1] = saved;
+	}
 	free(buf);
 	dag_print_style = old_style;
 	for(int i = 0; i < h->edge->have; i++)
-		write_features(h->rhslist[i]);
+		write_features(h->rhslist[i], seen);
 }
 int	show_probability = 0;
 
@@ -446,7 +470,10 @@ int parse_show_result(struct hypothesis	*hyp, struct mrs	*mrs, double	prob)
 		char *check = hypothesis_to_dstring(hyp);
 		printf("UDF %s\n", check);
 		free(check);
-		write_features(hyp);
+		unsigned char *seen = calloc(default_type_hierarchy()->ntypes, 1);
+		if(!seen)exit(EXIT_FAILURE);
+		write_features(hyp, seen);
+		free(seen);
 	}
 	if(parse_callback)
 		parse_callback(hyp, mrs);

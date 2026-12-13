@@ -1,0 +1,148 @@
+'use strict';
+let language='de';
+try{if(localStorage.getItem('ace.language')==='en')language='en'}catch{}
+const L=(de,en)=>language==='en'?en:de;
+const uiStrings=new Map(`ACE Explorer · Deutsche Grammatik|ACE Explorer · German grammar
+GG 1311 · Deutsch|GG 1311 · German
+Lokal|Local
+Hilfe|Help
+Beispiele|Examples
+Deutscher Satz|German sentence
+Deutschen Satz eingeben …|Enter a German sentence …
+Analysieren|Analyze
+Analysiere …|Analyzing …
+ACE analysiert den Satz …|ACE is analyzing the sentence …
+Analysen|Analyses
+Rang oder Regel suchen|Search by rank or rule
+Rang oder Regel …|Rank or rule …
+Syntaxbaum|Syntax tree
+Semantik|Semantics
+Rohdaten|Raw data
+Vergleichen|Compare
+Baumdarstellung|Tree layout
+Kompakt|Compact
+Alle Regeln|All rules
+Alle Phrasen ausklappen|Expand all phrases
+Alle öffnen|Expand all
+Zur nächsten abweichenden Phrase springen|Jump to the next differing phrase
+Abweichung →|Difference →
+Verkleinern|Zoom out
+Vergrößern|Zoom in
+Originalgröße|Actual size
+Baum einpassen|Fit tree
+Schließen|Close
+Merkmalsmatrix|Feature matrix
+Vollbild|Full screen
+Fensteransicht|Exit full screen
+Keine vollständige Analyse gefunden.|No complete analysis found.
+Versuche eine andere Formulierung.|Try rephrasing your sentence.
+MRS-Gruppen|MRS groups
+Chart-Kanten|Chart edges
+ACE inkl. Start|ACE incl. startup
+Die ersten 500 Analysen werden angezeigt. Die MRS-Gruppen beziehen sich auf diese Auswahl.|Showing the first 500 analyses. MRS groups refer to this selection.
+Anfrage fehlgeschlagen.|Request failed.
+Server nicht erreichbar. Öffne ACE Explorer erneut.|Server unavailable. Reopen ACE Explorer.
+ACE konnte den Satz nicht abschließen. Bitte kürze ihn.|ACE could not finish parsing. Try a shorter sentence.
+Bitte einen Satz mit höchstens 320 Zeichen eingeben.|Please enter a sentence of up to 320 characters.
+ACE bearbeitet gerade einen anderen Satz.|ACE is processing another sentence.
+Zeitlimit von 45 Sekunden erreicht. Bitte kürze den Satz.|The 45-second time limit was reached. Try a shorter sentence.
+Parserausgabe nicht lesbar. Bitte ACE mit --report-both neu bauen.|Cannot read the parser output. Rebuild ACE with --report-both.
+Merkmale und Ableitung stimmen nicht überein.|The features do not match the derivation.
+Keine Treffer|No matches
+Identische MRS|Identical MRS
+Unterschiedliche MRS|Different MRS
+Nur A|A only
+Nur B|B only
+Gemeinsame Regeln in Grau|Shared rules in gray
+Wort · Lexikoneintrag   Knoten · Merkmale   ⊖ · Phrase einklappen|Word · Lexical entry   Node · Features   ⊖ · Collapse phrase
+Satz|Clause
+Präposition|Preposition
+Sonstige|Other
+Phrase ausklappen|Expand phrase
+Phrase einklappen|Collapse phrase
+Ableitung · UDF|Derivation · UDF
+Skopusbedingungen|Scope constraints
+Kern|Core
+Alle Merkmale|All features
+Merkmal oder Typ …|Feature or type …
+Merkmal, Typ oder Pfad suchen|Find a feature, type or path
+Ansicht zurücksetzen|Reset view
+Attribut-Wert-Matrix|Attribute-value matrix
+Mauszeiger oder Tippen für Erklärungen · Zahl für Bezüge|Hover or tap for definitions · Select a number for links
+Schrift verkleinern|Decrease font size
+Schrift vergrößern|Increase font size
+Auswahl schließen|Clear selection
+Wurzel|Root
+Regel der Phrase|Phrase rule
+AVM kopieren|Copy AVM
+Merkmale werden geladen …|Loading features …
+Kopiert|Copied
+Kopieren fehlgeschlagen|Copy failed
+Ausgewählte Semantik · MRS|Selected semantics · MRS
+Alle Analysen · JSON|All analyses · JSON`.split('\n').map(row=>row.split('|')));
+
+function english(s){
+ if(uiStrings.has(s))return uiStrings.get(s);
+ return s.replace(/^ACE-Score /,'ACE score ')
+  .replace(/^Syntaxbaum /,'Syntax tree ').replace(/ – mit Pfeiltasten scrollen$/,' – scroll with arrow keys')
+  .replace(/^Horizontal scrollen /,'Scroll horizontally ').replace(/^Originalgröße /,'Actual size ')
+  .replace(/^(.*) – Lexikoneintrag /,'$1 – Lexical entry ').replace(/ · Merkmale öffnen$/,' · Open features')
+  .replace(/ – Merkmale$/,' – Features').replace(/ aufklappen$/,' expand').replace(/ zuklappen$/,' collapse')
+  .replace(/^Lexikoneintrag · /,'Lexical entry · ').replace(/(^|· )Analyse /,'$1Analysis ').replace(/(^|· )Kante /,'$1Edge ')
+  .replace(/^(\d+) Unterschiede? /,'$1 differences ').replace(/^1 differences /,'1 difference ').replace(/^Unterschied /,'Difference ')
+  .replace(/^MRS (\d+) · (\d+) Relationen$/,'MRS $1 · $2 relations')
+  .replace(/· Alle Vorkommen markiert$/,'· All occurrences highlighted')
+  .replace(/^Die MRS-Ausgaben sind zeichengetreu gleich\./,'The MRS outputs are identical.')
+  .replace(/^Die MRS-Ausgaben unterscheiden sich\./,'The MRS outputs differ.')
+  .replace(/Variable anklicken, um Bezüge zu markieren\.$/,'Select a variable to highlight its links.')
+  .replace(/Originalausgabe von ACE$/,'Original ACE output')
+  .replace(/^Koreferenz /,'Shared value ').replace(/ Pfade$/,' paths').replace(/ Vorkommen$/,' occurrences')
+  .replace(/^(\d+) Treffer$/,'$1 matches').replace(/^1 matches$/,'1 match');
+}
+
+// Keep the German UI source for live switching. Only visit controls and
+// labels, never sentence text, AVM contents, rule names or raw parser data.
+const originals=new WeakMap();
+function translate(node,attr){
+  const value=attr?node.getAttribute(attr):node.nodeValue;
+  if(!value?.trim())return;
+  const prev=originals.get(node)?.[attr];
+  const source=prev?.output===value?prev.source:value;
+  const output=L(source,source.replace(source.trim(),()=>english(source.trim())));
+  if(value===output)return;
+  if(!originals.has(node))originals.set(node,{});
+  originals.get(node)[attr]={source,output};
+  if(attr)node.setAttribute(attr,output);else node.nodeValue=output;
+}
+function translateUI(root=document){
+ const labels='head title,header strong,header .meta,#status,button:not(.arg,[data-go],.av-toggle,.av-more,.av-tag,#samples button),.sidehead strong,#mode option,#list,.rank strong,#stats div,#notice,.empty,.panelhead option,#diff,#foot,#foot span,.fold title,.lexeme title,.textview h3,.textview .meta,.dhead strong,.detail-intro .meta,[data-term=edge],#detail>p,.av-footer span,.av-results strong,[data-go] span:first-child';
+ root.querySelectorAll(labels).forEach(el=>{
+  for(const n of el.childNodes)if(n.nodeType===3)translate(n,'');
+ });
+ root.querySelectorAll('[aria-label],[title],[placeholder]').forEach(el=>{
+  for(const a of ['aria-label','title','placeholder'])if(el.hasAttribute(a))translate(el,a);
+ });
+}
+function initLanguage(){
+ for(const container of document.querySelectorAll('.languages')){
+  for(const code of ['de','en']){
+   const b=document.createElement('button');
+   b.type='button';b.lang=code;b.textContent=code.toUpperCase();
+   b.setAttribute('aria-label',code==='de'?'Deutsch':'English');
+   b.onclick=()=>{
+    language=code;
+    try{localStorage.setItem('ace.language',code)}catch{}
+    apply();
+   };
+   container.append(b);
+  }
+ }
+ function apply(){
+  document.documentElement.lang=language;
+  document.querySelectorAll('.languages button').forEach(b=>b.setAttribute('aria-pressed',b.lang===language));
+  translateUI();
+  document.querySelectorAll('[data-count]').forEach(el=>el.textContent=number(+el.dataset.count));
+  resizeInput();
+ }
+ apply();
+}

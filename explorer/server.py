@@ -18,7 +18,9 @@ LIMIT = 500
 PORT = 8765
 IDENTITY = b'ACE Explorer / 1'
 LOCK = threading.Lock()
-STATIC = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'),
+STATIC = {'/glossary.js': ('glossary.js', 'text/javascript'),
+          '/language.js': ('language.js', 'text/javascript'),
+          '/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'),
           '/style.css': ('style.css', 'text/css'), '/logo.svg': ('logo.svg', 'image/svg+xml')}
 TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[()]|[^()\s"]+')
 
@@ -76,7 +78,12 @@ def parse(sentence, rank=None):
         lines = proc.stdout.splitlines()
         udf = next(line[4:].strip() for line in lines if line.startswith('UDF '))
         avms = {k: v for _, k, v in (line.split(' ', 2) for line in lines if line.startswith('AVM '))}
-        return dict(udf=udf, avms=avms)
+        parents = {}
+        for line in lines:
+            if line.startswith('TYPE '):
+                _, name, *types = line.split()
+                parents[name] = list(dict.fromkeys(types))
+        return dict(udf=udf, avms=avms, parents=parents)
     rows = [s for s in proc.stdout.splitlines() if s.startswith('[ LTOP:')]
     analyses, groups = [], {}
     for line in rows[:LIMIT]:

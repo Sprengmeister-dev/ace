@@ -1,0 +1,630 @@
+'use strict';
+// Each row names one feature or a group of aliases with the same purpose.
+// Select the language at the time of inspection, including in an open AVM.
+function glossary(rows){
+ const map=new Map();
+ for(const row of rows.trim().split('\n')){
+  const [keys,de,en]=row.split('|');
+  if(!en||!de)throw Error(keys);
+  for(const key of keys.split(' '))map.set(key,()=>L(de,en));
+ }
+ return key=>map.get(key)?.();
+}
+const attribute=glossary(`
+SYNSEM SYSEM|Verbindet Satzbau und Bedeutung. Bei „sieht“ steht hier, welche Ergänzungen das Verb braucht und wer wen sieht.|Links syntax and meaning. For “sieht” (sees), this tells us which phrases the verb needs and who sees whom.
+LOC LOCAL|Was die Wortgruppe selbst ausmacht, etwa ihre Wortart, ihre Ergänzungen und ihre Bedeutung.|Properties of the phrase itself, such as its category, complements and meaning.
+NONLOC|Verbindungen zu anderen Satzteilen über Wortgrenzen hinweg. In „Wen siehst du?“ gehört „wen“ zum Verb „siehst“.|Links across a distance. In “Wen siehst du?” (Who do you see?), “wen” fills the object position of “siehst”.
+CAT|Grammatische Kategorie. Was für ein Baustein ist das und womit lässt er sich verbinden?|Grammatical category. What kind of unit is this and what can it combine with?
+HEAD|Der Kopf bestimmt die Art der ganzen Gruppe. In „der kleine Hund“ ist „Hund“ der Kopf. Hier stehen seine Eigenschaften.|The head determines the kind of phrase. In “der kleine Hund” (the little dog), “Hund” is the head. Its properties go here.
+SUBJ|Subjekt des Verbs. In „Der Hund schläft“ ist das „der Hund“. Eine leere Liste lässt hier keine offene Subjektstelle.|Subject of the verb. In “Der Hund schläft” (The dog sleeps), this is “der Hund”. An empty list leaves no subject slot here.
+SPR|Begleiter, den ein Wort noch braucht, etwa den Artikel „der“ vor „Hund“.|Specifier still required by a word, such as the article “der” before “Hund”.
+SUBCAT _SUBCAT COMPS|Welche Ergänzungen hier noch vorgesehen sind. „Schenken“ kann z. B. einen Empfänger und ein Geschenk verlangen.|Complements expected here. For example, “schenken” (give) can take both a recipient and a gift.
+UCOMPS --UCOMPS|Ergänzungen, die beim Verbund mehrerer Verben gemeinsam berücksichtigt werden, etwa das Objekt in „das Buch lesen will“.|Complements tracked across a verb cluster, such as the object in “das Buch lesen will” (wants to read the book).
+VCOMP|Verbale Ergänzung, etwa „lesen“ in „will lesen“.|Verbal complement, such as “lesen” in “will lesen” (wants to read).
+MOD|Was dieses Wort näher beschreibt. „Klein“ kann zum Beispiel ein Nomen wie „Hund“ näher bestimmen.|What this expression can modify. For example, “klein” (small) can describe a noun such as “Hund” (dog).
+SPEC|Die Wortgruppe, zu der dieser Begleiter passt, etwa das Nomen zu einem Artikel.|The expression selected by a specifier, such as the noun an article goes with.
+PRD|Prädikativer Gebrauch, etwa „müde“ in „der Hund ist müde“.|Predicative use, as in “der Hund ist müde” (the dog is tired).
+VFORM _VFORM|Verbform, etwa gebeugt wie „geht“, als Infinitiv „gehen“ oder als Partizip „gegangen“.|Form of a verb, such as finite “geht”, infinitive “gehen” or participle “gegangen”.
+V1 _V1-HD|Verbindung mit dem nach vorn gestellten Verb, wie bei „Schläft der Hund?“.|Link to a verb placed at the front, as in “Schläft der Hund?” (Is the dog asleep?).
+V2|Steht das gebeugte Verb an zweiter Stelle, wie in „Heute kommt er“?|Does the finite verb occupy the second position, as in “Heute kommt er” (Today he is coming)?
+AUX|Rolle als Hilfsverb, etwa „hat“ in „hat geschlafen“.|Use as an auxiliary, such as “hat” in “hat geschlafen” (has slept).
+AUXF AUXT|Welches Hilfsverb zur Konstruktion passt, etwa „haben“ oder „sein“ beim Perfekt.|Which auxiliary fits the construction, such as “haben” or “sein” in the perfect.
+CONT|Bedeutung dieser Wortgruppe. Hier stehen die beteiligten Dinge, Vorgänge und ihre Beziehungen.|Meaning of this phrase, including the things, events and relations it describes.
+C-CONT|Bedeutung, die erst durch die grammatische Konstruktion hinzukommt.|Meaning contributed by the construction itself.
+HOOK|Verbindet die Bedeutung dieser Gruppe mit dem restlichen Satz. Enthält ihren zentralen Bezug und ihre Reichweite.|Connects the meaning of this phrase to the rest of the sentence through its main reference and scope.
+INDEX|Worauf sich die Gruppe bezieht, etwa auf den Hund oder den Vorgang des Schlafens.|What the phrase refers to, such as the dog or the event of sleeping.
+XARG|Beteiligter, den eine andere Wortgruppe mitbenutzen kann, oft das Subjekt wie „er“ in „er versucht zu schlafen“.|Participant another phrase can share, often the subject, as in “er versucht zu schlafen” (he tries to sleep).
+LTOP|Oberster Anknüpfungspunkt für die Bedeutung dieser Gruppe. Von hier aus wird ihre Reichweite bestimmt.|Top label for the meaning of this expression. It is the starting point for determining scope.
+KEY KEYREL|Zentraler Bedeutungsbaustein des Eintrags, etwa die Beziehung „sehen“ beim Verb „sieht“.|Main unit of meaning for the entry, such as the relation “see” for “sieht”.
+ALTKEY ALTKEYREL ALT2KEYREL|Weiterer Bedeutungsbaustein, den dieses Wort neben seiner Hauptbedeutung einbringt.|An additional relation contributed by the word alongside its main one.
+RELS|Liste der einzelnen Bedeutungsbausteine. „Der Hund schläft“ enthält u. a. Hund und Schlafen.|List of elementary meanings. “Der Hund schläft” includes the dog and the act of sleeping.
+PRED +PRED --KEY|Name der ausgedrückten Bedeutung. So steht „_hund_n_rel“ für das Nomen „Hund“.|Name of the meaning expressed. For example, “_hund_n_rel” represents the noun “Hund” (dog).
+CARG +CARG|Fester Textwert, etwa der genaue Name einer Person oder die ursprüngliche Schreibung eines Wortes.|Literal text, such as a person’s name or the original spelling of a word.
+LBL|Kennung für die Stelle, an der diese Bedeutung in die Gesamtaussage eingebunden ist.|Label identifying where this piece of meaning fits into the whole statement.
+ARG0|Das beschriebene Ding oder Ereignis selbst, etwa der Vorgang des Sehens.|The entity or event being described, such as the act of seeing.
+ARG1|Erste beteiligte Größe. Bei „sehen“ ist das die Person, die sieht.|First participant or input. For “sehen” (see) this is the one doing the seeing.
+ARG2|Zweite beteiligte Größe. Bei „sehen“ ist das, was gesehen wird.|Second participant or input. For “sehen” (see) this is what is seen.
+ARG3|Dritte Rolle der Bedeutung. Bei Verben mit mehreren Objekten kann dies ein weiteres Objekt sein.|Third semantic role. With verbs taking multiple objects, this may be another object.
+ARG4|Vierte Rolle, falls die beschriebene Beziehung vier Beteiligte braucht.|Fourth role for a relation that involves four participants.
+RSTR|Worüber eine Mengenangabe spricht. In „alle Hunde schlafen“ grenzt „Hunde“ die Menge ein.|What a quantifier ranges over. In “all dogs sleep”, “dogs” restricts the set.
+BODY|Was über die ausgewählte Menge ausgesagt wird, z. B. „schlafen“ in „alle Hunde schlafen“.|What is said about the selected set, such as “sleep” in “all dogs sleep”.
+HCONS|Bedingungen für die Reichweite von Ausdrücken wie „alle“ und „nicht“. Sie können mehrere Lesarten offenlassen.|Constraints on the scope of expressions like “all” and “not”. More than one reading may still be possible.
+HARG|Oberer Bezugspunkt einer Bedingung zur Reichweite, etwa die noch offene Stelle bei „alle“.|Upper end of a scope constraint, for example the open slot in “all”.
+LARG|Unterer Bezugspunkt einer Bedingung zur Reichweite. Hier wird eine konkrete Bedeutung angeschlossen.|Lower end of a scope constraint, where a particular meaning attaches.
+SLASH _SLASH|Noch zu verbindende Lücke. In „Den Hund sehe ich“ fehlt hinter „sehe“ das Objekt, das vorne steht.|Gap waiting for a match. In “Den Hund sehe ich”, the object of “sehe” appears at the front.
+REL|Bezug eines Relativausdrucks auf ein anderes Wort, etwa von „der“ auf „Hund“ in „der Hund, der bellt“.|Link from a relative expression to its antecedent, as in “der Hund, der bellt” (the dog that barks).
+QUE|Information über Fragewörter wie „wer“ oder „wo“, die bis zur ganzen Frage weitergegeben wird.|Information about words such as “wer” (who) or “wo” (where), passed up to the question.
+ARGS|Bestandteile, aus denen eine Regel diese Einheit gebildet hat.|Parts a grammar rule combined to build this unit.
+HEAD-DTR|Teil der Konstruktion, der die grammatische Art des Ganzen bestimmt.|Part of the construction that determines the category of the whole.
+NON-HEAD-DTR|Weiterer Baustein neben dem Kopf, etwa ein Objekt oder eine nähere Beschreibung.|Part combined with the head, such as an object or modifier.
+FIRST|Erster Eintrag der Liste.|First item in the list.
+REST|Alles, was nach dem ersten Listeneintrag übrig bleibt.|Everything after the first item in the list.
+LIST +LIST|Beginn einer Liste. Bei einer Differenzliste zählen nur Einträge bis zur Grenze LAST.|Start of a list. For a difference list, only items before the LAST boundary count.
+LAST +LAST|Grenze der Liste. Ab hier gehört der Rest nicht mehr zu diesem Abschnitt.|List boundary. The remaining items from this point onward fall outside this section.
+MORPH +MORPH|Aufbau der Wortform, etwa Stamm und Endung von „spiel-t“.|How a word is built, for example the stem and ending in “spiel-t”.
+STEM LR_STEM --STEM|Wortstamm, an den Endungen treten können, etwa „spiel“ in „spielt“.|Stem that can take endings, such as “spiel” in “spielt”.
+INFL|Beugungsmerkmale der Wortform, z. B. die Endung für Fall oder Zahl.|Inflectional properties, such as the ending that marks case or number.
+INFLECTED LR_INFLECTED|Ist die Beugung des Wortes bereits erfolgt?|Has the word already been inflected?
+NEEDS-AFFIX|Braucht diese Form noch einen Wortbaustein wie eine Endung?|Does this form still need an affix such as an ending?
+MCLASS|Beugungsklasse. Wörter derselben Klasse bilden ihre Formen nach ähnlichen Mustern.|Inflection class. Words in the same class form their endings in similar ways.
+AGR UNIAGR KEYAGR KEYAGR2|Übereinstimmung zusammengehöriger Wörter, etwa „der kleine Hund“ gegenüber „die kleinen Hunde“.|Agreement between words, as in “der kleine Hund” versus “die kleinen Hunde” (one dog versus several).
+DEF-AGR|Übereinstimmung der Formen bei einem bestimmten Artikel wie „der“.|Agreement with a definite article such as “der” (the).
+NODEF-AGR|Übereinstimmung der Formen ohne bestimmten Artikel.|Agreement when there is no definite article.
+CAS _CAS CASE --CAS CASE-TYPE|Grammatischer Fall. „Der Hund“ steht im Nominativ, „den Hund“ im Akkusativ.|Grammatical case. “Der Hund” is nominative and “den Hund” accusative.
+MORPH-CASE|Welchen Fall die Wortform ausdrücken kann. Eine Endung kann zu mehreren Fällen passen.|Case expressed by the word form. A single ending can fit several cases.
+PCASE|Fall, den eine Präposition verlangt, etwa Dativ nach „mit“.|Case required by a preposition, such as the dative after “mit” (with).
+PNG|Person, Zahl und grammatisches Geschlecht zusammen. „Sie“ kann z. B. weibliche Einzahl oder Mehrzahl sein.|Person, number and grammatical gender together. “Sie” can be feminine singular or plural.
+PN --SIND|Person und Zahl, die z. B. bei Subjekt und Verb übereinstimmen müssen.|Person and number, which must agree between subject and verb, for example.
+PERS _PER|Grammatische Person. „Ich“ spricht, „du“ wirst angesprochen, „er“ wird erwähnt.|Grammatical person. “Ich” speaks, “du” is addressed, “er” is spoken about.
+1|Erste Person, also Sprecher wie „ich“ oder „wir“.|First person, the speaker, as in “ich” or “wir”.
+2|Zweite Person, also Angesprochene wie „du“ oder „ihr“.|Second person, the addressee, as in “du” or “ihr”.
+1+2|Information über die am Gespräch Beteiligten, Sprecher und Angesprochene.|Information about speech participants, both speaker and addressee.
+NUM|Zahl. Bezeichnet das Wort eines oder mehrere, etwa „Hund“ oder „Hunde“?|Number. Does the word denote one or several, such as “Hund” or “Hunde”?
+GEND|Grammatisches Geschlecht, etwa männlich bei „der Hund“ und sächlich bei „das Kind“.|Grammatical gender, as in masculine “der Hund” and neuter “das Kind”.
+DECL NP-DECL|Beugungsmuster der Nominalgruppe. Vergleiche „guter Wein“ mit „der gute Wein“.|Declension pattern of a noun phrase. Compare “guter Wein” with “der gute Wein”.
+A-INFL|Welche Endung ein Adjektiv in dieser Umgebung tragen kann.|Which ending an adjective can take here.
+DEF|Bestimmtheit, z. B. „der Hund“ gegenüber „ein Hund“.|Definiteness, for example “the dog” versus “a dog”.
+DROP-DET|Darf der Artikel wegfallen, wie in „Kinder spielen“?|May the determiner be left out, as in “Kinder spielen” (Children play)?
+MASS-NOUN|Stoffbezeichnung wie „Wasser“, das üblicherweise als Menge angegeben wird.|Mass noun such as “water”, usually described in amounts.
+MASS-UNIT|Maßeinheit für eine Menge, etwa „Liter“ in „ein Liter Wasser“.|Unit of measure, such as “liter” in “a liter of water”.
+E|Zeit und Darstellungsweise eines Vorgangs, z. B. Gegenwart und Wirklichkeitsform.|Time and manner of presenting an event, such as present tense and indicative mood.
+TENSE|Zeitform des Verbs, z. B. „geht“ gegenüber „ging“.|Verb tense, for example “geht” (goes) versus “ging” (went).
+MOOD|Aussageweise, etwa „ist“ für eine Feststellung oder „wäre“ für eine Möglichkeit.|Mood, for example “ist” for a statement or “wäre” for a possibility.
+PERF PERFECTIVE|Merkmal für Perfekt oder Abschluss eines Vorgangs, abhängig von der Verbform.|Marks the perfect or the completion of an event, depending on the verb form.
+STAT STATIVE|Beschreibt der Ausdruck einen Zustand wie „wissen“?|Does this expression describe a state like “knowing”?
+SF|Satzfunktion. Wird etwas ausgesagt, gefragt oder verlangt?|Sentence function. Is this a statement, question or command?
+LABEL-NAME|Kürzel für diesen Knoten im Syntaxbaum.|Short label for this node in the syntax tree.
+PHRASE|Ist die Einheit aus mehreren grammatischen Teilen aufgebaut?|Is the unit built from grammatical parts?
+LEX|Wird die Einheit als einzelnes Wort behandelt?|Is this treated as a lexical unit?
+LEX-COMPLETE CLE|Ist die Bildung des Lexikoneintrags abgeschlossen?|Has the lexical entry been fully built?
+LKEYS|Wichtige Merkmale, über die Regeln diesen Wörterbucheintrag erkennen und mit anderen verbinden.|Key properties that rules use to identify this lexical entry and connect it with others.
+KEYFORM|Für den Eintrag entscheidende Wortform.|Word form used to identify the entry.
+KEYSORT SORT|Bedeutungsklasse, etwa Mensch, Gegenstand oder Vorgang.|Kind of entity or event, for example a human, object or action.
+KEYTAG|Kennzeichnung zur Auswahl eines passenden Lexikoneintrags.|Tag used to select a matching lexical entry.
+PFORM|Genaue Präposition, z. B. „auf“ in „warten auf“.|Specific preposition, such as “auf” in “warten auf” (wait for).
+CFORM|Form des Satzeinleiters, etwa „dass“ oder „ob“.|Form of the clause introducer, such as “dass” (that) or “ob” (whether).
+SP-FORM|Abtrennbarer Verbteil, etwa „an“ in „er ruft an“.|Separable part of a verb, such as “an” in “er ruft an” (he calls).
+SEP|Kann sich der Verbzusatz vom Stamm lösen?|Can the verb particle separate from its stem?
+__VC _VC|Merkmal für die Verbindung mehrerer Verbteile zu einem Verbkomplex.|Tracks whether verb parts can form a cluster.
+FLIP|Abweichende Reihenfolge im Verbkomplex, etwa „hat kommen müssen“.|Alternative verb order in a cluster, as in “hat kommen müssen”.
+PASSIVE --PSV|Passivbildung, etwa „der Hund wird gesehen“.|Passive voice, as in “der Hund wird gesehen” (the dog is seen).
+ERG ERG-SUBTR|Behandlung des Verbbeteiligten bei einem Wechsel der Satzkonstruktion, etwa bei „das Glas zerbricht“.|How a verb argument is treated when the construction changes, as in “das Glas zerbricht” (the glass breaks).
+LOG-SUBJ|Wer die Handlung inhaltlich ausführt, auch wenn er im Passiv nicht als Subjekt erscheint.|Who performs the action, even when not expressed as the subject in a passive sentence.
+VERBMODPOSS|Ist eine nähere Bestimmung des Verbs möglich?|Can a modifier describe the verb here?
+--ZU|Kennzeichnet einen Infinitiv mit „zu“, etwa „zu gehen“.|Marks an infinitive with “zu”, as in “zu gehen” (to go).
+--SUB|Interne Angabe zur Einbettung des Verbs in einen übergeordneten Satz.|Internal marker for embedding a verb under another clause.
+--COH|Wie eng sich ein Verb mit einem anderen Verb verbinden lässt.|How closely a verb can combine with another verb.
+--OIND|Bezug auf einen weiteren Beteiligten, etwa das Objekt eines Verbs.|Reference to another participant, for example a verb’s object.
+--BND|Kennzeichnet, ob ein Bezug innerhalb der Konstruktion gebunden ist.|Tracks whether a reference is bound within the construction.
+--TOP TOP --TPC|Information zum hervorgehobenen oder vorangestellten Satzteil, etwa „den Hund“ in „Den Hund kenne ich“.|Tracks a prominent or fronted phrase, such as “den Hund” in “Den Hund kenne ich” (That dog I know).
+_TOPIC-DROP|Auslassung eines erschließbaren Satzanfangs, etwa „Hab ich gesehen“.|Omission of an understood topic, as in “Hab ich gesehen” (I saw that).
+EXTRA EXTRA-POSS|Auslagerung eines Satzteils nach rechts, etwa „dass er kommt“ in „ich habe gehört, dass er kommt“.|Moving a constituent to the right, such as the clause after “gehört” in “ich habe gehört, dass er kommt”.
+OPT OPTIONAL|Ist diese Ergänzung oder dieser Regelschritt freiwillig?|Is the complement or rule step optional?
+DROP _DROP|Weglassen einer sonst erwarteten Ergänzung.|Omission of an otherwise expected complement.
+NO_ADJ|Beschränkung für das Hinzufügen einer näheren Bestimmung.|Restriction on adding a modifier.
+GF|Grammatische Funktion, etwa Subjekt oder Objekt.|Grammatical function, such as subject or object.
+_PRON|Besonderheiten von Fürwörtern wie „es“ oder „sich“.|Properties of pronouns such as “es” (it) or “sich” (oneself).
+EXPL|Platzhalter ohne eigenen Gegenstand, etwa „es“ in „es regnet“.|Placeholder without its own referent, like “it” in “it rains”.
+REFL|Rückbezug wie „sich“ in „sie wäscht sich“.|Reflexive reference, as in “sie wäscht sich” (she washes herself).
+ADJUNCTION|Wie eine nähere Bestimmung an ein Wort oder eine Gruppe angefügt wird.|How a modifier attaches to a word or phrase.
+SGF|Gemeinsames Subjekt in verbundenen Sätzen, etwa „Kam herein und setzte sich“.|Subject sharing between coordinated clauses, as in “came in and sat down”.
+LOR|Die Seite, die den gemeinsamen Bezug für das Subjekt liefert.|Side that supplies the shared subject reference.
+LEE|Die Seite, die den gemeinsamen Subjektbezug übernimmt.|Side that receives the shared subject reference.
+COORD|Verknüpfung gleichrangiger Teile, etwa „Hund und Katze“.|Coordination of equal parts, such as “dog and cat”.
+COORDFORM _MYCOORDFORM|Form des Bindeworts in dieser Verbindung, etwa „und“.|Conjunction used for coordination, such as “und” (and).
+_DEPCOORDFORM|Passendes Gegenstück eines Bindeworts, etwa „oder“ zu „entweder“.|Matching conjunction, such as “or” paired with “either”.
+--COORDPAIRED|Wird ein zweiteiliges Bindewort verwendet?|Is the conjunction part of a pair?
+ASYND_COORD|Reihung ohne Bindewort, etwa „eins, zwei, drei“.|Coordination without a conjunction, as in “one, two, three”.
+_THIRD|Interne Markierung eines dritten Elements in der lokalen Struktur.|Internal marker for a third element in the local structure.
+L-INDEX|Worauf der linke Teil der Verbindung verweist.|Referent of the left part of a coordination.
+R-INDEX|Worauf der rechte Teil der Verbindung verweist.|Referent of the right part of a coordination.
+L-HNDL|Anknüpfungspunkt für die Bedeutung des linken Teils.|Scope label for the left part.
+R-HNDL|Anknüpfungspunkt für die Bedeutung des rechten Teils.|Scope label for the right part.
+I _I --I|Kennung, über die sich passende Bezüge im Satz verbinden lassen.|Index used to link matching references in the sentence.
+--RELI|Bezug des Relativsatzes auf das beschriebene Ding.|Entity that the relative clause describes.
+--RELH|Anknüpfungspunkt für die Bedeutung eines Relativsatzes.|Attachment point for the meaning of a relative clause.
+REL-CLAUSE-PROJ|Kennzeichnung einer Wortgruppe, aus der ein Relativsatz aufgebaut wird.|Marks a constituent in the formation of a relative clause.
+RP-HEAD|Kopfeigenschaften des zugehörigen Pronominalteils.|Head properties of the associated pronominal part.
+LPER|Ist der linke Rand der Gruppe bereits besetzt?|Is the left edge of this phrase occupied?
+RPER|Ist der rechte Rand der Gruppe bereits besetzt?|Is the right edge of this phrase occupied?
+LPE NP-LPE|Bedingung für den linken Rand einer Nominalgruppe, etwa für vorangestellte Begleiter.|Condition on the left edge of a noun phrase, for example its preceding determiners.
+ELLIPSE|Aus dem Zusammenhang ergänzbare Auslassung, wie in „ich Tee und er Kaffee“.|Material left implicit and supplied by context, as in “I like tea and he coffee”.
+CAT-CHANGE|Wechsel der grammatischen Kategorie, etwa vom Verb zum Nomen.|Change of grammatical category, such as a verb becoming a noun.
+MODCONT|Bedeutungsbeitrag einer näheren Bestimmung, etwa „heute“ zu „schlafen“.|Meaning added by a modifier, such as “today” modifying “sleep”.
+--SCOPAL|Bestimmt der Ausdruck die Reichweite anderer Bedeutungen, wie bei „nicht“?|Does this expression take scope over other meanings, as “not” does?
+_LTOPS|Gesammelte obere Bezugspunkte der beteiligten Bedeutungen.|Top labels collected from the component meanings.
+MSORT MODAL|Angaben zu Möglichkeit oder Notwendigkeit, etwa „kann“ und „muss“.|Modality, such as possibility or necessity expressed by “can” or “must”.
+PSORT|Art der beschriebenen Beziehung, etwa Ort, Richtung oder Zeit.|Kind of relation expressed, such as location, direction or time.
+DIM|Größe oder Dimension einer Angabe, etwa Länge oder Zeit.|Dimension of a measurement, such as length or time.
+DAY|Tag einer Datumsangabe.|Day in a date.
+MONTH|Monat einer Datumsangabe.|Month in a date.
+HOUR|Stundenanteil einer Uhrzeit.|Hour in a time expression.
+MINUTE|Minutenanteil einer Uhrzeit.|Minute in a time expression.
+REGION|Zahlenbereich, etwa Zahlen unter hundert oder gültige Minuten.|Numeric range, for example numbers below a hundred or valid minutes.
+VALUE|Konkreter Wert der übergeordneten Angabe.|Actual value of the enclosing property.
+CPR|Steigerungsstufe, etwa „klein“, „kleiner“ oder „am kleinsten“.|Degree of comparison, such as small, smaller or smallest.
+P|Eingefügter Wortbaustein, etwa „ge“ bei der Bildung eines Partizips.|Inserted word part, such as “ge” when forming a participle.
+U|Umlaut bei der Beugung, etwa „a“ zu „ä“ in „Hand – Hände“.|Vowel change during inflection, such as “a” to “ä” in “Hand – Hände”.
+FIN|Merkmale der gebeugten Verbform, etwa Zeit und Aussageweise.|Properties of the finite verb form, such as tense and mood.
+ANC|Mögliche Bezugspunkte für andere Ausdrücke im Satz.|Potential anchors for other expressions in the sentence.
+ACTIVE|Derzeit verfügbare Bezugspunkte.|Currently available anchors.
+INERT|Zurückgestellte Bezugspunkte.|Anchors set aside at this stage.
+SELF|Bezugspunkt der Einheit selbst.|Anchor for this expression itself.
+LR|Regeln, mit denen aus einem Lexikoneintrag eine weitere Form entsteht.|Rules that derive a new form from a lexical entry.
+BASIC|Kennzeichnet die Grundform vor weiteren Regelschritten.|Marks the basic form before further rule applications.
+REORDER|Änderung der Reihenfolge durch eine Regel.|Change in order caused by a rule.
+ITERATE|Kann die Regel wiederholt angewendet werden?|Can the rule be applied repeatedly?
+POSS-AFF|Angabe zu möglichen angefügten Wortbausteinen.|Information about possible affixes.
+RESTR-COLL|Gesammelte Bedingungen, die bei weiteren Regelschritten gelten.|Collected constraints that apply to later rule steps.
+KEY-ARG|Eingabeteil, mit dem der Parser die Regelanwendung beginnt.|Input part the parser starts with when applying a rule.
+ROOT|Kann diese Einheit einen vollständigen Analysebaum abschließen?|Can this unit serve as the root of a complete analysis?
+SPANNING-ONLY|Beschränkung auf eine Analyse der gesamten Eingabe.|Restriction to an analysis covering the full input.
+VF|Angabe zum Vorfeld, der Position vor dem gebeugten Verb.|Information about the initial position before a finite verb.
+TOKENS|Einzelne Textstücke, aus denen das Wort gelesen wurde.|Individual pieces of text used to read the word.
+FORM +FORM ORTH|Geschriebene Wortform, gegebenenfalls für die Suche im Lexikon vereinheitlicht.|Written form, possibly normalized for dictionary lookup.
+PHON|Lautliche Form des Ausdrucks.|Sound form of the expression.
+ONSET|Erster Laut eines Wortes.|Initial sound of a word.
++FROM FROM CFROM +CFROM|Anfangsposition im Eingabetext. Die Zählung beginnt bei null.|Starting position in the input text, counted from zero.
++TO TO CTO +CTO|Position direkt hinter dem Textabschnitt.|Position just after the text span.
++ID +IDS WLINK|Kennung des zugehörigen Textstücks in der Eingabe.|Identifier linking to the corresponding input token.
++CASE|Groß- und Kleinschreibung des Wortes.|Capitalization pattern of the word.
++CLASS CLASS|Art des Textstücks, etwa Buchstaben, Zahl oder Satzzeichen.|Kind of token, such as letters, a number or punctuation.
++TRAIT|Herkunft des Eintrags, etwa direkt aus dem Wörterbuch.|Source of the entry, such as the built-in dictionary.
++TNT +STAG|Automatisch vorgeschlagene grammatische Klassen für dieses Wort.|Automatically suggested grammatical classes for the word.
++TAGS|Liste der vorgeschlagenen Wortarten.|List of proposed part-of-speech tags.
++PRBS|Geschätzte Wahrscheinlichkeiten der vorgeschlagenen Wortarten.|Estimated probabilities of the proposed tags.
++INITIAL|Steht das Wort am Anfang der Eingabe?|Is this word at the start of the input?
++LEMMA|Wörterbuchform, etwa „gehen“ für „ging“.|Dictionary form, such as “gehen” for “ging”.
++HEAD-LEMMA|Grundform des bestimmenden Wortteils.|Dictionary form of the head component.
++MCAT +FEATURES|Grammatische Angaben aus der Wortformerkennung.|Properties supplied by the word form analyzer.
++ACROCHECK|Prüfung, ob eine Abkürzung aus Anfangsbuchstaben vorliegt.|Check for an acronym made from initials.
+NEW-ORTH|Markierung für die neue Rechtschreibung.|Marker for reformed German spelling.
++INPUT INPUT|Eingabe einer Umformungsregel.|Input to a transformation rule.
++OUTPUT OUTPUT|Ergebnis einer Umformungsregel.|Output of a transformation rule.
++CONTEXT CONTEXT|Umgebung, in der die Regel anwendbar ist.|Surrounding context where the rule applies.
++POSITION|Lage der Textstücke zueinander.|Relative positions of tokens.
++JUMP|Sprung über Zwischenschritte bei der Verarbeitung der Eingabe.|Skip over intermediate steps during input processing.
+INSTLOC|Interne Ortskennung, über die Bedeutungen verbunden werden.|Internal location identifier used to link meanings.
+SCRATCH --TL|Zwischenspeicher für Werte während der Regelanwendung.|Temporary storage for values while a rule applies.
+EQUAL|Die angegebenen Werte müssen übereinstimmen.|The indicated values must match.
+SUBSUME|Prüft, ob eine allgemeinere Beschreibung auf eine speziellere passt.|Tests whether a general description covers a more specific one.
+TRIGGER TRIGGER-CONSTRAINT|Bedingung, die einen weiteren Verarbeitungsschritt auslöst.|Condition that triggers a further processing step.
+FILTER|Bedingung zum Aussortieren unpassender Kandidaten.|Condition for filtering out incompatible candidates.
+FLAGS|Steuerangaben für die Verarbeitung der Regel.|Settings controlling how the rule is processed.
+META-PREFIX|Zusatz vor dem Kürzel im Baum.|Prefix added to the tree label.
+META-SUFFIX|Zusatz hinter dem Kürzel im Baum.|Suffix added to the tree label.
+PUNCT SIGNPUNCT|Satzzeichen und ihre grammatische Funktion in dieser Gruppe.|Punctuation and its grammatical role in this phrase.
+LPUNCT|Satzzeichen am linken Rand.|Punctuation at the left edge.
+RPUNCT|Satzzeichen am rechten Rand.|Punctuation at the right edge.
+--LEFT_SISTER_RPUNCT|Satzzeichen am Ende der benachbarten linken Gruppe.|Punctuation at the end of the adjacent phrase on the left.
+INFPUNCT --INF_PPAIR|Zeichensetzung rund um eine Infinitivgruppe.|Punctuation around an infinitive phrase.
+--LEFT_INFCOMMA|Komma vor der Infinitivgruppe.|Comma before the infinitive phrase.
+--RIGHT_INFCOMMA|Komma nach der Infinitivgruppe.|Comma after the infinitive phrase.
+--TRANS_INFCOMMA|Weitergabe der Kommainformation für eine Infinitivgruppe.|Passing on comma information for an infinitive phrase.
+PAREN|Einschub oder Klammerung innerhalb des Satzes.|Parenthetical expression or brackets inside the sentence.
+PAIRED --PAIRED PUNCTPAIR|Zusammengehörige Zeichen, etwa öffnende und schließende Klammer.|Matching punctuation, such as opening and closing brackets.
+--LEFT_SISTER_PAIRED|Ist die linke Nachbargruppe von zusammengehörigen Satzzeichen umgeben?|Is the adjacent phrase on the left enclosed by matching punctuation?
+PUNCTACCURACY PPAIRACCURACY|Wie streng die Regel die passende Zeichensetzung prüft.|How strictly the rule checks for matching punctuation.
+MSGPRED --MSGPRED --PUNCT MESSAGE|Satzart, die etwa ein Fragezeichen oder Punkt signalisiert.|Sentence type indicated by punctuation such as a question mark or period.
+GOT-RPUNCT-MSGPRED|Wurde die Satzart bereits aus dem abschließenden Satzzeichen übernommen?|Has the sentence type already been read from the final punctuation mark?
+PUNCT-LR-ARG|Eingabe einer Regel, die ein Satzzeichen mit dem Wort verbindet.|Input to a rule that attaches punctuation to a word.
+MAL MALRULE MALRU +MAL|Markierung einer Regel für mögliche sprachliche Fehler. Allein der Merkmalsname ist noch kein Fehlerbefund.|Marker for a rule modeling possible errors. The feature name alone does not establish an error.
+MAL-NONLOC-VEND-BLEND MAL-VEND-PERF-BLEND MAL-VEND-IMPERF-BLEND|Prüfung auf vermischte Konstruktionen am Satzende, etwa konkurrierende Verbformen.|Check for blended constructions at the end of a clause, such as competing verb forms.
+MAL-DOUBLET MAL-V1-DOUBLET MAL-VEND-DOUBLET MAL-PART-V-DOUBLET MAL-LOCAL-DOUBLET|Prüfung auf einen möglicherweise doppelt gesetzten Bestandteil.|Check for a possibly duplicated component.
+MAL-INFL|Prüfung auf eine unpassende Beugungsform.|Check for a possible inflection error.
+MAL-COMMA-INFL|Prüfung auf einen möglichen Fehler bei der Kommasetzung.|Check for a possible comma error.
+MAL-ADJ-INFL|Prüfung der Adjektivendung.|Check of an adjective ending.
+MAL-DET-INFL|Prüfung der Beugung des Artikels.|Check of a determiner’s inflection.
+MAL-DAS-INFL|Prüfung der Form „das“ im jeweiligen Zusammenhang.|Check of the form “das” in its context.
+MAL-VERB-INFL|Prüfung der Verbendung, etwa ob sie zum Subjekt passt.|Check of a verb ending, for instance whether it agrees with the subject.
+`);
+
+function feature(key){
+ const k=key.split('.').pop().toUpperCase();
+ const parts=k.match(/^--(SUBJ|O?COMP|VCOMP)(KEY|OPT|SORT|AGR|FORM)$/);
+ if(!parts)return attribute(k);
+ const role={SUBJ:L('Subjekt','Subject'),COMP:L('Ergänzung','Complement'),OCOMP:L('Weitere Ergänzung','Other complement'),VCOMP:L('Verbale Ergänzung','Verbal complement')};
+ const info={KEY:L('zentrale Bedeutung','main meaning'),OPT:L('darf sie fehlen?','may it be omitted?'),SORT:L('Bedeutungsklasse','semantic class'),AGR:L('Übereinstimmung der Formen','agreement'),FORM:L('erwartete Wortform','expected word form')};
+ return role[parts[1]]+' · '+info[parts[2]];
+}
+
+const treeLabel=glossary(`
+S|Satz mit gebeugtem Verb, etwa „Der Hund schläft“.|Clause with a finite verb, such as “Der Hund schläft” (The dog sleeps).
+N|Nomen oder Gruppe um ein Nomen, etwa „kleiner Hund“.|Noun or group built around a noun, such as “kleiner Hund” (little dog).
+NP|Nominalgruppe, etwa „der Hund“, „Anna“ oder „sie“. Sie kann z. B. Subjekt oder Objekt sein.|Noun phrase, such as “der Hund”, “Anna” or “sie”. It may be a subject or an object.
+NP-nom-sg|Nominalgruppe im Nominativ, Einzahl. Wer schläft? „Der Hund“.|Noun phrase, nominative singular. Who sleeps? “Der Hund” (the dog).
+NP-nom-pl|Nominalgruppe im Nominativ, Mehrzahl. Wer schläft? „Die Hunde“.|Noun phrase, nominative plural. Who sleeps? “Die Hunde” (the dogs).
+NP-acc-sg|Nominalgruppe im Akkusativ, Einzahl. Wen sehe ich? „Den Hund“.|Noun phrase, accusative singular. Whom do I see? “Den Hund” (the dog).
+NP-acc-pl|Nominalgruppe im Akkusativ, Mehrzahl. Wen sehe ich? „Die Hunde“.|Noun phrase, accusative plural. Whom do I see? “Die Hunde” (the dogs).
+NP-gen|Nominalgruppe im Genitiv. Wessen Halsband? Das Halsband „des Hundes“.|Genitive noun phrase. Whose collar? “Des Hundes” (the dog’s).
+NP-dat|Nominalgruppe im Dativ. Wem helfe ich? „Dem Hund“.|Dative noun phrase. Whom do I help? “Dem Hund” (the dog).
+NP-A-V-Mod|Nominalgruppe, die ein Adjektiv oder Verb näher bestimmt, wie „einen Tag“ in „einen Tag warten“.|Noun phrase modifying an adjective or verb, as in “einen Tag warten” (wait a day).
+NP-N-Mod|Nominalgruppe, die ein Nomen näher bestimmt.|Noun phrase modifying a noun.
+V|Verb oder Gruppe um ein Verb, etwa „sieht“ oder „den Hund sieht“.|Verb or group built around a verb, such as “sieht” or “den Hund sieht”.
+VP|Gruppe um eine ungebeugte Verbform, etwa „ein Buch lesen“.|Phrase built around a non-finite verb, as in “ein Buch lesen” (read a book).
+D|Begleiter eines Nomens, etwa „der“, „ein“ oder „mein“.|Determiner of a noun, such as “der”, “ein” or “mein”.
+P|Präposition wie „mit“, die noch eine Ergänzung erwartet.|Preposition such as “mit” (with) that still expects a complement.
+PP|Präpositionalgruppe, etwa „mit dem Fernglas“.|Prepositional phrase, such as “mit dem Fernglas” (with the binoculars).
+P-COMP|Präpositionalgruppe als verlangte Ergänzung, wie „auf ihn“ in „warte auf ihn“.|Prepositional complement, like “auf ihn” in “warte auf ihn” (wait for him).
+P-MOD-N|Präpositionalgruppe, die ein Nomen beschreibt, etwa „mit Hut“ in „der Mann mit Hut“.|Prepositional phrase describing a noun, as in “the man with a hat”.
+P-MOD-V|Präpositionalgruppe, die ein Verb näher bestimmt, etwa „mit dem Rad“ in „mit dem Rad fahren“.|Prepositional phrase modifying a verb, as in “travel by bike”.
+P-PRD|Präpositionalgruppe als Aussage über etwas, etwa „in Berlin“ in „er ist in Berlin“.|Prepositional phrase used as a predicate, as in “he is in Berlin”.
+ADJ-ATT AP-ATT|Adjektiv oder Adjektivgruppe beim Nomen, etwa „sehr kleine“ in „der sehr kleine Hund“.|Attributive adjective or phrase describing a noun, as in “the very small dog”.
+ADJ-PRD AP-PRD|Adjektiv oder Adjektivgruppe als Aussage, wie „sehr klein“ in „er ist sehr klein“.|Adjective or phrase used as a predicate, as in “he is very small”.
+AD-ADJ|Ausdruck, der ein Adjektiv näher bestimmt, wie „sehr“ in „sehr groß“.|Modifier of an adjective, such as “very” in “very tall”.
+AD-NP|Ausdruck, der eine Nominalgruppe näher bestimmt.|Expression modifying a noun phrase.
+ADV|Adverb, etwa „gestern“, „dort“ oder „gern“.|Adverb, such as “gestern” (yesterday) or “dort” (there).
+C|Einleitendes Wort eines Nebensatzes, etwa „dass“ oder „ob“.|Word introducing a subordinate clause, such as “dass” (that) or “ob” (whether).
+CP|Eingeleiteter Nebensatz, etwa „dass er kommt“.|Clause with an introductory word, such as “dass er kommt” (that he is coming).
+CP-MOD|Nebensatz als nähere Bestimmung, etwa „weil es regnet“.|Modifying clause, for example “weil es regnet” (because it is raining).
+W-C|Fragesatz mit Fragewort, etwa „wo er wohnt“.|Question clause with a question word, as in “wo er wohnt” (where he lives).
+RC|Relativsatz, der ein Bezugswort beschreibt, etwa „der bellt“ in „der Hund, der bellt“.|Relative clause describing an antecedent, as in “the dog that barks”.
+COORD|Bindewort wie „und“ oder „oder“.|Coordinating conjunction such as “and” or “or”.
+COORD-P|Durch ein Bindewort verknüpfte Gruppe.|Phrase formed using a coordinating conjunction.
+PART|Partikel, etwa ein abtrennbarer Verbteil.|Particle, for instance a separable verb component.
+RP|Pronominaler Teil einer Verbindung mit einer Präposition, wie bei „da…mit“.|Pronominal component linked with a preposition, as in “da…mit” (with that).
+ROOT|Wurzel des Baums. Hier laufen die Teile der Analyse zusammen.|Root of the tree, where the parts of the analysis come together.
+EPS|Leere Verbposition. So verknüpft die Grammatik ein vorangestelltes Verb mit seiner Stelle am Satzende.|Empty verb position linking a fronted verb to its clause-final position.
+XP|Wortgruppe, deren genaue Kategorie diese Beschriftung offenlässt.|Phrase whose specific category is left open by this label.
+DUMMY|Platzhalter, den die Grammatik für den Aufbau des Satzes verwendet.|Placeholder used by the grammar to build the sentence.
+INTERJ|Ausruf wie „ach“ oder „oh“.|Interjection such as “ach” or “oh”.
+Q-TAG|Angehängte Rückfrage, etwa „oder?“ am Satzende.|Tag question, as in “isn’t it?” at the end of a sentence.
+TURN|Gesprächsbeitrag eines Sprechers.|One speaker’s turn in a conversation.
+?|Für diesen Knoten ist keine genauere Kurzbezeichnung festgelegt.|No more specific short label is defined for this node.
+`);
+function treeHint(label){
+ const [main,gap]=label.split('/');
+ const base=treeLabel(main)||L('Grammatischer Baustein. Ein Klick öffnet seine Merkmale.','Grammatical unit. Select it to see its features.');
+ return gap===undefined?base:base+' '+L('Der Schrägstrich markiert eine offene Stelle im Satz.','The slash marks a gap in the clause.')+(gap&&gap!=='?'?' '+(treeLabel(gap)||gap):'');
+}
+
+const atomic=glossary(`
++|Ja, dieses Merkmal trifft zu.|Yes, this property holds.
+-|Nein, dieses Merkmal trifft nicht zu.|No, this property does not hold.
+bool|Ja oder nein. Welcher Wert gilt, bleibt offen.|Either yes or no. The choice is still open.
+luk|Ja, nein oder nicht anwendbar. Noch keine dieser Möglichkeiten ist ausgewählt.|Yes, no or not applicable. The choice is still open.
+luk-or-undef|Kann ja, nein, nicht anwendbar oder undefiniert sein.|May be yes, no, not applicable or undefined.
+na|Hier nicht anwendbar.|Not applicable here.
+na_or_-|Nein oder nicht anwendbar.|No or not applicable.
+na_or_+|Ja oder nicht anwendbar.|Yes or not applicable.
+*undef* undef|An dieser Stelle ist kein Wert definiert.|No value is defined here.
+*top*|Völlig offen. Die Grammatik schränkt diesen Wert hier noch nicht ein.|Fully open. The grammar places no restriction on this value here.
+*avm*|Eine Merkmalsstruktur. Sie kann weitere Paare aus Eigenschaft und Wert enthalten.|A feature structure that may hold further property–value pairs.
+*sort*|Eine Klasse möglicher Werte ohne genauere Festlegung.|A class of possible values that has not been narrowed down.
+*null*|Leere Liste. Hier sind keine weiteren Einträge vorhanden.|Empty list. There are no more entries here.
+*list*|Liste mit offenem Inhalt. Auch ihre Länge ist unbestimmt.|List of unspecified contents and length.
+*cons*|Liste mit mindestens einem Eintrag. FIRST enthält den ersten, REST die übrigen.|List with at least one item. FIRST holds the first item and REST the remainder.
+*diff-list*|Listenabschnitt von LIST bis vor LAST. So lassen sich Teile leicht zusammenfügen.|List segment from LIST up to, but excluding, LAST. This lets the grammar join segments.
+singleton-diff-list singleton_que|Liste mit genau einem Eintrag.|List with exactly one item.
+0-1-list|Liste, die leer sein oder einen Eintrag enthalten darf.|List that may be empty or contain one item.
+string|Textwert mit noch offener Schreibweise.|Text whose exact spelling is still open.
+mrs|Bedeutungsdarstellung des Satzes. Einzelne Bedeutungen werden durch gemeinsame Bezüge verbunden.|Representation of meaning in which shared references connect individual relations.
+handle|Verweis auf einen Teil der Bedeutung. Er legt mit fest, wie weit etwa „nicht“ reicht.|Reference to a part of the meaning. Helps specify how far a word like “not” reaches.
+qeq|Die beiden Stellen müssen zusammenpassen. Mengenangaben wie „alle“ dürfen dazwischentreten.|The two scope labels must match, allowing intervening quantifiers such as “all”.
+outscopes|Die obere Bedeutung schließt die untere in ihre Reichweite ein.|The higher expression includes the lower one in its scope.
+event pevent|Vorgang oder Zustand, auf den sich die Aussage bezieht.|Event or state described by the expression.
+individual|Etwas, worauf sprachlich Bezug genommen wird, zum Beispiel ein Ding oder Ereignis.|Something referred to, such as an entity or an event.
+ref-ind|Bezeichnet eine Person oder Sache, auf die man sich beziehen kann.|Identifies a person or thing that can be referred to.
+relation|Ein Bedeutungsbaustein mit Platz für seine Beteiligten.|A unit of meaning with slots for participants.
+predsort|Welche Bedeutung gemeint ist, ist noch nicht genauer festgelegt.|The specific predicate or meaning has not yet been fixed.
+prop|Aussage, etwa „Er kommt.“|Statement, such as “Er kommt.” (He is coming.)
+ques|Frage, etwa „Kommt er?“|Question, such as “Kommt er?” (Is he coming?)
+prop-or-ques|Aussage oder Frage, noch nicht entschieden.|Statement or question, still open.
+comm|Aufforderung oder Befehl.|Request or command.
+indicative|Indikativ, die normale Form für Feststellungen, etwa „er ist“.|Indicative, the usual form for statements, as in “er ist” (he is).
+subjunctive|Konjunktiv, etwa „er wäre“ oder „er sei“.|Subjunctive, for example “er wäre” or “er sei”.
+indicative+subjunctive|Die Form passt zu Indikativ und Konjunktiv.|The form is compatible with both indicative and subjunctive.
+present pres prs|Gegenwart, etwa „er geht“.|Present tense, as in “er geht” (he goes).
+past|Vergangenheit, etwa „er ging“.|Past tense, as in “er ging” (he went).
+perfect|Perfekt, etwa „er ist gegangen“.|Perfect tense, as in “er ist gegangen” (he has gone).
+finite|Gebeugtes Verb mit Person und Zahl, etwa „geht“.|Finite verb marked for person and number, such as “geht”.
+no_tense|Hier ist keine Zeitform angesetzt.|No tense is assigned here.
+no_mood|Hier ist kein grammatischer Modus angesetzt.|No mood is assigned here.
+tam|Zeitform, Verlaufsweise und Aussageweise eines Vorgangs.|Tense, aspect and mood of an event.
+sg|Einzahl, also ein einzelnes Exemplar.|Singular, one entity.
+pl|Mehrzahl, also mehrere Exemplare.|Plural, more than one entity.
+mas m|Männliches grammatisches Geschlecht, wie bei „der Hund“.|Masculine grammatical gender, as in “der Hund”.
+fem f|Weibliches grammatisches Geschlecht, wie bei „die Katze“.|Feminine grammatical gender, as in “die Katze”.
+neu n|Sächliches grammatisches Geschlecht, wie bei „das Kind“.|Neuter grammatical gender, as in “das Kind”.
+mas-fem|Männlich oder weiblich.|Masculine or feminine.
+mas-neu|Männlich oder sächlich.|Masculine or neuter.
+1|Erste Person, z. B. „ich“.|First person, as in “ich” (I).
+2|Zweite Person, z. B. „du“.|Second person, as in “du” (you).
+3|Dritte Person, etwa „er“, „sie“, „es“.|Third person, as in “er”, “sie”, “es” (he, she, it).
+strong|Starke Beugung. Die Endung trägt selbst viel Information, wie in „guter Wein“.|Strong inflection. The ending carries much of the grammatical information, as in “guter Wein”.
+weak|Schwache Beugung, etwa bei „gute“ in „der gute Wein“.|Weak inflection, as in “gute” in “der gute Wein”.
+struc-nom nom|Nominativ, der Wer-oder-was-Fall, häufig beim Subjekt.|Nominative, the case typically used for the subject.
+struc-acc acc|Akkusativ, der Wen-oder-was-Fall, oft beim direkten Objekt.|Accusative, the case often used for a direct object.
+dat|Dativ, der Wem-Fall, z. B. „dem Hund“.|Dative, as in “dem Hund”, often used for the recipient.
+gen|Genitiv, der Wessen-Fall, z. B. „des Hundes“.|Genitive, as in “des Hundes”, often marking possession.
+struc-case|Der Satzbau bestimmt den Fall des Ausdrucks.|The expression’s case is determined by its syntactic position.
+lex-case|Der Fall wird durch ein bestimmtes Wort verlangt, etwa Dativ bei „helfen“.|A word requires this case, such as dative with “helfen” (help).
+gf-subj|Subjekt, wie „ich“ in „ich sehe ihn“.|Subject, as in “ich” in “ich sehe ihn” (I see him).
+gf-obj|Objekt, wie „ihn“ in „ich sehe ihn“.|Object, as in “ihn” in “ich sehe ihn” (I see him).
+haben-auxf|Das passende Hilfsverb ist „haben“.|The matching auxiliary is “haben” (have).
+sein-auxf|Das passende Hilfsverb ist „sein“.|The matching auxiliary is “sein” (be).
+psv+|Passiv ist markiert.|Marked as passive.
+psv-|Kein Passiv.|No passive.
+non-apsv|Die Grammatik schließt hier bestimmte Passivvarianten aus.|The grammar rules out certain passive constructions here.
+non_v2|Keine Verbzweitstellung.|The finite verb is not in second position.
+v2_or_non_v2|Ob das Verb an zweiter Stelle steht, bleibt offen.|Whether the verb comes second is still open.
+token|Ein einzelner vom Parser erkannter Textabschnitt.|A single segment of text recognized by the parser.
+alphabetic|Textstück aus Buchstaben.|Token made up of letters.
+native_trait|Eintrag aus dem eigenen Wortschatz der Grammatik.|Entry from the grammar’s own lexicon.
+null_tnt|Keine Wortartvorschläge des vorgeschalteten Erkennungsprogramms.|No part-of-speech suggestions from the tagger.
+capitalized+lower|Wort mit großem Anfangsbuchstaben und Kleinbuchstaben.|Word beginning with a capital followed by lowercase letters.
+non_capitalized+lower|Kleingeschriebenes Wort.|Lowercase word.
+none|Hier ist kein entsprechender Eintrag vorhanden.|No corresponding item here.
+modifiable|Kann näher beschrieben werden.|Can be modified.
+unmodifiable|Keine weitere Beschreibung durch einen Zusatz möglich.|No further modifier is allowed here.
+contains-slash|Eine Stelle im Satz ist noch mit einem anderen Satzteil zu verbinden.|A gap still needs to be linked with another part of the clause.
+contains-no-slash|Keine offene Lücke in dieser Gruppe.|No open gap in this phrase.
+contains-rel|Ein Bezug zu einem Relativausdruck liegt vor.|A relative dependency is present.
+contains-no-rel|Kein offener Bezug zu einem Relativausdruck.|No outstanding relative dependency.
+count-human human|Eine Person, etwa „Mann“ oder „Frau“.|A person, such as a man or woman.
+count-animal|Ein zählbares Tier, etwa ein Hund.|An individual animal, such as a dog.
+count-thing|Ein zählbarer Gegenstand, etwa ein Buch.|A countable object, such as a book.
+geo_location|Geografischer Ort.|Geographical location.
+motion_sit move_sit|Vorgang einer Bewegung.|Event involving motion.
+communicat_sit|Vorgang der Verständigung, etwa Erzählen.|Act of communication, such as telling.
+mental_sit|Geistiger Vorgang, etwa Glauben oder Denken.|Mental event, such as believing or thinking.
+str-sm|Der Satzbau weist den Fall zu, etwa Nominativ beim Subjekt.|Case is assigned structurally, such as nominative for a subject.
+situation|Ein Vorgang oder ein Zustand, den der Satz beschreibt.|An event or state described by the sentence.
+tpc-subj|Das Subjekt steht im Vordergrund, etwa „der Mann“ in „Der Mann kommt“.|The subject is prominent, as in “Der Mann kommt” (The man is coming).
+tpc-event|Der Vorgang selbst ist das Thema.|The event itself is the topic.
+tpc|Noch offen, welcher Satzteil im Vordergrund steht.|Which constituent is prominent is still open.
+prs-ind|Gegenwart im Indikativ, etwa „er sieht“.|Present indicative, as in “er sieht” (he sees).
+psv|Ob eine Passivform vorliegt, bleibt offen.|Whether the form is passive is unspecified.
+iforce|Satzfunktion wie Aussage oder Frage, noch nicht näher bestimmt.|Sentence function, such as statement or question, still open.
+mod-relation|Bedeutungsbeziehung einer näheren Bestimmung zu dem, was sie beschreibt.|Semantic link from a modifier to what it describes.
+mrs-thing|Ein noch nicht näher bestimmter Bestandteil der Satzbedeutung.|An unspecified component of sentence meaning.
+fin-sm|Gebeugte Verbform, etwa „sieht“.|Finite verb form, such as “sieht” (sees).
+ppp-sm|Partizip II wie „gesehen“ in „hat gesehen“.|Past participle, such as “gesehen” in “hat gesehen” (has seen).
+gf-val|Die Rolle als Subjekt oder Objekt bleibt offen.|The choice of subject or object is still open.
+xposs|Ob ein Satzteil nach rechts ausgelagert werden darf, bleibt offen.|Whether a constituent can be moved to the right is open.
+*pron* *pron_min*|Angaben zu Platzhaltern und rückbezüglichen Pronomen wie „es“ und „sich“.|Properties of dummy and reflexive pronouns like “es” and “sich”.
+undef-nonlocs|Bezüge über die Wortgruppe hinaus sind hier nicht näher bestimmt.|Links beyond this phrase are unspecified here.
+no_morph|Keine weitere Zerlegung in Wortbestandteile.|No further breakdown into word parts.
+case-type-sm|Ob der Fall vom Satzbau oder einem Wort bestimmt wird, ist offen.|Whether case is assigned by syntax or a word is open.
+index-cont|Bezug auf das inhaltlich gemeinte Ding oder Ereignis.|Reference to the intended entity or event.
+reli-type|Verweis, der einen Relativausdruck mit seinem Bezugswort verbindet.|Link from a relative expression to its antecedent.
+orthog|Liste von geschriebenen Wortteilen einschließlich ihrer Positionen.|List of written forms with their positions.
+case-val|Der Fall der Wortform bleibt offen.|The case of the word form is still open.
+ontology anything|Noch keine Einschränkung auf eine Bedeutungsklasse wie Person, Ort oder Handlung.|No restriction yet to a semantic class such as person, place or action.
+decl-val|Das Beugungsmuster ist noch offen.|The declension pattern is still open.
+e-morph-type|Zeit- und Modusangaben aus der Form des Verbs.|Tense and mood information from the verb form.
+tnt|Vorschläge zur Wortart mit geschätzter Wahrscheinlichkeit.|Suggested parts of speech with estimated probabilities.
+syn_tense|Zeitform, die am Verb selbst ausgedrückt wird.|Tense expressed by the verb form itself.
+no_tam|Keine Festlegung von Zeit, Verlauf und Aussageweise.|No tense, aspect or mood assigned.
+locative-adj|Ortsangabe, etwa „im Garten“.|Location, as in “im Garten” (in the garden).
+non-mass-nongeo_location|Weder ein Stoff wie Wasser noch ein geografischer Ort.|Excludes substances such as water and geographical locations.
+x_- s-_x_-|Hier ist keine Auslagerung nach rechts vorgesehen.|No rightward displacement is allowed here.
+s-_x_a+ s-_x_c-a+|Eine nähere Bestimmung darf rechts nachgetragen werden.|A modifier may appear later on the right.
+x_c-|Ergänzungen dürfen hier nicht nach rechts ausgelagert werden.|Complements cannot be moved to the right here.
+modified-modifiable|Schon näher bestimmt, weitere Beschreibungen sind möglich.|Already modified, with further modifiers allowed.
+isect-modcont|Fügt eine Eigenschaft hinzu, wie „rot“ zu „Auto“.|Adds a property, such as “red” to “car”.
+px-p-prfx|Wortteil einer Verbindung mit einer Präposition.|Word component in a combination with a preposition.
+pclass px-all|Wortformklasse für Präpositionen wie „mit“ oder „in“.|Word form class for prepositions like “mit” or “in”.
+ment_act_poly|Bedeutung kann zwischen geistigem Vorgang und Handlung liegen.|Meaning may range between a mental event and an action.
+any-adj|Art der näheren Bestimmung offen, etwa Zeit oder Ort.|Kind of modification left open, such as time or place.
+dass-v2-cf|Satzeinleitung mit „dass“ oder durch Verbzweitstellung.|Clause introduced with “dass” (that) or verb-second order.
+dass-cf|Nebensatz mit „dass“.|Subordinate clause introduced by “dass” (that).
+tensed real_tense|Eine Zeitform liegt vor. Welche, ist noch offen.|Tense is present but not yet specified.
+ax-pos-null pos-uninfl|Ungesteigerte Grundform ohne Endung, etwa „klein“.|Positive form without an ending, for example “klein” (small).
+ax-pos-null-or-ax-comp-null-or-ax-super-null uninfl|Ungebeugte Form ohne zusätzliche Endung.|Uninflected form without an extra ending.
+nonlocal_slash|Angaben zu einer über die Wortgruppe hinausreichenden Lücke.|Information about a gap reaching beyond the phrase.
+relational-adj|Nähere Bestimmung durch eine Beziehung zu einer anderen Größe.|Modifier describing a relation to another entity.
+directional-acc|Richtung mit Akkusativ, etwa „in den Garten“ auf die Frage „wohin?“.|Direction marked by accusative, as in “in den Garten” (into the garden).
+vx-sup-perf|Verbform in einer Perfektkonstruktion.|Verb form in a perfect construction.
+pos-comp-uninfl|Ungebeugte Grundform oder Vergleichsform, etwa „klein“ oder „kleiner“.|Uninflected positive or comparative, such as “klein” or “kleiner”.
+px-adv-or-ax-pos-null-or-ax-comp-null-or-ax-super-null-or-vx-sup-perf|Mehrere Formklassen passen, etwa Adverb, Adjektiv ohne Endung oder Verbform im Perfekt.|Several forms fit, such as an adverb, adjective without an ending or verb form in the perfect.
+action_sit|Handlung, die jemand ausführt.|Action performed by someone.
+`);
+
+function agreement(t){
+ const cases={n:L('Nominativ','nominative'),g:L('Genitiv','genitive'),d:L('Dativ','dative'),a:L('Akkusativ','accusative'),c:L('Fall offen','case open')};
+ const gender={m:L('männlich','masculine'),f:L('weiblich','feminine'),n:L('sächlich','neuter'),g:L('Geschlecht offen','gender open')};
+ const number={s:L('Einzahl','singular'),p:L('Mehrzahl','plural'),n:L('Zahl offen','number open')};
+ const or=L(' oder ',' or ');
+ const list=(s,f)=>[...s].map(f).join(or);
+ if(/^(?:[ngda]+|c)-list$/.test(t))return L('Fall der Ergänzung','Case of the complement')+' · '+list(t.split('-')[0],x=>cases[x]);
+ if(!/^([ngdac]+|[123]+|p)-[spn]-[gmfn]+$/.test(t)&&!/^[123]+[sp]$/.test(t))return;
+ const [first,num,g]=t.includes('-')?t.split('-'):[t.slice(0,-1),t.slice(-1)];
+ const role=first==='p'?L('Person offen','person open'):list(first,x=>cases[x]||L(x+'. Person',['','first','second','third'][x]+' person'));
+ return [role,number[num],g&&list(g,x=>gender[x])].filter(Boolean).join(', ');
+}
+
+const relations=glossary(`
+_def_q_rel|Bestimmter Artikel. Es geht um etwas Identifizierbares wie „der Hund“.|Definite article. Refers to something identifiable, as in “the dog”.
+_ein_q_rel udef_q_rel|Unbestimmter Bezug, etwa „ein Hund“.|Indefinite reference, as in “a dog”.
+pronoun_q_rel pron_rel _pron_n_ppro_rel pron_n_rel _pron_n_rel|Bezug durch ein Pronomen wie „ich“ oder „sie“.|Reference through a pronoun such as “ich” (I) or “sie” (she).
+wh_q_rel|Eine Frage lässt offen, welches Ding oder welche Person gemeint ist.|A question asks which entity or person is meant.
+place_rel unspec_loc_rel|Ortsangabe, deren genauer Ort offenbleibt.|Location whose precise identity is left open.
+subord_rel|Verbindet einen untergeordneten Satz mit dem übergeordneten.|Connects a subordinate clause to its main clause.
+poss_rel|Zugehörigkeit, etwa die Beziehung zwischen „mein“ und „Hund“.|Possession, such as the link between “my” and “dog”.
+topic_d_rel|Markiert, worüber gesprochen wird.|Marks what the sentence is about.
+focus_d_rel|Markiert die besonders hervorgehobene Information.|Marks information in focus.
+topic-or-focus_d_rel|Dieser Teil ist Thema oder hervorgehobene Information.|Marks the topic or the information in focus.
+parg_d_rel|Verknüpft eine Rolle des Verbs mit einem Beteiligten in einer Passivkonstruktion.|Links a verb role with a participant in a passive construction.
+`);
+function predicate(t){
+ if(relations(t))return relations(t);
+ const [,word,pos,detail]=t.match(/^_?(.+?)_([nvapq])(?:_(.+))?_rel$/)||[];
+ if(!word)return L('Bedeutungsbeziehung zwischen den angegebenen Beteiligten.','Semantic relation connecting the listed participants.');
+ const part={n:L('Nomen','Noun'),v:L('Verb','Verb'),a:L('Adjektiv oder Adverb','Adjective or adverb'),p:L('Präposition','Preposition'),q:L('Mengenangabe oder Artikel','Quantifier or determiner')};
+ const roles={n:L('Nominativ','nominative'),a:L('Akkusativ','accusative'),d:L('Dativ','dative'),g:L('Genitiv','genitive'),h:L('Satzergänzung','clausal complement'),loc:L('Ort','location'),dir:L('Richtung','direction'),haben:L('Perfekt mit „haben“','perfect with “haben”'),sein:L('Perfekt mit „sein“','perfect with “sein”')};
+ return [part[pos]+' „'+word+'“',...(detail||'').split('-').map(k=>roles[k])].filter(Boolean).join(' · ');
+}
+
+function typeHint(t){
+ const name=t.replace(/_min\d*$/,'');
+ if(atomic(t)||atomic(name))return atomic(t)||atomic(name);
+ if(t.endsWith('_rel'))return predicate(t);
+ const forms=t.split('+').map(agreement);
+ if(forms.every(Boolean))return forms.join(L(' ODER ',' OR '));
+ if(/^(nom|acc|gen|dat)(-(nom|acc|gen|dat))*-val$/.test(t))return t.slice(0,-4).split('-').map(k=>agreement(k[0]+'-list').split(' · ')[1]).join(L(' oder ',' or '));
+ if(name==='nonlocal')return feature('NONLOC');
+ if(feature(name)&&name!=='+')return feature(name);
+ if(/-cons\*$/.test(t))return atomic('*cons*');
+ if(/-list\*?$/.test(t))return atomic('*list*');
+ if(/-rule(-type)?$|_rule$|lrule|inflr/.test(t))return ruleHint(t);
+ if(/-synsem|-head$|-local$|-cat$|-le$|-lex$|-sem-type$|morph-head$/.test(t)){
+  const kind=t.endsWith('-le')||t.endsWith('-lex')?L('Lexikoneintrag','Lexical entry'):t.endsWith('head')?L('Kopf der Gruppe','Head of the phrase'):t.endsWith('sem-type')?L('Bedeutung','Meaning'):L('Grammatische Eigenschaften','Grammatical properties');
+  const units=unitsFor(t);
+  return kind+' · '+(units||L('legt fest, womit sich die Gruppe verbinden lässt.','specifies what the phrase can combine with.'));
+ }
+ if(/^(nclass|vclass|aclass|dclass)/.test(t)){
+  return ({n:L('Nomen','Noun'),v:L('Verb','Verb'),a:L('Adjektiv','Adjective'),d:L('Artikel','Determiner')})[t[0]]+' · '+feature('MCLASS')+' '+(t.includes('+u')?L('Mit Umlaut.','With vowel change.'):t.includes('-u')?L('Ohne Umlaut.','Without vowel change.'):t.includes('irr')?L('Unregelmäßig.','Irregular.'):t.includes('reg')?L('Regelmäßig.','Regular.'):'');
+ }
+ if(/^agr-|^dx-|agr$/.test(t))return feature('AGR');
+ if(/^sgf/.test(t))return feature('SGF');
+ if(/^anc-/.test(t)||t==='anchor')return feature('ANC');
+ if(/^lexkeys/.test(t))return feature('LKEYS');
+ if(/^hook/.test(t))return feature('HOOK');
+ if(/^mal/.test(t))return feature('MAL');
+ if(/^lr-/.test(t))return feature('LR');
+ if(/^no_.*punct|no_ppair/.test(t))return L('Hier ist kein entsprechendes Satzzeichen gesetzt.','No corresponding punctuation mark here.');
+ if(/comma/.test(t))return t.includes('no_punct')?feature('INFPUNCT'):L('Komma als Grenze zwischen Satzteilen.','Comma marking a boundary between constituents.');
+ if(/punct|ppair/.test(t))return feature('PUNCT');
+ if(/-rel$/.test(t))return atomic('relation');
+ if(/-type$/.test(t))return feature(t.slice(0,-5));
+}
+
+function unitsFor(t){
+ const names={noun:L('Nomen','noun'),verb:L('Verb','verb'),adj:L('Adjektiv','adjective'),adv:L('Adverb','adverb'),prep:L('Präposition','preposition'),preposition:L('Präposition','preposition'),det:L('Artikel','determiner'),determiner:L('Artikel','determiner'),pron:L('Pronomen','pronoun'),pronoun:L('Pronomen','pronoun'),complementizer:L('Satzeinleiter','clause introducer'),participle:L('Partizip','participle'),aux:L('Hilfsverb','auxiliary'),ppp:L('Partizip II','past participle'),pers:L('persönlich','personal'),poss:L('besitzanzeigend','possessive'),trans:L('mit Objekt','transitive'),intrans:L('ohne direktes Objekt','intransitive'),saturated:L('Ergänzungen vollständig','all complements supplied'),fin:L('gebeugt','finite'),nonfin:L('ungebeugt','non-finite'),eps:L('leere Stelle','empty position'),rel:L('Relativbezug','relative reference'),prd:L('prädikativ','predicative'),count:L('zählbar','countable'),copula:L('Verbindung mit „sein“','link with “sein”'),plural:L('Mehrzahl','plural')};
+ return t.replace('non-fin','nonfin').replace('non-prd','').split(/[-_]/).map(k=>names[k]).filter(Boolean).join(' · ');
+}
+function ruleHint(t){
+ if(/get-rpunct/.test(t))return L('Übernimmt die Satzart vom letzten Satzzeichen.','Reads the clause type from the final punctuation mark.');
+ if(/punct/.test(t))return L('Regel zur Einbindung von Satzzeichen.','Rule attaching punctuation.');
+ if(/infl|lrule/.test(t))return L('Eine Wortregel bildet eine neue Form oder legt die grammatischen Merkmale des Wortes fest.','A lexical rule derives a word form or specifies its grammatical properties.');
+ if(/det-n/.test(t))return L('Artikel und Nomen bilden zusammen eine Nominalgruppe.','A determiner and a noun combine into a noun phrase.');
+ if(/filler|slash/.test(t))return L('Verbindet eine vorangestellte Gruppe mit ihrer offenen Stelle im Satz.','Links a fronted phrase to its gap in the clause.');
+ if(/h-comp|comp-h|h-c|c-h/.test(t))return L('Ein Kopf verbindet sich mit einer Ergänzung, etwa ein Verb mit seinem Objekt.','A head combines with a complement, such as a verb with its object.');
+ if(/s-h|h-s/.test(t))return L('Regel zur Verbindung eines Kopfes mit seinem Subjekt.','Rule combining a head with its subject.');
+ return L('Diese Grammatikregel bestimmt, wie die darunterstehenden Teile zusammenpassen.','This rule specifies how the parts below it combine.');
+}
+
+function combinedTypes(type,parents){
+ const seen=new Set(),names=[];
+ function visit(t){
+  if(seen.has(t))return;
+  seen.add(t);
+  if(parents[t])parents[t].forEach(visit);
+  else if(!/^g\(/.test(t))names.push(t);
+ }
+ visit(type);
+ return names;
+}
+function valueHint(n,resolve,parents){
+ const v=resolve(n),t=v.type;
+ let owner=n;
+ while(owner.parent&&/^(FIRST|LIST|REST|\+LIST)$/i.test(owner.key))owner=owner.parent;
+ const context=feature(owner.key);
+ const quoted=t.startsWith('"');
+ const plain=quoted?t.slice(1,-1):t;
+ const pred=v.fields.find(c=>c.key.toUpperCase()==='PRED');
+ if(quoted)return plain.endsWith('_rel')?predicate(plain):L('Wörtlich gespeicherter Text.','Literal text.')+' '+(context||feature('FORM'));
+ const meaning=typeHint(t);
+ if(meaning)return meaning+(context&&['+','-','na','bool','*null*','*list*','*top*','*undef*','luk'].includes(t)?' '+context:'');
+ if(/^g\(/.test(t)){
+  const names=combinedTypes(t,parents);
+  const args=names.filter(k=>/^arg-\d+-rel$/.test(k)).length;
+  const label=names.includes('event-rel')?L('Vorgang mit '+args+' beteiligten Rollen.','Event with '+args+' participant roles.'):
+   names.includes('verb-head')?typeHint('verb-head'):names.includes('prep-sem-type')?typeHint('prep-sem-type'):
+   names.includes('no_punct_min')?typeHint('no_punct'):names.some(k=>k.includes('punct'))?feature('PUNCT'):
+   names.some(k=>k.includes('-cons*'))?atomic('*cons*'):context;
+  return L('Kombination mehrerer Bedingungen. ','Combination of constraints. ')+(label||atomic('*avm*'))+(pred&&resolve(pred).type.endsWith('_rel"')?' '+predicate(resolve(pred).type.slice(1,-1)):'');
+ }
+ if(pred&&resolve(pred).type.endsWith('_rel"'))return predicate(resolve(pred).type.slice(1,-1));
+ const children=v.fields.map(c=>feature(c.key)).filter(Boolean);
+ return [context,children.find(s=>s!==context)].filter(Boolean).join(' ')||L('Die Gruppe übernimmt die Eigenschaften der hier aufgeführten Bestandteile.','The phrase inherits properties from the parts listed here.');
+}
+
+function semanticHint(el){
+ const {term,v,props}=el.dataset;
+ if(term==='groups')return ['MRS',L('Analysen mit genau derselben Ausgabe für die Satzbedeutung bilden eine Gruppe. Mehrere Satzbäume können dieselbe Bedeutung haben.','Analyses with exactly the same semantic output form one group. Different trees can express the same meaning.')];
+ if(term==='edge')return [L('Chart-Kante','Chart edge'),L('Ein Zwischenergebnis für einen Abschnitt des Satzes. Über die Nummer findet ACE diesen Baustein wieder.','A partial analysis covering a span of the sentence. ACE uses its number to identify it.')];
+ if(term==='time')return ['ACE',L('Zeit für das Starten des Parsers und die Analyse dieses Satzes.','Time to start the parser and analyze this sentence.')];
+ if(term==='score')return ['Score',L('Bewertung der Analyse durch das Modell. ACE nutzt diese Werte für die Rangfolge. Es sind keine Prozentangaben.','Model score used to rank analyses. The value is not a percentage.')];
+ if(term==='AVM')return ['AVM',L('Attribut-Wert-Matrix. Links steht jeweils eine Eigenschaft, rechts ihr Wert. Kopiert wird die vollständige Struktur in der Schreibweise von ACE.','Attribute-value matrix. Each property is on the left and its value on the right. Copy includes the full structure in ACE notation.')];
+ if(term==='UDF')return ['UDF',L('Ableitung in Textform. Die Klammern zeigen, wie ACE die Regeln auf die Wörter angewendet hat.','Derivation in text form. Brackets show how ACE applied the rules to the words.')];
+ if(term==='HCONS')return [term,feature(term)];
+ if(term==='qeq')return [el.textContent,atomic(term)];
+ if(term==='MRS')return ['MRS',L('Bedeutung des Satzes. Gleiche Buchstaben mit gleicher Zahl verbinden dieselben Dinge, Vorgänge oder Bedeutungsbereiche.','Sentence meaning. Matching letters and numbers connect the same things, events or scopes.')];
+ if(term==='PRED')return [el.textContent,predicate(el.textContent)];
+ const variable={x:L('Person oder Sache','Person or thing'),h:L('Reichweite','Scope label'),e:L('Ereignis oder Zustand','Event or state'),i:L('Bezugsgröße','Referent'),u:L('Offener Bezug','Open reference')};
+ const properties=[...(props||'').matchAll(/([\w-]+):\s+(\S+)/g)].map(([,key,value])=>(typeHint(value)||feature(key)||value));
+ const ref=/^[a-z]\d+$/.test(v)?variable[v[0]]:typeHint(v);
+ return [term+' '+v,[feature(term)||L('Weitere Angabe zur Bedeutung.','Additional semantic information.'),ref,...properties].filter(Boolean).join(' '),props];
+}
+
+function initDefinitions(){
+ const tip=document.getElementById('definition');
+ const selector='[data-label],[data-term],[data-attr],[data-type],[data-seq],[data-toggle],[data-tag],[data-more],[data-go]';
+ let active,anchor;
+ function hide(){
+  tip.hidden=true;
+  active?.removeAttribute('aria-describedby');
+  active=null;
+ }
+ function show(target){
+  const item=target.closest(selector);
+  const el=item?.closest('.av-toggle,[data-go]')||item;
+  if(el===active)return;
+  hide();
+  if(!el)return;
+  const {label,rules,term}=el.dataset;
+  const full=el.classList.contains('node')&&document.getElementById('mode').value==='full';
+  const [title,body,extra]=label!==undefined?[label,treeHint(label)+(full?' '+ruleHint(rules):''),rules]:
+   term?semanticHint(el):el.closest('.matrix-reader').explain(el);
+  active=el;
+  tip.replaceChildren();
+  for(const [tag,content] of [['strong',title],['span',body],['small',extra]]){
+   if(!content||tag==='small'&&content===title)continue;
+   const line=document.createElement(tag);
+   line.textContent=content;tip.append(line);
+  }
+  tip.hidden=false;
+  el.setAttribute('aria-describedby',tip.id);
+  const rect=el.getBoundingClientRect(),box=tip.getBoundingClientRect();
+  anchor=rect;
+  const x=Math.min(innerWidth-box.width-10,Math.max(10,rect.left+Math.min(rect.width/2,100)-box.width/2));
+  const y=rect.bottom+10+box.height<innerHeight?rect.bottom+10:rect.top-box.height-10;
+  tip.style.left=x+'px';tip.style.top=Math.max(8,Math.min(innerHeight-box.height-8,y))+'px';
+ }
+ document.addEventListener('pointerover',e=>{if(e.pointerType!=='touch')show(e.target)});
+ document.addEventListener('pointerout',e=>{if(e.pointerType!=='touch'&&active&&!active.contains(e.relatedTarget))hide()});
+ document.addEventListener('focusin',e=>show(e.target));
+ document.addEventListener('focusout',hide);
+ document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')show(e.target);else hide()});
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!tip.hidden){hide();e.stopImmediatePropagation()}
+ },true);
+ window.addEventListener('scroll',()=>{
+  if(!active)return;
+  const now=active.getBoundingClientRect();
+  if(now.left!==anchor.left||now.top!==anchor.top)hide();
+ },true);
+ window.addEventListener('resize',hide);
+}

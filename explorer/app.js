@@ -28,7 +28,7 @@ const input=document.querySelector('textarea');
 let changes=[], changeIndex=-1;
 let result, rows=[], ranks=[0,1], comparing=false, view='tree', panes=[], busy=false, currentDetail=0;
 const folds=[new Set(),new Set()], features=new Map();
-const number=n=>n.toLocaleString('de-DE');
+const number=n=>n.toLocaleString(L('de-DE','en-US'));
 const words=n=>n.word||n.children.map(words).join(' ');
 const indices=()=>comparing?[0,1]:[0];
 function visit(n,fn){fn(n);n.children.forEach(c=>visit(c,fn))}
@@ -62,6 +62,7 @@ async function analyze(){
  $('list').replaceChildren();$('stats').replaceChildren();$('count').textContent='…';
  $('compare').disabled=$('export').disabled=true;
  $('foot').replaceChildren();$('toolbar').hidden=$('filter').hidden=true;
+ translateUI();
  panes=[];features.clear();rows=[];result=null;
  comparing=false;$('compare').classList.remove('active');
  try{
@@ -74,13 +75,18 @@ async function analyze(){
   folds.forEach(f=>f.clear());$('filter').hidden=rows.length<7;
   $('filter').firstElementChild.value='';
   $('compare').disabled=rows.length<2;$('export').disabled=false;
-  $('stats').innerHTML=[['MRS-Gruppen',result.groups],['Chart-Kanten',result.edges?number(result.edges):'–'],['ACE inkl. Start',number(result.ms)+' ms']].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('');
+  const counter=n=>'<span data-count="'+n+'">'+number(n)+'</span>';
+  $('stats').innerHTML=[
+   ['MRS-Gruppen',result.groups,'groups'],
+   ['Chart-Kanten',result.edges?counter(result.edges):'–','edge'],
+   ['ACE inkl. Start',counter(result.ms)+' ms','time']
+  ].map(([k,v,term])=>'<div data-term="'+term+'" tabindex="0">'+k+'<b>'+v+'</b></div>').join('');
   if(result.truncated)message('Die ersten 500 Analysen werden angezeigt. Die MRS-Gruppen beziehen sich auf diese Auswahl.');
   renderList();render();
  }catch(e){
    $('panels').innerHTML='<div class="empty">'+esc(e instanceof TypeError?'Server nicht erreichbar. Öffne ACE Explorer erneut.':e.message)+'</div>';
    $('count').textContent='–';
- }finally{busy=false;$('run').disabled=false;$('run').lastChild.nodeValue='Analysieren'}
+ }finally{busy=false;$('run').disabled=false;$('run').lastChild.nodeValue='Analysieren';translateUI()}
 }
 function preview(n){
  let points=[],links=[],x=0,h=0;
@@ -105,6 +111,7 @@ function renderList(){
   b.onclick=()=>choose(0,i);list.append(b);
  });
  if(!list.childElementCount)list.textContent='Keine Treffer';
+ translateUI($('list').parentNode);
 }
 function choose(side,i){
  if(comparing&&i===ranks[1-side])ranks[1-side]=ranks[side];
@@ -139,7 +146,7 @@ function render(){
   '<span><i class="dot" style="background:#5554e8"></i>Nur A</span><span><i class="dot" style="background:#dd782a"></i>Nur B</span><span>Gemeinsame Regeln in Grau</span>':
   Object.values(palette).slice(0,4).map(([name,color])=>'<span><i class="dot" style="background:'+color+'"></i>'+name+'</span>').join(''))+
   '<span class="hint">Wort · Lexikoneintrag &nbsp; Knoten · Merkmale &nbsp; ⊖ · Phrase einklappen</span>':
-  (comparing?(same?'Die MRS-Ausgaben sind zeichengetreu gleich.':'Die MRS-Ausgaben unterscheiden sich. '):'')+(view==='mrs'?'Variable anklicken, um Bezüge zu markieren.':'Originalausgabe von ACE');
+  (comparing?(same?'Die MRS-Ausgaben sind zeichengetreu gleich. ':'Die MRS-Ausgaben unterscheiden sich. '):'')+(view==='mrs'?'Variable anklicken, um Bezüge zu markieren.':'Originalausgabe von ACE');
  changes=[];changeIndex=-1;
  if(view==='tree'){
   fit(false);
@@ -152,6 +159,7 @@ function render(){
   $('jump').hidden=!changes.length;
   $('jump').textContent=changes.length+' '+(changes.length===1?'Unterschied':'Unterschiede')+' →';
  }
+ translateUI(document.querySelector('article'));
 
 }
 const palette={
@@ -222,22 +230,20 @@ function createPane(panel,r,side){
    const {x,y,w,delta,title,node,chain}=t;
    const [,fg,bg,line]=!comparing?palette[category(node.label)]:!delta?palette.X:side?palette.P:palette.S;
    const changed=chain.filter(n=>comparing&&!structure(rows[ranks[1-side]]).has(signature(n)));
-   const tip=words(node)+' · '+chain.map(n=>n.rule).join(' → ');
    const caption=t.caption||'';
    const word=caption.length>21?caption.slice(0,19)+'…':caption;
    const baseline=height-32;
    // Only the last node of an expanded leaf chain is a lexical entry.
    const lexeme=chain.at(-1);
    const label=`<text y="${baseline-y}" style="font:600 16px -apple-system,BlinkMacSystemFont,sans-serif" fill="#1d2d49">${esc(word)}</text>`;
-   const captionSVG=lexeme.word ? `<g class="lexeme" role="button" tabindex="0" data-lexeme="${i}"
+   const captionSVG=lexeme.word ? `<g class="lexeme" data-rules="${esc(lexeme.rule)}" data-label="${esc(lexeme.label)}" role="button" tabindex="0" data-lexeme="${i}"
      aria-label="${esc(caption+' – Lexikoneintrag '+lexeme.rule)}">
-     <title>${esc(caption+' · '+lexeme.rule+' · Merkmale öffnen')}</title>
      <rect x="-${Math.max(24,word.length*4.7+6)}" y="${baseline-y-22}" width="${Math.max(48,word.length*9.4+12)}" height="34" rx="7" fill="transparent"/>
      ${label}</g>` : `<g><title>${esc(caption)}</title>${label}</g>`;
    return `<g transform="translate(${x} ${y})">
    ${caption?`<path d="M0 17V${baseline-y-21}" stroke="#a6b6cf" stroke-width="1.5" stroke-dasharray="4 4"/>
    ${captionSVG}`:''}
-   <g class="node" data-n="${i}" tabindex="0" role="button" aria-label="${esc(title+' '+words(node)+' – Merkmale')}"><title>${esc(tip)}</title>
+   <g class="node" data-rules="${esc(chain.map(n=>n.rule).join(' → '))}" data-label="${esc(node.label)}" data-n="${i}" tabindex="0" role="button" aria-label="${esc(title+' '+words(node)+' – Merkmale')}">
    <rect x="${-w/2}" y="-17" width="${w}" height="34" rx="9" fill="${bg}" stroke="${delta?fg:line}" stroke-width="${delta?2:1.25}"/>
    <text y="5" fill="${fg}" font-weight="600">${esc(title)}</text>
    ${changed.length?`<circle cx="${w/2-1}" cy="-15" r="5" fill="${fg}" stroke="white" stroke-width="1.5"/>`:''}
@@ -264,6 +270,7 @@ function createPane(panel,r,side){
   track.firstChild.style.width=width+'px';
   track.firstChild.style.left=(track.clientWidth-width)*stage.scrollLeft/range+'px';
   track.title='Horizontal scrollen · '+Math.round(100*stage.scrollLeft/range)+' %';
+  translate(track,'title');
  }
  pane.sync=sync;
  stage.onscroll=sync;
@@ -347,6 +354,7 @@ function transform(p){
  const values=panes.map(q=>Math.round(q.scale*100)+'%');
  $('zoom').textContent=values[0]||'100%';
  $('zoom').title='Originalgröße · '+values.join(' / ');
+ translate($('zoom'),'title');
 }
 $('jump').onclick=()=>{
  if(!changes.length)return;
@@ -362,6 +370,7 @@ $('jump').onclick=()=>{
   p.svg.querySelector('[data-n="'+p.nodes.indexOf(t)+'"]').focus({preventScroll:true});
  }
  $('jump').textContent='Unterschied '+(changeIndex+1)+' / '+changes.length+' →';
+ translateUI($('toolbar'));
 };
 function zoomAt(p,scale,x=p.stage.clientWidth/2,y=p.stage.clientHeight/2){
  const s=Math.max(.04,Math.min(4,scale));
@@ -380,26 +389,32 @@ function fit(entire=true){
 function textPanel(panel,r){
  const area=document.createElement('div');area.className='textview';panel.append(area);
  if(view==='raw'){
-  area.innerHTML='<h3>SimpleMRS</h3><pre>'+esc(r.mrs)+'</pre><h3>Ableitung · UDF</h3><pre>'+esc(r.udf)+'</pre>';return;
+  area.innerHTML='<h3 tabindex="0" data-term="MRS">SimpleMRS</h3><pre>'+esc(r.mrs)+'</pre><h3 tabindex="0" data-term="UDF">Ableitung · UDF</h3><pre>'+esc(r.udf)+'</pre>';return;
+ }
+ // Escape every data fragment before placing the original notation in spans.
+ function annotated(text){
+  return esc(text).replace(/([\w-]+):\s+([\w+-]+)/g,
+   '<span tabindex="0" data-term="$1" data-v="$2">$&</span>');
  }
  const m=r.mrs;
  const props=new Map();
  for(const a of m.matchAll(/\b([a-z]\d+) \[ [a-z] ([^\]]+)\]/g))props.set(a[1],a[2]);
  const fields=m.replace(/\[ [a-z] [^\]]+\]/g,'');
  const rels=[...fields.matchAll(/\[ "?([^"\s]+?)"?<(-?\d+):(-?\d+)> ([^\]]+)\]/g)];
- area.innerHTML='<h3>MRS '+r.group+' · '+rels.length+' Relationen</h3><div class="meta">'+esc(fields.split('RELS:')[0].slice(1))+'</div>'+
+ area.innerHTML='<h3 tabindex="0" data-term="MRS">MRS '+r.group+' · '+rels.length+' Relationen</h3><div class="meta">'+annotated(fields.split('RELS:')[0].slice(1))+'</div>'+
  rels.map(([,name,a,b,args])=>{
    const w=+a<0?'–':Array.from(result.sentence).slice(+a,+b).join('');
-   return '<div class="rel"><span class="word">'+esc(w)+'</span><code>'+esc(name)+'</code><div class="args">'+
-    [...args.matchAll(/([\w-]+):\s*("[^"]*"|\S+)/g)].map(([,key,v])=>'<button class="arg" data-v="'+esc(v)+'" title="'+esc(props.get(v)||v)+'">'+esc(key+' '+v)+'</button>').join('')+'</div></div>';
- }).join('')+'<p class="meta">Skopusbedingungen</p><pre>'+esc(m.split('HCONS:')[1]||'–')+'</pre><div class="var"></div>';
+   return '<div class="rel"><span class="word">'+esc(w)+'</span><code tabindex="0" data-term="PRED">'+esc(name)+'</code><div class="args">'+
+    [...args.matchAll(/([\w-]+):\s*("[^"]*"|\S+)/g)].map(([,key,v])=>'<button class="arg" data-v="'+esc(v)+'" data-props="'+esc(props.get(v)||'')+'" data-term="'+esc(key)+'">'+esc(key+' '+v)+'</button>').join('')+'</div></div>';
+ }).join('')+'<p class="meta" data-term="HCONS" tabindex="0">Skopusbedingungen</p><pre>'+esc(m.split('HCONS:')[1]||'–').replace(/h\d+ qeq h\d+/g,'<span tabindex="0" data-term="qeq">$&</span>')+'</pre><div class="var"></div>';
  let selected;
  area.onclick=e=>{
   if(!e.target.matches('.arg'))return;
   selected=selected===e.target.dataset.v?null:e.target.dataset.v;
   area.querySelectorAll('.arg').forEach(b=>b.classList.toggle('mark',selected===b.dataset.v));
   area.querySelectorAll('.rel').forEach(b=>b.classList.toggle('hit',!!b.querySelector('.mark')));
-  area.querySelector('.meta').textContent=selected?selected+' · '+(props.get(selected)||'Alle Vorkommen markiert'):fields.split('RELS:')[0].slice(1);
+  area.querySelector('.meta').innerHTML=selected?esc(selected)+' · '+annotated(props.get(selected)||'Alle Vorkommen markiert'):annotated(fields.split('RELS:')[0].slice(1));
+  translateUI(area);
  };
 }
 // Parse ACE's LUI notation once. A reference has its own occurrence path,
@@ -454,7 +469,7 @@ function parseMatrix(raw){
  return {root,values,resolve,field,sequence,occurrences};
 }
 
-function avm(raw){
+function avm(raw,parents={}){
  const {root,values,resolve,field,sequence,occurrences}=parseMatrix(raw);
  const cont=field(field(field(root,'SYNSEM'),'LOC'),'CONT');
  const widget=document.createElement('section');
@@ -467,7 +482,7 @@ function avm(raw){
  </div>
  <div class="av-links" hidden></div>
  <div class="av-paper" tabindex="0" aria-label="Attribut-Wert-Matrix"><div class="av-sheet"></div></div>
- <div class="av-footer"><span>Typ öffnet Teilmatrix · Zahl zeigt Koreferenzen · +N zeigt weitere Attribute</span>
+ <div class="av-footer"><span>Mauszeiger oder Tippen für Erklärungen · Zahl für Bezüge</span>
  <button data-action="smaller" aria-label="Schrift verkleinern">−</button><output>100 %</output><button data-action="larger" aria-label="Schrift vergrößern">+</button></div>`;
  const paper=widget.querySelector('.av-paper'), sheet=widget.querySelector('.av-sheet');
  const links=widget.querySelector('.av-links'),search=widget.querySelector('input');
@@ -498,16 +513,16 @@ function avm(raw){
  function badge(n){
   if(!n.tag)return '';
   const label='Koreferenz '+n.tag+' · '+occurrences.get(n.tag).length+' Vorkommen';
-  return `<button class="av-tag${marked===n.tag?' marked':''}" data-tag="${n.tag}" aria-label="${label}" title="${label}">${n.tag}</button>`;
+  return `<button class="av-tag${marked===n.tag?' marked':''}" data-tag="${n.tag}" aria-label="${label}">${n.tag}</button>`;
  }
- function typeText(n){
+ function typeText(n,interactive=false){
   const text=resolve(n).type;
-  if(text.startsWith('"'))return '<span class="av-string">'+esc(text)+'</span>';
-  return '<i>'+esc(text)+'</i>';
+  const attrs=' data-type="'+n.id+'"'+(interactive?'':' tabindex="0"');
+  if(text.startsWith('"'))return '<span class="av-string"'+attrs+'>'+esc(text)+'</span>';
+  return '<i'+attrs+'>'+esc(text)+'</i>';
  }
  function toggle(n,html,isOpen,cls=''){
-  const title=(isOpen?'Einklappen':'Aufklappen')+' · '+(pathOf(n)||root.type);
-  return `<button class="av-toggle ${cls}" data-toggle="${n.id}" aria-expanded="${isOpen}" title="${esc(title)}">${html}</button>`;
+  return `<button class="av-toggle ${cls}" data-toggle="${n.id}" aria-expanded="${isOpen}">${html}</button>`;
  }
  function shorthand(n,list,ancestors){
   const visible=list.items.slice(0,mode==='sem'?4:2);
@@ -515,13 +530,11 @@ function avm(raw){
   const remaining=list.items.length-visible.length;
   if(remaining)items.push(toggle(n,'+'+remaining,false,'av-dots'));
   const text='<span class="av-angle">⟨</span>'+items.join('<span class="av-sep">, </span>')+'<span class="av-angle">⟩</span>';
-  if(!resolve(n).fields.length)return text;
-  // Keep coindex buttons outside other interactive elements.
-  return `<span class="av-seq" title="${list.diff?'Differenzliste':'Liste'} · ${esc(resolve(n).type)}">${text}</span>`+
-   (remaining?'':toggle(n,'…',false,'av-dots'));
+  return `<span class="av-seq" data-seq="${n.id}" tabindex="0">${text}</span>`+
+   (remaining||!resolve(n).fields.length?'':toggle(n,'…',false,'av-dots'));
  }
  function value(n,ancestors){
-  const v=resolve(n),tag=badge(n),name=typeText(n),path=pathOf(n);
+  const v=resolve(n),tag=badge(n),name=typeText(n,!!v.fields.length&&!ancestors.has(v)&&n!==root&&!(mode==='sem'&&n===cont)),path=pathOf(n);
   if(ancestors.has(v))return tag+name;
   const open=opened.get(n.id)??defaultOpen(n);
   const list=mode!=='all'&&!open?sequence(n):null;
@@ -544,15 +557,16 @@ function avm(raw){
   const reveal=showAll.has(n.id);
   if(!compact||reveal)fields.push(...rest);
   const heading=n===root||mode==='sem'&&n===cont?name:toggle(n,name,true);
-  const extra=compact?`<button class="av-more" data-more="${n.id}" aria-expanded="${reveal}" title="${esc(rest.map(c=>c.key).join(', '))}">${reveal?'−':'+'}${rest.length}</button>`:'';
+  const extra=compact?`<button class="av-more" data-more="${n.id}" aria-expanded="${reveal}" data-keys="${esc(rest.map(c=>c.key).join(', '))}">${reveal?'−':'+'}${rest.length}</button>`:'';
   const lines=fields.map(c=>`<div class="av-row${focusId===c.id?' found':''}" data-field="${c.id}">
-   <span class="av-attr" title="${esc(c.path.join('.'))}">${esc(c.key.toLowerCase())}</span>
+   <span class="av-attr" tabindex="0" data-attr="${c.id}">${esc(c.key.toLowerCase())}</span>
    <div class="av-value">${value(c,next)}</div></div>`).join('');
   return tag+`<div class="av-matrix"><div class="av-heading">${heading}${extra}</div><div class="av-table">${lines}</div></div>`;
  }
  function render(){
   const start=mode==='sem'?cont:root;
   sheet.innerHTML=(mode==='sem'?'<div class="av-path">SYNSEM · LOC · CONT</div>':'')+value(start,new Set());
+  translateUI(sheet);
   widget.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
  }
  function reset(next){
@@ -562,7 +576,8 @@ function avm(raw){
  function paths(title,matches){
   links.hidden=false;
   links.innerHTML=`<div class="av-results"><strong>${esc(title)}</strong><button data-action="clear" aria-label="Auswahl schließen">×</button></div>`+
-  matches.map(n=>`<button data-go="${n.id}"><span>${esc(pathOf(n)||'Wurzel')}</span>${typeText(n)}</button>`).join('');
+  matches.map(n=>`<button data-go="${n.id}"><span>${esc(pathOf(n)||'Wurzel')}</span>${typeText(n,true)}</button>`).join('');
+  translateUI(links);
  }
  function reveal(n){
   mode='all';opened.clear();focusId=n.id;
@@ -615,7 +630,23 @@ function avm(raw){
    target.focus({preventScroll:true});
   }
  };
- render();
+ widget.explain=el=>{
+  const {attr,toggle,more,tag,seq,type,go,keys}=el.dataset;
+  if(tag)return ['#'+tag,L('Gleiche Nummern stehen für ein und denselben Wert. Anklicken zeigt alle verknüpften Stellen.','Matching numbers refer to the very same value. Select to see every linked position.'),el.getAttribute('aria-label')];
+  if(keys)return [el.textContent,L('Weitere Eigenschaften dieser Gruppe ein- oder ausblenden.','Show or hide additional properties of this group.'),keys];
+  const n=values[attr??toggle??seq??type??go];
+  const v=resolve(n),path=pathOf(n);
+  if(attr!==undefined)return [n.key.toUpperCase(),feature(n.key)||valueHint(n,resolve,parents),path];
+  if(seq!==undefined||el.classList.contains('av-dots')){
+   const list=sequence(n);
+   const count=list.items.length;
+   const msg=count?L('Liste mit '+count+(count===1?' Eintrag.':' Einträgen.'),'List with '+count+(count===1?' item.':' items.')):L('Leere Liste. Hier gibt es keine Einträge.','Empty list. There are no entries here.');
+   return [v.type,msg+' '+(feature(n.key)||'')+(el.classList.contains('av-dots')?L(' Anklicken öffnet die ganze Liste.',' Select to open the full list.') :''),path];
+  }
+  const action=toggle===undefined?'':el.getAttribute('aria-expanded')==='true'?L('Einklappen','Collapse'):L('Aufklappen','Expand');
+  return [v.type,valueHint(n,resolve,parents),[action,path].filter(Boolean).join(' · ')];
+ };
+ render();translateUI(widget);
  return widget;
 }
 function closeDetail(){currentDetail++;$('drawer').hidden=true}
@@ -626,10 +657,11 @@ async function inspect(side,t,pos=0){
  $('drawer').classList.toggle('left',window.innerWidth>980&&p.stage.getBoundingClientRect().left+p.x+t.x*p.scale>window.innerWidth/2);
  $('drawer').hidden=false;d.scrollTop=0;
  const other=comparing&&structure(rows[ranks[1-side]]);
- d.innerHTML='<div class="detail-intro"><h2>'+esc(words(t.node))+'</h2><div class="meta">'+(n.word?'Lexikoneintrag · ':'')+'Analyse '+rank+' · '+esc(n.label)+' · Kante '+n.id+' · Score '+n.score.toFixed(3)+'</div><div class="detail-controls">'+
+ d.innerHTML='<div class="detail-intro"><h2>'+esc(words(t.node))+'</h2><div class="meta">'+(n.word?'Lexikoneintrag · ':'')+'Analyse '+rank+' · <span tabindex="0" data-label="'+esc(n.label)+'">'+esc(n.label)+'</span> · <span tabindex="0" data-term="edge">Kante '+n.id+'</span> · <span tabindex="0" data-term="score">Score '+n.score.toFixed(3)+'</span></div><div class="detail-controls">'+
  '<select aria-label="Regel der Phrase">'+t.chain.map((k,i)=>'<option value="'+i+'" '+(pos===i?'selected':'')+'>'+esc((other&&!other.has(signature(k))?'◆ ':'')+k.rule)+'</option>').join('')+'</select>'+
- '<div class="flex">'+(t.branch?'<button id="foldDetail">'+(t.folded?'Phrase ausklappen':'Phrase einklappen')+'</button>':'')+'<button id="copyAVM" disabled>AVM kopieren</button></div></div></div>'+
+ '<div class="flex">'+(t.branch?'<button id="foldDetail">'+(t.folded?'Phrase ausklappen':'Phrase einklappen')+'</button>':'')+'<button id="copyAVM" data-term="AVM" disabled>AVM kopieren</button></div></div></div>'+
  '<p class="meta">Merkmale werden geladen …</p><div class="avm"></div>';
+ translateUI(d);
  d.querySelector('select').onchange=e=>inspect(side,t,Number(e.target.value));
  if(t.branch)$('foldDetail').onclick=()=>toggle(side,t);
  try{
@@ -646,21 +678,31 @@ async function inspect(side,t,pos=0){
   $('copyAVM').disabled=false;
   $('copyAVM').onclick=async e=>{
    try{await navigator.clipboard.writeText(raw);e.target.textContent='Kopiert'}catch{e.target.textContent='Kopieren fehlgeschlagen'}
+   translateUI(d);
   };
-  try{d.querySelector('.avm').append(avm(raw))}catch{d.querySelector('.avm').innerHTML='<pre>'+esc(raw)+'</pre>'}
- }catch(e){if(request===currentDetail)d.querySelector('p').textContent=e.message}
+  try{d.querySelector('.avm').append(avm(raw,f.parents))}catch{d.querySelector('.avm').innerHTML='<pre>'+esc(raw)+'</pre>'}
+ }catch(e){if(request===currentDetail)d.querySelector('p').textContent=e instanceof TypeError?'Server nicht erreichbar. Öffne ACE Explorer erneut.':e.message;translateUI(d)}
 }
 function dialog(title,body){
- $('dialog').querySelector('strong').textContent=title;$('content').innerHTML=body;$('dialog').showModal();
+ $('dialog').querySelector('strong').textContent=title;$('content').innerHTML=body;translateUI($('dialog'));$('dialog').showModal();
 }
-$('help').onclick=()=>dialog('ACE Explorer',`
+$('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Gib einen deutschen Satz ein und drücke <b>Enter</b>. ACE läuft auf diesem Mac. Ein neuer Satz ersetzt das aktuelle Ergebnis.</p>
 <p><b>Syntaxbaum</b> · Mit − und + klappst du Phrasen zu und auf. Ein Klick auf eine Wortform öffnet direkt den Lexikoneintrag dieser Analyse. Ein Klick auf den Knoten zeigt seine Merkmale. „Kompakt“ fasst Regeln mit nur einer Tochter zusammen. Im Merkmalsfenster kannst du jede dieser Regeln einzeln wählen.</p>
+<p><b>Begriffshilfe</b> · Zeige mit der Maus auf ein Kürzel im Baum, in der Matrix oder in der Semantik. Mit Tab oder durch Antippen erhältst du dieselbe Erklärung. Escape schließt sie. DE und EN ändern die Sprache der Oberfläche. Die Grammatik analysiert deutsche Sätze.</p>
 <p><b>Merkmalsmatrix</b> · „Kern“ zeigt eine Auswahl. +N blendet weitere Attribute ein. Kursive Typen öffnen Teilmatrizen. Ein Klick auf eine gerahmte Nummer zeigt alle zugehörigen Pfade. „Alle Merkmale“ zeigt auch die Listenstruktur von ACE. Suche nach Attribut, Typ, Pfad oder #Nummer.</p>
 <p><b>Navigation</b> · Ziehe den Baum zum Verschieben. Horizontal scrollst du mit dem Trackpad, der Leiste unter dem Baum oder Umschalt + Mausrad. Strg + Mausrad zoomt. Das Rahmensymbol passt den Baum ein.</p>
 <p><b>Vergleichen</b> · Wähle A und B über den Bäumen. Farbe kennzeichnet Unterschiede bei Regel, Kategorie, Wortspanne oder Tochtergrenzen, auch in kompakten Knoten. ◆ markiert abweichende Regeln im Auswahlmenü.</p>
 <p><b>Semantik</b> · Eine MRS-Gruppe enthält exakt gleiche semantische Ausgaben. Die Reihenfolge folgt dem ACE-Score, der keine Wahrscheinlichkeit ist. Die Grammatik kann unplausible Analysen bevorzugen.</p>
-<p>ACE 0.9.34 · GG (1311) · bis 500 Analysen pro Satz</p>`);
+<p>ACE 0.9.34 · GG (1311) · bis 500 Analysen pro Satz</p>`,`
+<p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
+<p><b>Syntax tree</b> · Use − and + to collapse and expand phrases. Select a word to open its lexical entry, or a node to see its features. Compact mode groups rules with a single child. Choose each rule separately in the feature panel.</p>
+<p><b>Definitions</b> · Hover over a label in the tree, matrix or semantics view. You can also use Tab or tap a term. Escape dismisses the explanation. DE and EN change the interface language. The grammar analyzes German sentences.</p>
+<p><b>Feature matrix</b> · Core shows selected features. +N reveals more. Select an italic type to open its matrix or a boxed number to see all paths sharing that value. All features includes the internal list structure. Search by feature, type, path or #number.</p>
+<p><b>Navigation</b> · Drag the tree to move it. Scroll horizontally with the trackpad, the bar below the tree or Shift + mouse wheel. Ctrl + mouse wheel zooms. The frame icon fits the tree to the window.</p>
+<p><b>Compare</b> · Select A and B above the trees. Colors show differences in rules, categories, word spans or child boundaries, including compact nodes. ◆ marks differing rules in the menu.</p>
+<p><b>Semantics</b> · Each MRS group contains identical semantic outputs. ACE ranks analyses by score, which is not a probability. The grammar may prefer implausible readings.</p>
+<p>ACE 0.9.34 · GG (1311) · up to 500 analyses per sentence</p>`));
 function download(name,text,type){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type}));
  link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
@@ -674,6 +716,11 @@ $('export').onclick=()=>{
    const svg=p.svg.cloneNode(true);svg.removeAttribute('style');svg.firstChild.removeAttribute('transform');
    svg.setAttribute('viewBox','0 0 '+p.width+' '+p.height);svg.setAttribute('width',p.width);svg.setAttribute('height',p.height);
    svg.querySelectorAll('.fold').forEach(el=>el.remove());
+   svg.querySelectorAll('[data-label]').forEach(el=>{
+    const title=document.createElementNS(svg.namespaceURI,'title');
+    title.textContent=treeHint(el.dataset.label)+' · '+el.dataset.rules;
+    el.prepend(title);el.removeAttribute('aria-describedby');
+   });
    download('ACE-'+(ranks[side]+1)+'.svg',new XMLSerializer().serializeToString(svg),'image/svg+xml');
  });
  $('saveMRS').onclick=()=>download('ACE.mrs',indices().map(s=>rows[ranks[s]].mrs).join('\n'),'text/plain');
@@ -683,7 +730,8 @@ $('close').onclick=()=>$('dialog').close();
 $('dismiss').onclick=closeDetail;
 $('maximize').onclick=()=>{
  const expanded=$('drawer').classList.toggle('wide');
- $('maximize').textContent=expanded?'Verkleinern':'Vollbild';
+ $('maximize').textContent=expanded?'Fensteransicht':'Vollbild';
+ translateUI($('drawer').querySelector('.dhead'));
  $('maximize').setAttribute('aria-pressed',String(expanded));
 };
 $('mode').onchange=()=>{folds.forEach(f=>f.clear());render()};
@@ -694,7 +742,7 @@ for(const text of examples){
 }
 document.addEventListener('click',e=>{
  if(!e.target.closest('#examples,#samples'))$('samples').hidden=true;
- if(!e.composedPath().includes($('drawer'))&&!e.target.closest('.node,.lexeme,dialog'))closeDetail();
+ if(!e.composedPath().includes($('drawer'))&&!e.target.closest('.node,.lexeme,dialog,.languages'))closeDetail();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDetail();$('samples').hidden=true}});
 $('compare').onclick=()=>{comparing=!comparing;folds.forEach(f=>f.clear());render()};
@@ -721,6 +769,7 @@ setInterval(async()=>{
  let live=false;
  try{live=await (await fetch('/health')).text()==='ACE Explorer / 1'}catch{}
  $('status').classList.toggle('off',!live);
- $('status').lastChild.nodeValue=live?' Lokal':' Offline';
+ $('status').lastChild.nodeValue=live?L(' Lokal',' Local'):' Offline';
 },60000);
+initLanguage();initDefinitions();
 input.value=examples[0];resizeInput();analyze();

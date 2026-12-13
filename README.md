@@ -54,6 +54,10 @@ The CLI flag `--report-both` appends a tab and the labeled tree to the usual der
 
 ### Reading HPSG feature structures
 
+Choose **DE** or **EN** in the main window or the feature panel. The browser saves the preference locally. The input language is German in either mode. Hover over, focus or tap a tree label, feature, type, shared value or MRS argument for a definition. Escape dismisses the tooltip. Rule names, raw output and copied feature structures retain ACE’s original notation.
+
+The bilingual glossary lives in `explorer/glossary.js`. Run `node explorer/test_glossary.cjs` to check representative definitions. For generated intersection types like `g(614)`, the feature stream includes `TYPE name parent ...` lines. These names depend on the loaded grammar, so the viewer uses the actual parent types and local features to explain them.
+
 The inspector renders ACE's LUI output as bracketed attribute–value matrices. The default **Kern** view selects GG attributes for readability. Click a +N control to reveal the remaining attributes at that level. **Semantik** focuses on SYNSEM.LOC.CONT when available. **Alle Merkmale** exposes the original paths including FIRST, REST, LIST and LAST. **AVM kopieren** always copies the original ACE notation.
 
 - Click an underlined type to expand the corresponding submatrix. Click its italic heading to collapse it.

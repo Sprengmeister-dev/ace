@@ -201,3 +201,23 @@ dialog::backdrop{background:#14213b45;backdrop-filter:blur(3px)}
  .av-tools{padding-block:4px}
  .av-footer span{display:none}
 }
+
+/* Language controls stay within reach when the feature panel covers the header. */
+.languages{display:flex;gap:2px;padding:3px;background:#eff1f8;border-radius:9px;flex:none}
+.languages button{padding:5px 8px;font-size:12px;font-weight:600;color:#59657e;border-radius:6px}
+.languages [aria-pressed=true]{background:white;color:#393ac0;box-shadow:0 1px 4px #15223c20}
+#definition{position:fixed;z-index:50;pointer-events:none;width:max-content;max-width:min(350px,calc(100vw - 20px));max-height:calc(100dvh - 16px);overflow:hidden;padding:13px 16px;border:1px solid #394763;border-radius:12px;background:#18253f;box-shadow:0 8px 28px #15223c35;color:#f7f9ff;font:14px/1.48 -apple-system,BlinkMacSystemFont,sans-serif;overflow-wrap:anywhere}
+#definition strong,#definition small{display:block;font:600 13px/1.4 var(--mono);color:#b9cbff;margin-bottom:6px}
+#definition small{border-top:1px solid #ffffff30;margin:9px 0 0;padding-top:7px;color:#c6d0e6;font-size:11px;font-weight:400;max-height:4.8em;overflow:hidden}
+[data-term]:not(button),.detail-intro [data-label],[data-type][tabindex],.av-angle{cursor:help}
+[data-attr]:focus-visible,[data-type]:focus-visible,[data-term]:focus-visible,[data-seq]:focus-visible,.detail-intro [data-label]:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:3px}
+.av-attr:hover,[data-type][tabindex]:hover,[data-term]:not(button):hover,.detail-intro [data-label]:hover{text-decoration:underline dotted;text-underline-offset:3px}
+@media(max-width:900px){header .bar,header .meta{display:none}}
+@media(max-width:560px){
+ header #help,header #export{font-size:0;gap:0;padding:8px}
+ #drawer .dhead{padding:6px 9px;gap:3px}
+ #drawer .dhead strong{font-size:13px}
+ .languages button{padding:4px 6px;font-size:11px}
+ #maximize,#dismiss{padding:6px;font-size:12px}
+}
+@media(max-width:390px){header img{width:26px}header strong{font-size:15px}#drawer .dhead strong{max-width:27vw;overflow-wrap:anywhere}}

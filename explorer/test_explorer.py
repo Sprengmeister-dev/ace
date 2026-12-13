@@ -1,4 +1,5 @@
 """Integration tests with a locally built ACE and the German GG 1311 image."""
+import re
 import unittest
 from server import HERE, parse
 
@@ -15,6 +16,11 @@ class ExplorerTest(unittest.TestCase):
         features = parse(SAMPLES[2], 3)
         self.assertEqual(features['udf'], row['udf'])
         self.assertIn('SYNSEM: #D[', features['avms'][str(noun['id'])])
+        generated = set(re.findall(r'#D\[(g\(\d+\))', ' '.join(features['avms'].values())))
+        self.assertTrue(generated)
+        for types in features['parents'].values():
+            generated.update(t for t in types if t.startswith('g('))
+        self.assertEqual(generated, set(features['parents']))
 
     def test_long(self):
         data = parse(SAMPLES[-1])
