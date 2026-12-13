@@ -1,4 +1,4 @@
-"""GG 1312 normal form and display order, using the installed ACE image."""
+"""GG 1313 normal form and display order, using the installed ACE image."""
 import unittest
 
 import passive

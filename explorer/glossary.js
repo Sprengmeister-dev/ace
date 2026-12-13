@@ -217,6 +217,14 @@ META-PREFIX|Zusatz vor dem Kürzel im Baum.|Prefix added to the tree label.
 META-SUFFIX|Zusatz hinter dem Kürzel im Baum.|Suffix added to the tree label.
 ADJ-ORTH|Groß- oder Kleinschreibung des Adjektivs. Sie hilft, „müde“ von einem substantivierten „Müde“ zu unterscheiden.|Capitalization of the adjective. It helps distinguish “müde” (tired) from “Müde” (tired people).
 --SEC-HOST|Das Geschehen, zu dem das Partizip eine zusätzliche Aussage macht.|The event or situation that the participle adds information to.
+--TIME-PRED|Das Wort kann selbst die Zeit eines Termins angeben, etwa „heute“ in „Die Sitzung ist heute“.|This word can state when an event takes place, as in “Die Sitzung ist heute” (the meeting is today).
+--TIME-FRONT|Zeigt dem Verb an, ob die vorangestellte Phrase den Zeitpunkt eines Termins nennt.|Tells the verb whether the fronted phrase states when an event takes place.
+--POST-TIME|Kann dieser Zusatz auf eine vorangestellte Zeitangabe folgen, wenn diese selbst die Satzaussage bildet?|Can this modifier follow a fronted time expression that serves as the predicate?
+--POST-CLASS|Die Wortklasse hilft, ein Adjektiv wie „müde“ von einer Partikel wie „schon“ zu unterscheiden.|The word class distinguishes an adjective such as “müde” (tired) from a particle such as “schon” (already).
+--LOCAL-HOST|Das Wort oder die Phrase, an die eine Angabe im Baum direkt angefügt wird.|The word or phrase a modifier attaches to directly in the tree.
+--ADJ-PRD|Zeigt bei einem Adjektiv, ob es die Satzaussage bildet. „Extrem“ kann so unmittelbar „müde“ verstärken.|For an adjective, indicates whether it serves as the predicate. This lets “extrem” directly modify “müde”.
+--VERBAL-PRD|Kennzeichnet ein verbales Prädikat, damit dieselbe Zeitangabe in der Verbgruppe nur einmal angefügt wird.|Identifies a verbal predicate to avoid attaching the same time expression twice in a verb cluster.
+--NONSGF-TPC|Die Art der Verknüpfung entscheidet, welche Satzteile vorangestellt werden können, etwa bei „Heute ist er krank oder müde“.|The type of coordination determines which constituents can be fronted, as in “Heute ist er krank oder müde” (today he is ill or tired).
 --PP-ADJ|Markiert eine Präposition, die eine zusätzliche Angabe einleiten kann, etwa „mit“ in „mit dem Fernglas“.|Marks a preposition that can introduce extra information, such as “mit” in “mit dem Fernglas” (with the binoculars).
 --LOW-ADJ|Hilft bei einer Verbgruppe, eine Angabe nur einmal anzufügen, wenn mehrere Stellen dieselbe Bedeutung ergeben.|Helps attach a modifier just once when several positions in a verb cluster give the same meaning.
 --OVERT-FORM|Form des Hilfsverbs an dieser Stelle. Bei „wird … gesehen“ steht „wird“ weiter vorn im Satz.|Form of the auxiliary at this position. In “wird … gesehen”, “wird” appears earlier in the clause.
@@ -377,6 +385,7 @@ indicative|Indikativ, die normale Form für Feststellungen, etwa „er ist“.|I
 subjunctive|Konjunktiv, etwa „er wäre“ oder „er sei“.|Subjunctive, for example “er wäre” or “er sei”.
 indicative+subjunctive|Die Form passt zu Indikativ und Konjunktiv.|The form is compatible with both indicative and subjunctive.
 present pres prs|Gegenwart, etwa „er geht“.|Present tense, as in “er geht” (he goes).
+time-pred-le|Wort für einen Zeitpunkt, das selbst die Satzaussage bilden kann, etwa „heute“ in „Die Sitzung ist heute“.|A time word that can serve as a predicate, such as “heute” in “Die Sitzung ist heute” (the meeting is today).
 nf-site|Mögliche Stelle für eine Angabe in einer Verbgruppe.|Possible position for a modifier in a verb cluster.
 nf-aux|Ein Hilfsverb, das dasselbe Ereignis wie das Hauptverb beschreibt.|An auxiliary that shares the main verb’s event.
 nf-pp|Eine mit einer Präposition eingeleitete Angabe, etwa „im Garten“.|A modifier introduced by a preposition, such as “im Garten” (in the garden).

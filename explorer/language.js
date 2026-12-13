@@ -3,7 +3,7 @@ let language='de';
 try{if(localStorage.getItem('ace.language')==='en')language='en'}catch{}
 const L=(de,en)=>language==='en'?en:de;
 const uiStrings=new Map(`ACE Explorer · Deutsche Grammatik|ACE Explorer · German grammar
-GG 1312 · Deutsch|GG 1312 · German
+GG 1313 · Deutsch|GG 1313 · German
 Reihenfolge der Lesarten|Reading order
 Passiv-Ranking|Passive ranking
 ACE-Reihenfolge|ACE order

@@ -1,0 +1,302 @@
+GG 1313 | 7/7 | Restore temporal extraction, predicate coordination and chained compounds
+Modified by Nicolai Kilian on 2026-12-13.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index 4bd46c5..b528752 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -4,3 +4,3 @@
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1312)")
++(defparameter *grammar-version* "GG (1313)")
+diff --git a/le-types.tdl b/le-types.tdl
+index bd02a7f..430b456 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -17,4 +17,7 @@ adj-prd-le := simple-ref-subj-adj-prd-lex &
+ 	      reg-adj-morph-le.
+ 
++;; Time predicates such as "heute" in "Die Sitzung ist heute".
++time-pred-le := adj-prd-le & [ SYNSEM.LOC.CAT.HEAD.--TIME-PRED + ].
++
+ adj-prd-abbrev-le := simple-ref-subj-adj-prd-lex &
+ 		     reg-keyrel-keysort-lex &
+@@ -209,5 +212,10 @@ basic-intersect-adv-le :=
+ 				      morph <! [head.mclass.u #u] !>].
+ 
+-intersect-adv-le := basic-intersect-adv-le.
++;; Attach a local adjectival modifier to the AP before raising.
++;; A fronted temporal predicate supplies no local manner host.
++intersect-adv-le := basic-intersect-adv-le &
++   [ SYNSEM [ LKEYS.MCLASS.--POST-CLASS #post,
++              LOC [ CAT.HEAD.--POST-TIME #post,
++                    --LOCAL-HOST._V1-HD.--ADJ-PRD - ] ] ].
+ 
+ intersect-adv-abbrev-le := basic-intersect-adv-le &
+@@ -223,7 +231,10 @@ iterative-adv-le := iterative-adv-lex &
+ 			       lkeys.keytag #num ] ].
+ 
+-;; Avoid a second attachment to the projection of a predicative AP.
++;; At local attachment the temporal modifier can attach to the AP.
++;; A fronted modifier needs the gap on the raised projection instead.
++;; Keep the block on verbal predicates where a lower gap is available.
+ basic-temp-adv-le :=
+-                     [ SYNSEM.LOC.CAT.HEAD.MOD.LOC.CAT.HEAD._V1-HD.PRD - ] &
++                     [ SYNSEM.LOC [ --LOCAL-HOST._V1-HD.PRD -,
++                                    CAT.HEAD.MOD.LOC.CAT.HEAD._V1-HD.--VERBAL-PRD - ] ] &
+ 		     intersect-adv-lex &
+ 		     reg-keyrel-lex.
+@@ -3244,12 +3255,14 @@ card-coord-conj-le :=
+ 				    ]].
+ 
++;; Keep the topic restriction on the conjunction until the coordination
++;; rule knows whether a predicative complement shares the clause index.
+ *ev-coord-conj-le* :=
+ 		   non-sgf-coord-lex & 
+ 		   reg-keyrel-keysort-lex &
+ 		   [synsem [lkeys [keyform #coordform],
+-			    loc [ cat [ head.coordform #coordform
++			    loc [ cat [ head [ coordform #coordform, --NONSGF-TPC #tpc ]
+ 						       ],
+ 				  coord #coordform,
+-				  cont.hook.index.--tpc tpc-
++				  cont.hook.index.--tpc #tpc
+ 			       ]
+ 				  ]].
+@@ -3427,4 +3440,5 @@ post-grad-adv-le := post-grad-adv-lex &
+ 
+ intersect-a-adv-v-grad-part-le :=
++                                 [ SYNSEM.LOC.CAT.HEAD.--POST-TIME - ] &
+ 				 intersect-a-adv-v-grad-part-lex & 
+ 				 reg-keyrel-lex.
+diff --git a/lex-rule-types.tdl b/lex-rule-types.tdl
+index 25b4c03..c9be727 100644
+--- a/lex-rule-types.tdl
++++ b/lex-rule-types.tdl
+@@ -414,5 +414,8 @@ unpers-SILR-lrule-type := general-unpers-SILR-lrule-type &
+ 			  SILR-lrule.
+ 			  
++;; The finite verb retains the temporal status of its extracted predicate.
+ pvp-lrule :=
++            [ SYNSEM.LOC.CAT.HEAD.--TIME-FRONT #time,
++              ARGS.FIRST.SYNSEM.LOC.CAT.VCOMP.FIRST.LOC.CAT.HEAD.--TIME-PRED #time ] &
+ 	    stem &
+ 	    post-infl-lrule &
+@@ -1238,4 +1241,5 @@ participle-bse-rule :=
+ ;; another adjective cannot supply a second host.
+ secondary-predication-lrule :=
++                              [ SYNSEM.LOC.CAT.HEAD.--POST-TIME - ] &
+                               [ SYNSEM.LOC.CAT.HEAD.MOD.LOC.CAT.HEAD verb-head & [ _V1-HD.PRD - ] ] &
+ 			      *constr-lrule* &
+diff --git a/lexicon.tdl b/lexicon.tdl
+index ef25c02..c5e4c75 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -168665,5 +168665,5 @@ gestern-adv := temp-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-gestern-prd := adj-prd-le &
++gestern-prd := time-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "gestern" >,
+    SYNSEM.LKEYS [ KEYREL "_gestern_a_rel",
+@@ -194668,5 +194668,5 @@ heute-adv := temp-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-heute-prd := adj-prd-le &
++heute-prd := time-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "heute" >,
+    SYNSEM.LKEYS [ KEYREL "_heute_a_rel",
+@@ -216492,5 +216492,5 @@ jetzt-adv := temp-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-jetzt-prd := adj-prd-le &
++jetzt-prd := time-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "jetzt" >,
+    SYNSEM.LKEYS [ KEYREL "_jetzt_a_rel",
+@@ -285237,5 +285237,5 @@ morgan-ne := proper-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-morgen-prd := adj-prd-le &
++morgen-prd := time-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "morgen" >,
+    SYNSEM.LKEYS [ KEYREL "_morgen_a_rel",
+@@ -289828,5 +289828,5 @@ nachher-adv := temp-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-nachher-prd := adj-prd-le &
++nachher-prd := time-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "nachher" >,
+    SYNSEM.LKEYS [ KEYREL "_nachher_a_rel",
+@@ -295747,5 +295747,5 @@ neulich-adv := temp-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-neulich-prd := adj-prd-le &
++neulich-prd := time-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "neulich" >,
+    SYNSEM.LKEYS [ KEYREL "_neulich_a_rel",
+@@ -466492,5 +466492,5 @@ vorgestern-adv := temp-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-vorgestern-prd := adj-prd-le &
++vorgestern-prd := time-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "vorgestern" >,
+    SYNSEM.LKEYS [ KEYREL "_vorgestern_a_rel",
+@@ -466715,5 +466715,5 @@ vorhin-adv := temp-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-vorhin-prd := adj-prd-le &
++vorhin-prd := time-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "vorhin" >,
+    SYNSEM.LKEYS [ KEYREL "_vorhin_a_rel",
+@@ -503693,5 +503693,5 @@ zürcher-unflex-att := adj-non-prd-unflex-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-übermorgen-prd := adj-prd-le &
++übermorgen-prd := time-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "übermorgen" >,
+    SYNSEM.LKEYS [ KEYREL "_übermorgen_a_rel",
+@@ -503802,5 +503802,5 @@ zürcher-unflex-att := adj-non-prd-unflex-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-überübermorgen-prd := adj-prd-le &
++überübermorgen-prd := time-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "überübermorgen" >,
+    SYNSEM.LKEYS [ KEYREL "_überübermorgen_a_rel",
+diff --git a/morph.tdl b/morph.tdl
+index 8918adc..edcc986 100644
+--- a/morph.tdl
++++ b/morph.tdl
+@@ -1,4 +1,7 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+ 
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
++
+ ;;; Authors: 
+ ;;; Klaus Netter
+@@ -1863,5 +1866,5 @@ uml := *sort*.
+ mclass-type := *avm* & [mclass mclass].
+  
+-mclass := lr-infl-type. 
++mclass := lr-infl-type & [ --POST-CLASS bool ].
+ 
+ n-or-a-class := mclass & umlaut-type & uniagr-type.
+@@ -1885,5 +1888,7 @@ vclass-irr := vclass.
+ ; Adj classes
+ 
+-aclass := n-or-a-class & [lr_inflected -].
++;; Restrict adjective-derived manner readings. Temporal particles such
++;; as "schon" or "wieder" still combine with a fronted time predicate.
++aclass := n-or-a-class & [lr_inflected -, --POST-CLASS -].
+ 
+ aclass_+u := aclass & [u +].
+diff --git a/rule-types.tdl b/rule-types.tdl
+index 31f1a41..feb11bd 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -1228,5 +1228,8 @@ coord-comp-rule-type := general-h-c-rule-type &
+ 				 [SYNSEM.LOC.CONT.HOOK._LTOPS <! !> & [LAST <>] ] > ].
+ 
++;; Ordinary non-SGF coordination retains tpc-. The predicative rule
++;; leaves it open for extraction, e.g. "Heute ist er krank oder müde".
+ coord-comp-non-v-rule-type := coord-comp-rule-type &
++    [ HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--NONSGF-TPC tpc- ] &
+ 			      [synsem.loc [cont [hook [xarg #xarg,
+ 						       ltop #t],
+@@ -1251,4 +1254,5 @@ coord-comp-rel-clause-rule-type := coord-comp-non-v-rule-type &
+ 
+ coord-comp-fin-rule-type := coord-comp-rule-type &
++    [ HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--NONSGF-TPC tpc- ] &
+                    [synsem [ loc [cont.hook [ltop #t],
+ 				  coord na,
+@@ -1270,4 +1274,5 @@ coord-comp-fin-rule-type := coord-comp-rule-type &
+ 
+ coord-comp-nonfin-rule-type := coord-comp-rule-type &
++    [ HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--NONSGF-TPC tpc- ] &
+ 			     [synsem [ loc [coord na,
+ 					  uniagr._cas <#c . case-list>],
+@@ -1448,5 +1453,9 @@ general-h-a-rule-type :=
+                                 ].
+ 
++;; Only a locally combined modifier receives this host. A filler
++;; linked through SLASH has a MOD target but no local sister here.
+ general-h-isect-rule-type :=
++    [ NON-HEAD-DTR.SYNSEM.LOC.--LOCAL-HOST #local,
++      HEAD-DTR.SYNSEM.LOC.CAT.HEAD #local ] &
+     [ NON-HEAD-DTR.SYNSEM.LOC.CAT.--SEC-HOST #ev,
+       HEAD-DTR.SYNSEM.LOC.CONT.HOOK.INDEX #ev ] &
+@@ -1556,5 +1565,8 @@ v_ini_term_scop_rule := v_ini_term &
+ 
+ 
++;; Check right-hand modifiers of a fronted time predicate locally.
+ h-isect-rule := general-h-isect-rule-type &
++                [ HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--TIME-FRONT #time,
++                  NON-HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--POST-TIME #time ] &
+ 		no-commapair-binary-rule-type &
+ 		non-extraposed-rule-type &
+diff --git a/synsem-types.tdl b/synsem-types.tdl
+index a66994f..83567db 100644
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -21,5 +21,11 @@ nf-pp-aux := nf-pp & nf-aux & [ --OVERT-FORM fin-sm ].
+ head := 
+ 	--zu-type &
+-	[--PP-ADJ *top*,
++	[--NONSGF-TPC *top*,
++	 --TIME-PRED bool,
++	 --TIME-FRONT bool,
++	 --POST-TIME bool,
++	 --ADJ-PRD *top*,
++	 --VERBAL-PRD *top*,
++	 --PP-ADJ *top*,
+ 	 _V1-HD *top*,
+ 	 mod     *top*,
+@@ -68,5 +74,6 @@ local-type := *avm*.
+ local_min := 
+ 	     local-type & 
+-	     [--LOW-ADJ *top*,
++	     [--LOCAL-HOST *top*,
++	      --LOW-ADJ *top*,
+ 	      ADJ-ORTH token_case,
+ 	      cat cat_min,
+diff --git a/tmr/ptb.tdl b/tmr/ptb.tdl
+index 4329e69..b81bdec 100644
+--- a/tmr/ptb.tdl
++++ b/tmr/ptb.tdl
+@@ -126,10 +126,11 @@ ptb_slash_tmr := one_one_form_tmt &
+ 
+ ;; A spaced ASCII hyphen between capitalized stems may be a tokenized
+-;; compound. Keep a second path with a free dash for true parentheticals.
++;; compound. Keep the original separator available across overlapping
++;; joins. Convert free separators to dashes only in tiger_ndash_tmr.
+ spaced_compound_tmr := token_mapping_rule &
+  [ +INPUT < #l & [ +FORM ^([[:upper:]][[:alpha:]-]+)$, +FROM #a, +ID [ LIST #i, LAST #j ] ],
+-            [ +FORM "-", +FROM #b, +TO #c, +ID #id & [ LIST #j, LAST #k ] ],
++            #sep & [ +FORM "-", +ID [ LIST #j, LAST #k ] ],
+             #r & [ +FORM ^([[:upper:]][[:alpha:]-]+)$, +TO #d, +ID [ LIST #k, LAST #m ] ] >,
+-   +OUTPUT < #l, [ +FORM "–", +FROM #b, +TO #c, +ID #id ], #r,
++   +OUTPUT < #l, #sep, #r,
+              [ +FORM "${I1:+FORM:1}-${I3:+FORM:1}", +FROM #a, +TO #d,
+                +ID [ LIST #i, LAST #m ], +TNT null_tnt, +STAG null_tnt ] >,
+diff --git a/types.tdl b/types.tdl
+index 996f59d..81a6c3a 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -3056,4 +3056,5 @@ adj-or-adv-head :=
+   
+ adj-head :=
++  [ PRD #prd, --ADJ-PRD #prd ] &
+   adj-or-adv-head & 
+   adj-or-verb-head &
+@@ -3207,5 +3208,7 @@ simple-mw-adj-lex :=
+ 
+ 
++;; Project PRD onto the temporal attachment guard for verbs only.
+ verb-head :=
++            [ PRD #prd, --VERBAL-PRD #prd ] &
+ 	    subj-type &
+ 	    prd-adj-or-verb-head        & 

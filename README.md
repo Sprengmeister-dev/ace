@@ -1,8 +1,8 @@
 # ACE 0.9.34 for Apple Silicon
 
-This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. The independent [GG 1312 grammar](https://github.com/Sprengmeister-dev/gg/tree/gg-1312) is available as a separate source release.
+This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. The independent [GG 1313 grammar](https://github.com/Sprengmeister-dev/gg/tree/gg-1313) is available as a separate source release.
 
-**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The six GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
+**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The seven GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
 
 ## Build and test
 
@@ -11,7 +11,7 @@ Use a native arm64 shell with Xcode Command Line Tools, Homebrew and Python 3. R
 ```sh
 brew install gcc@14 boost
 ./apple-silicon/build.sh
-git clone --depth 1 --branch gg-1312 https://github.com/Sprengmeister-dev/gg.git build/gg
+git clone --depth 1 --branch gg-1313 https://github.com/Sprengmeister-dev/gg.git build/gg
 python3 explorer/passive.py build/gg/lexicon.tdl
 build/ace -g build/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
@@ -20,7 +20,7 @@ python3 apple-silicon/test.py --benchmark
 
 The build downloads REPP 0.2.2 over HTTPS and checks its SHA-256 digest. To build offline, place the archive at `build/repp.tgz` first. The legacy C sources require permissive GNU C flags and emit warnings. The build uses a fresh copy of the source for each run. Temporary sources and binaries stay under `build/`.
 
-The GG 1312 checkout already includes all six changes. Skip the patches below when using this release. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
+The GG 1313 checkout already includes all seven changes. Skip the patches below when using this release. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
 
 ### Alternative build from GG 1311
 
@@ -35,6 +35,7 @@ patch -p1 -d build/gg < apple-silicon/gg-punctuation.patch
 patch -p1 -d build/gg < apple-silicon/gg-disambiguation.patch
 patch -p1 -d build/gg < apple-silicon/gg-participles.patch
 patch -p1 -d build/gg < apple-silicon/gg-adjunction.patch
+patch -p1 -d build/gg < apple-silicon/gg-temporal.patch
 ```
 
 The label patch sets `recursive-label-path-in-label := SYNSEM LOC.` in `ace/config.tdl`. ACE otherwise looks under `SYNSEM LOCAL` when labeling the gap after the slash. Skip the patch if the setting already exists. Recompile the image after changing the configuration.
@@ -43,7 +44,7 @@ The four variadic calls to walk_dg in transfer.c now use pointer-sized null term
 
 ## Regression check and profiling
 
-The six sentences in [gg.txt](apple-silicon/gg.txt) produced 278 readings with GG (1312). The native build’s MRS output matched that of an Intel 0.9.34 build under Rosetta byte for byte. To repeat the comparison, capture the other build's standard output with `-T` and the same corpus, then pass `--reference reference.mrs` to the test. The benchmark reports the median of seven warm runs after one warm-up, with semantic output redirected to the null device.
+The six sentences in [gg.txt](apple-silicon/gg.txt) produced 278 readings with GG (1313). The native build’s MRS output matched that of an Intel 0.9.34 build under Rosetta byte for byte. To repeat the comparison, capture the other build's standard output with `-T` and the same corpus, then pass `--reference reference.mrs` to the test. The benchmark reports the median of seven warm runs after one warm-up, with semantic output redirected to the null device.
 
 ```sh
 ./apple-silicon/build.sh --profile
@@ -106,6 +107,10 @@ The changes can alter ACE's ranking. For cross-build comparisons with `--referen
 Apply [gg-participles.patch](apple-silicon/gg-participles.patch) after the disambiguation patch and rebuild each image. Run `python3 explorer/test_participles.py` to check both the derivations and their semantic arguments.
 
 In *Wird der Mann die Frau mit dem Fernglas gesehen haben?* the instrument can modify the seeing event or the noun phrase. In *Er hat das Fenster geöffnet* the grammar also allows a state of the window. The [research note](apple-silicon/gg-participles.md) explains the distinction, the lexical pilot and its limits.
+
+### GG 1313 and temporal modifiers
+
+The [seventh grammar patch](apple-silicon/gg-temporal.patch) applies to GG 1312. It corrects temporal attachment, coordination of predicates and spaced compound separators. *Heute ist der Mann extrem müde.* now has a single analysis with the adjective phrase *extrem müde*. Run `python3 build/gg/tests/regression.py --ace build/ace build/gg.dat` with the full GG 1313 checkout. The [research note](https://github.com/Sprengmeister-dev/gg/blob/gg-1313/docs/temporal.md) explains the [comparison](apple-silicon/check_temporal.py).
 
 ### GG 1312 and passive readings
 

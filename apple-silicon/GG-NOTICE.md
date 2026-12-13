@@ -1,11 +1,11 @@
 # German grammar GG
 
 Copyright DFKI GmbH and the respective contributors. Individual notices in
-the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1312)
+the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1313)
 identify the authors and rights holders. The original grammar was developed
 at DFKI and the University of Bonn. This is an independent adaptation.
 
-The six grammar patches in this directory contain portions of GG. They
+The seven grammar patches in this directory contain portions of GG. They
 and the grammar are distributed under the **Lesser General Public License
 for Linguistic Resources (LGPLLR)** without warranty. A complete copy,
 including the disclaimer of warranty, is in [LICENSE.GG](LICENSE.GG).
@@ -26,6 +26,7 @@ in the order shown in the [build instructions](../README.md#alternative-build-fr
 | [4](gg-disambiguation.patch) | Coordination, degree modification and lexical selection |
 | [5](gg-participles.patch) | Perfect auxiliaries and object states |
 | [6](gg-adjunction.patch) | Prepositional phrase attachment and fork version |
+| [7](gg-temporal.patch) | Temporal extraction, predicate coordination, compound tokenization and version 1313 |
 
 The Explorer reads the user-supplied grammar through ACE. Rebuild the
 image and the optional human-sense index to substitute a compatible
