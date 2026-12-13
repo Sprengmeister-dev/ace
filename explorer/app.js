@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 const esc = x => String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons = {
+ dependency:'M4 9v4a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5V9M7 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M23 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2M12 17h.01',
  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',close:'M6 6l12 12M18 6 6 18',
  book:'M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14',
@@ -19,6 +20,8 @@ document.querySelectorAll('[data-icon]').forEach(b=>{
 const examples=[
  'Der Mann sieht die Frau mit dem Fernglas.',
  'Der Hund schläft.',
+ 'Er sah es immer noch nicht ein.',
+ 'Was hast du gesagt?',
  'Lest das mal!',
  'Lest das Mal!',
  'Die Kinder spielen im Garten.',
@@ -316,6 +319,7 @@ function render(){
   (comparing?(same?'Die MRS-Strukturen stimmen überein. ':'Die MRS-Ausgaben unterscheiden sich. '):'')+(view==='mrs'?(semanticMode==='simple'?'Baustein anklicken, um seine Rolle zu verstehen.':'Variable anklicken, um Bezüge zu markieren.'):'Originalausgabe von ACE');
  changes=[];changeIndex=-1;
  if(view==='tree'){
+  linkToggle.hidden=!indices().some(i=>dependencies(rows[ranks[i]]).length);
   fit(false);
   if(comparing){
    for(const p of panes)for(const t of p.nodes){
@@ -400,7 +404,7 @@ function captionLines(text,limit){
 const captionMarkup=lines=>lines.map((s,i)=>`<tspan x="0" dy="${i?lineHeight:0}">${esc(s)}</tspan>`).join('');
 const captionWidth=lines=>Math.ceil(Math.max(...lines.map(textWidth)));
 
-function layout(root,available){
+function layout(root,available,linked){
  const nodes=[], edges=[];
  let cursor=0, maxDepth=0, maxLines=1;
  function place(t){
@@ -426,7 +430,7 @@ function layout(root,available){
    }
  }
  place(root);
- const step=maxDepth>5?62:84;
+ const step=linked?(maxDepth>5?56:70):(maxDepth>5?62:84);
  const baseline=maxDepth*step+(nodes.some(n=>n.folded&&n.depth===maxDepth)?100:84);
  const height=baseline+32+lineHeight*(maxLines-1);
  nodes.forEach(t=>t.y=t.branch?32+t.depth*step:32+maxDepth*step);
@@ -450,12 +454,92 @@ function sentenceLayout(pane,leaf){
   text.innerHTML=captionMarkup(lines);
  };
 }
+const dependencyCache=new WeakMap();
+function dependencies(row){
+ if(!dependencyCache.has(row))dependencyCache.set(row,treeDependencies(row.tree,meaningOf(row)));
+ return dependencyCache.get(row);
+}
+const linkToggle=$('dependencies');
+try{if(localStorage.getItem('ace.dependencies')==='off')linkToggle.setAttribute('aria-pressed','false')}catch{}
+linkToggle.onclick=()=>{
+ const enabled=linkToggle.getAttribute('aria-pressed')!=='true';
+ linkToggle.setAttribute('aria-pressed',String(enabled));
+ try{localStorage.setItem('ace.dependencies',enabled?'on':'off')}catch{}
+ render();
+};
+
+// Route under the actual captions. Project each hidden word onto its
+// folded constituent and suppress links internal to that constituent.
+function dependencyLayer(links,nodes,baseline,width){
+ if(!links.length)return {svg:'',height:0};
+ const anchors=new Map(),ends=new Map(),arcs=[];
+ for(const t of nodes)if(t.caption){
+  visit(t.node,n=>{if(n.word)anchors.set(n,t)});
+ }
+ for(const link of links){
+  const a=anchors.get(link.left),b=anchors.get(link.right);
+  if(!a||!b||a===b)continue;
+  const arc={...link,a,b};
+  arcs.push(arc);
+  for(const endpoint of [a,b]){
+   if(!ends.has(endpoint))ends.set(endpoint,[]);
+   ends.get(endpoint).push(arc);
+  }
+ }
+ if(!arcs.length)return {svg:'',height:0};
+ const bottom=t=>baseline+lineHeight*(t.lines.length-1);
+ const base=Math.max(...nodes.filter(t=>t.caption).map(bottom))+41;
+ // Inner arcs take the closest lane. Disjoint spans reuse it.
+ const lanes=[];
+ arcs.sort((a,b)=>(a.b.x-a.a.x)-(b.b.x-b.a.x));
+ for(const arc of arcs){
+  const {a,b,kind,label}=arc;
+  const w=Math.min(width-12,Math.ceil(textWidth(label)) + 20);
+  const mid=Math.max(w/2+4,Math.min((a.x+b.x)/2,width-w/2-4));
+  const start=Math.min(a.x,mid-w/2),end=Math.max(b.x,mid+w/2);
+  let lane=lanes.findIndex(spans=>spans.every(([x,y])=>x>end+8||y<start-8));
+  if(lane<0)lane=lanes.push([])-1;
+  lanes[lane].push([start,end]);
+  Object.assign(arc,{lane,w,mid});
+  for(const t of [a,b])if(!t.accent)t.accent=dependencyColors[kind];
+ }
+ // Fan out links which share a word, keeping inner lines on the inside.
+ function port(t,arc){
+  const ports=ends.get(t);
+  ports.sort((x,y)=>(x.a===t?1:-1)*(x.lane+1)-(y.a===t?1:-1)*(y.lane+1));
+  return t.x+((ports.length-1)/2-ports.indexOf(arc))*9;
+ }
+ const svg=arcs.map(arc=>{
+  const {a,b,kind,label,pair,evidence,w,mid,lane}=arc;
+  const x=port(a,arc),z=port(b,arc),y=base+lane*34;
+  const left=bottom(a)+11,right=bottom(b)+11;
+  const [ink,line,fill]=dependencyColors[kind];
+  const path='M'+x+' '+left+' V'+(y-16)+' q0 16 16 16 H'+(z-16)+' q16 0 16 -16 V'+right;
+  return `<g tabindex="0" role="img" class="dependency" data-term="dependency" data-kind="${kind}" data-pair="${esc(pair)}" data-evidence="${esc(evidence)}" aria-label="${esc(pair)}">
+   <path d="${path}" fill="none" stroke="transparent" stroke-width="13"/>
+   <path d="${path}" class="thread" fill="none" stroke="${line}" stroke-width="2.5" stroke-linecap="round"${kind==='fronting'?' stroke-dasharray="5 5"':''}/>
+   <circle cx="${x}" cy="${left}" r="4.5" fill="${line}" stroke="white" stroke-width="1.5"/>
+   <circle cx="${z}" cy="${right}" r="4.5" fill="${line}" stroke="white" stroke-width="1.5"/>
+   <rect x="${mid-w/2}" y="${y-12}" width="${w}" height="24" rx="12" fill="${fill}" stroke="${line}"/>
+   <text x="${mid}" y="${y+4.5}" fill="${ink}" style="font:650 13px system-ui,sans-serif"${kind==='particle'?'':' class="dependency-type"'}>${esc(label)}</text>
+  </g>`;
+ }).join('');
+ return {svg,height:lanes.length*34};
+}
+const dependencyColors={
+ particle:['#6022a1','#9554d8','#f1e5ff'],
+ bracket:['#1258a3','#448ae0','#e4f2ff'],
+ fronting:['#006456','#169989','#dcf8f2']
+};
 function createPane(panel,r,side){
  const stage=document.createElement('div');stage.className='stage';stage.tabIndex=0;
  stage.setAttribute('aria-label','Syntaxbaum '+(side?'B':'A')+' – mit Pfeiltasten scrollen');
  panel.append(stage);
- const geo=layout(wrapTree(r.tree,side),Math.max(150,(stage.clientWidth||900)-64));
- const {nodes,edges,height,width,baseline}=geo;
+ const links=linkToggle.getAttribute('aria-pressed')==='true'?dependencies(r):[];
+ const geo=layout(wrapTree(r.tree,side),Math.max(150,(stage.clientWidth||900)-64),links.length);
+ const {nodes,edges,width,baseline}=geo;
+ const layer=dependencyLayer(links,nodes,baseline,width);
+ const height=geo.height+layer.height;
  function link(a,b){
    const middle=a.y+Math.min(48,(b.y-a.y)*.6), color=comparing&&b.delta?(side?'#e9974c':'#7b82ed'):'#acbad1';
    return '<path d="M'+a.x+' '+(a.y+15)+' C'+a.x+' '+middle+' '+b.x+' '+middle+' '+b.x+' '+(b.y-15)+'" stroke="'+color+'" stroke-width="2" fill="none"/>';
@@ -467,10 +551,10 @@ function createPane(panel,r,side){
    const caption=t.caption||'';
    // Only the last node of an expanded leaf chain is a lexical entry.
    const lexeme=chain.at(-1);
-   const label=caption?`<text${t.whole?' class="sentence"':''} data-caption="${i}" y="${baseline-y}" style="font:${captionFont}" fill="#1d2d49">${captionMarkup(t.lines)}</text>`:'';
+   const label=caption?`<text${t.whole?' class="sentence"':''} data-caption="${i}" y="${baseline-y}" style="font:${captionFont}" fill="${t.accent?.[0]||'#1d2d49'}">${captionMarkup(t.lines)}</text>`:'';
    const captionSVG=lexeme.word ? `<g class="lexeme" data-rules="${esc(lexeme.rule)}" data-label="${esc(lexeme.label)}" role="button" tabindex="0" data-lexeme="${i}"
      aria-label="${esc(caption+' – Lexikoneintrag '+lexeme.rule)}">
-     <rect x="-${Math.max(24,t.textWidth/2+6)}" y="${baseline-y-22}" width="${Math.max(48,t.textWidth+12)}" height="${34+lineHeight*(t.lines.length-1)}" rx="7" fill="transparent"/>
+     <rect x="-${Math.max(24,t.textWidth/2+6)}" y="${baseline-y-22}" width="${Math.max(48,t.textWidth+12)}" height="${34+lineHeight*(t.lines.length-1)}" rx="9" fill="${t.accent?.[2]||'transparent'}"/>
      ${label}</g>` : `<g><title>${esc(caption)}</title>${label}</g>`;
    return `<g transform="translate(${x} ${y})">
    ${caption?`<path d="M0 20V${baseline-y-21}" stroke="#a6b6cf" stroke-width="1.5" stroke-dasharray="4 4"/>
@@ -486,10 +570,10 @@ function createPane(panel,r,side){
    <path stroke="${fg}" stroke-width="2.4" stroke-linecap="round" d="M-4 0h8${t.folded?'M0 -4v8':''}"/></g>`:''}</g>`;
  }).join('');
  const leaf=nodes.at(-1);
- const drawing=leaf.whole?'<g>'+content+'</g>':content;
+ const drawing=leaf.whole?'<g>'+content+'</g>':content+layer.svg;
  stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" text-anchor="middle"><g>'+drawing+'</g></svg>';
  const svg=stage.firstChild;
- const pane={stage,svg,width,height,nodes,scale:1,x:0,y:0};
+ const pane={stage,svg,width,height,nodes,linked:!!layer.height,scale:1,x:0,y:0};
  if(leaf.whole){
   pane.reflow=sentenceLayout(pane,leaf);
   pane.reflow();
@@ -546,7 +630,7 @@ function createPane(panel,r,side){
    }
  };
  stage.onkeydown=e=>{
-   if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+   if((e.key==='Enter'||e.key===' ')&&e.target.closest('[role=button]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
  };
  stage.onclick=e=>{
    if(moved&&e.detail)return;
@@ -628,8 +712,10 @@ function zoomAt(p,scale,x=p.stage.clientWidth/2,y=p.stage.clientHeight/2){
 function fit(entire=true){
  if(!panes.length)return;
  const scale=Math.min(1.4,...panes.map(p=>Math.min((p.stage.clientWidth-34)/p.width,(p.stage.clientHeight-46)/p.height)));
+ // Leave long trees scrollable. Make room for the links beneath a medium tree.
+ const floor=panes.some(p=>p.linked)?Math.max(.76,Math.min(.9,...panes.map(p=>(p.stage.clientHeight-44)/p.height))):.9;
  panes.forEach(p=>{
-  p.scale=Math.max(entire ? .02 : .9,scale);
+  p.scale=Math.max(entire ? .02 : floor,scale);
   p.x=entire?(p.stage.clientWidth-p.width*p.scale)/2:16;
   p.y=entire?(p.stage.clientHeight-p.height*p.scale)/2:22;
  });
@@ -915,6 +1001,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Gib einen deutschen Satz ein und drücke <b>Enter</b>. ACE läuft auf diesem Mac. Ein neuer Satz ersetzt das aktuelle Ergebnis.</p>
 <p><b>DE / CH</b> · DE sucht „weiß“ und „Straße“ in der üblichen Schreibweise. CH sucht auch bei „weiss“ und „Strasse“ nach den Einträgen mit ß. Die Sprache der Oberfläche bleibt gleich.</p>
 <p><b>Aa</b> · Die Grammatik beachtet beim Start die Groß- und Kleinschreibung. In „Lest das mal!“ ist „mal“ eine Partikel, in „Lest das Mal!“ ein Substantiv. Mit Aa wechselst du den Modus und analysierst den Satz erneut. Die Zeichensetzung bleibt in beiden Modi verbindlich.</p>
+<p><b>Bezüge</b> · Violett verbindet die Teile eines trennbaren Verbs wie „sah … ein“. Blau markiert die Verbklammer, etwa „hast … gesagt“. Die gestrichelte grüne Linie führt von einem vorangestellten Ausdruck zu seinem Verb. Zeige auf den Bogen oder tippe ihn an, um die Begründung zu lesen. Der Schalter erscheint bei passenden Analysen.</p>
 <p><b>Syntaxbaum</b> · Mit − und + klappst du Phrasen zu und auf. Ein Klick auf eine Wortform öffnet direkt den Lexikoneintrag dieser Analyse. Ein Klick auf den Knoten zeigt seine Merkmale. „Kompakt“ fasst Regeln mit nur einer Tochter zusammen. Im Merkmalsfenster kannst du jede dieser Regeln einzeln wählen. Die Farbe folgt der Kategorie vor dem Schrägstrich. EPS ist eine leere Verbposition und deshalb violett.</p>
 <p><b>Didaktisch</b> · Wähle im Baummenü „Didaktisch“. In „Der Mann sieht die Frau“ erscheint „sieht die Frau“ als Verbalphrase (VP). Das Subjekt „Der Mann“ steht davor. Der Tooltip zeigt auch die GG-Bezeichnung S/NP-nom-sg. Bei einem vorangestellten Objekt wie in „Den Hund sieht der Mann“ bleibt die Lücke sichtbar.</p>
 <p><b>Begriffshilfe</b> · Zeige mit der Maus auf ein Kürzel im Baum, in der Matrix oder in der Semantik. Mit Tab oder durch Antippen erhältst du dieselbe Erklärung. Escape schließt sie. DE und EN ändern die Sprache der Oberfläche. Die Grammatik analysiert deutsche Sätze.</p>
@@ -929,6 +1016,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
 <p><b>DE / CH</b> · DE looks up “weiß” and “Straße” as written. CH also looks up the entries with ß when you enter “weiss” and “Strasse”. The interface language stays the same.</p>
 <p><b>Aa</b> · The grammar checks capitalization by default. In “Lest das mal!” the word “mal” is a particle. In “Lest das Mal!” it is a noun. Select Aa to switch modes and analyze the sentence again. Both modes enforce punctuation.</p>
+<p><b>Links</b> · Purple connects the parts of a separable verb such as “sah … ein”. Blue marks a verb bracket such as “hast … gesagt”. A dashed green line connects a fronted expression to its verb. Hover over or tap a link to see the evidence. The toggle appears for readings with links.</p>
 <p><b>Syntax tree</b> · Use − and + to collapse and expand phrases. Select a word to open its lexical entry, or a node to see its features. Compact mode groups rules with a single child. Choose each rule separately in the feature panel. Color follows the category before the slash. EPS is an empty verb position, so it is purple.</p>
 <p><b>Teaching view</b> · Select “Teaching view” in the tree menu. In “Der Mann sieht die Frau”, the words “sieht die Frau” appear as a verb phrase (VP). The subject “Der Mann” comes first. The tooltip also shows the GG label S/NP-nom-sg. A fronted object, as in “Den Hund sieht der Mann”, keeps its gap label.</p>
 <p><b>Definitions</b> · Hover over a label in the tree, matrix or semantics view. You can also use Tab or tap a term. Escape dismisses the explanation. DE and EN change the interface language. The grammar analyzes German sentences.</p>
@@ -953,6 +1041,11 @@ $('export').onclick=()=>{
    const svg=p.svg.cloneNode(true);svg.removeAttribute('style');svg.firstChild.removeAttribute('transform');
    svg.setAttribute('viewBox','0 0 '+p.width+' '+p.height);svg.setAttribute('width',p.width);svg.setAttribute('height',p.height);
    svg.querySelectorAll('.fold').forEach(el=>el.remove());
+   svg.querySelectorAll('.dependency').forEach(el=>{
+    const title=document.createElementNS(svg.namespaceURI,'title');
+    title.textContent=semanticHint(el).join(' · ');
+    el.prepend(title);el.removeAttribute('aria-describedby');
+   });
    svg.querySelectorAll('[data-label]').forEach(el=>{
     const title=document.createElementNS(svg.namespaceURI,'title');
     const {label,display,rules}=el.dataset;

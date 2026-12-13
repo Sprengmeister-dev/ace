@@ -472,3 +472,15 @@ dialog::backdrop{background:#14213b38;-webkit-backdrop-filter:blur(6px);backdrop
  #definition,dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
  #definition{background:#11243e}
 }
+
+#dependencies[aria-pressed=true]{background:#efe5ff;color:#642ba5;box-shadow:inset 0 0 0 1px #cbb4f288}
+.dependency{cursor:help;outline:none}
+.dependency:is(:hover,:focus-visible) .thread{stroke-width:4}
+.dependency:is(:hover,:focus-visible) rect{stroke-width:2.5}
+@media(max-width:980px){#toolbar #dependencies{font-size:0;gap:0}}
+@media(max-width:480px){
+ #toolbar:has(#dependencies:not([hidden])){padding-inline:6px;gap:3px}
+ #toolbar:has(#dependencies:not([hidden])) button{padding-inline:6px}
+ #toolbar:has(#dependencies:not([hidden])) select{max-width:100px;flex:1;min-width:70px;padding-inline:4px}
+ #toolbar:has(#dependencies:not([hidden])) .grow,#toolbar #diff:empty{display:none}
+}

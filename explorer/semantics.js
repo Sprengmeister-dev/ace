@@ -26,6 +26,91 @@ function readMeaning(mrs,sentence){
  return {header:header.slice(1),index:header.match(/INDEX:\s*(\w+)/)?.[1],props,rels,scope,hcons,chars};
 }
 
+// GG ties the selected particle to its verb by event identity. Joined
+// forms can have the same predicates but no separate surface anchor.
+function selectedParticle(rels,v){
+ if(!v.lemma?.includes('+')||!v.ARG0||v.a<0)return;
+ return rels.find(r=>r.pos==='x'&&r.frame==='sel'&&r.ARG1===v.ARG0&&
+   r.lemma===v.lemma.split('+')[0]&&r.a>=v.b&&r.b>r.a);
+}
+
+// Use original derivation nodes, not rendered columns or token positions.
+// A single ACE leaf can span several words, or include punctuation.
+function treeDependencies(tree,{rels}){
+ const leaves=[],links=[],byNode=new Map(),byRelation=new Map();
+ function collect(node){
+  const parts=node.word?[node]:node.children.flatMap(collect);
+  byNode.set(node,parts);
+  if(node.word){
+   leaves.push(node);
+   const span=node.span?.match(/^<(\d+):(\d+)>$/);
+   if(span)for(const r of rels){
+    if(r.a>=+span[1]&&r.b<=+span[2]&&r.b>r.a)byRelation.set(r,node);
+   }
+  }
+  return parts;
+ }
+ collect(tree);
+ const clean=n=>n.word.replace(/^[„«“(]+|[.,!?:;…)“»”]+$/gu,'');
+ function add(kind,left,right,label,evidence){
+  if(!left||!right||leaves.indexOf(right)<=leaves.indexOf(left))return;
+  if(links.some(l=>l.left===left&&l.right===right&&l.kind===kind))return;
+  links.push({kind,left,right,label,evidence,pair:clean(left)+' … '+clean(right)});
+ }
+ for(const v of rels.filter(r=>r.pos==='v')){
+  const part=selectedParticle(rels,v),head=byRelation.get(v),tail=byRelation.get(part);
+  if(!head||tail?.label!=='PART')continue;
+  // Drop GG's sense tags (e.g. sehen-look, sehen-understand) for display.
+  const lemma=v.lemma.split('-')[0].replaceAll('+','');
+  add('particle',head,tail,lemma,v.name+' · '+part.name+' · '+v.ARG0);
+ }
+ const binder=/^(?:wh-.*h|filler-h|imp-filler-h|int-clause|rel-clause-proj)$/;
+ const bracket=/^(?:aux-s|v1-s)$/;
+ // Stay in this clause. An extraposed clause may have its own final verb.
+ function clusters(n){
+  if(bracket.test(n.rule)||binder.test(n.rule)||/^(?:CP|RC|S)$/.test(n.label))return [];
+  if(/^eps-vcomp-\d+$/.test(n.rule))return [n];
+  return n.children.flatMap(clusters);
+ }
+ function scan(n){
+  const [front,body]=n.children;
+  if(n.children.length===2&&bracket.test(n.rule)){
+   const [finite,...rest]=byNode.get(front),vc=clusters(body);
+   if(!rest.length&&['V','EPS'].includes(finite?.label)&&vc.length===1){
+    const end=byNode.get(vc[0]).at(-1);
+    if(['V','EPS'].includes(end?.label)&&leaves.indexOf(end)>leaves.indexOf(finite)+1)
+     add('bracket',finite,end,'Verbklammer',n.rule+' · '+vc[0].rule);
+   }
+  }
+  // The derivation licenses fronting. The MRS identifies the governing
+  // predicate, even across a clause boundary. Skip ambiguous attachments.
+  if(n.children.length===2&&binder.test(n.rule)){
+   const filler=byNode.get(front),domain=byNode.get(body);
+   const roles=rels.filter(r=>filler.includes(byRelation.get(r))&&r.ARG0&&
+     (r.pos==='n'||r.pos==='p'||r.name==='wh_q_rel'||r.name==='named_rel'));
+   const matches=[];
+   for(const v of rels.filter(r=>r.pos==='v'&&domain.includes(byRelation.get(r)))){
+    for(const role of roles){
+     const slot=Object.keys(v).find(k=>/^ARG[1-9]$/.test(k)&&v[k]===role.ARG0);
+     if(!slot)continue;
+     const head=byRelation.get(v);
+     if(domain.indexOf(head)<1)continue;
+     // Ordinary initial subjects are already adjacent to the finite verb.
+     if(n.rule==='filler-h'&&/^NP-nom/.test(front.label))continue;
+     matches.push({v,slot,role,head});
+    }
+   }
+   if(matches.length===1){
+    const {v,slot,role,head}=matches[0];
+    add('fronting',byRelation.get(role),head,'Voranstellung',n.rule+' · '+v.name+' · '+slot+' = '+role.ARG0);
+   }
+  }
+  n.children.forEach(scan);
+ }
+ scan(tree);
+ return links;
+}
+
 const meaningCache=new WeakMap();
 function meaningOf(row){
  if(!meaningCache.has(row)){
@@ -153,9 +238,7 @@ function meaningMap(m,{withLedger=true}={}){
   items.push(node);return node;
  }
  const quote=s=>L('„'+s+'“','“'+s+'”');
- // GG relates a separated particle to its own verb by event identity.
- const particle=v=>v.lemma?.includes('+')&&rels.find(r=>r.pos==='x'&&r.frame==='sel'&&
-   r.ARG1===v.ARG0&&r.lemma===v.lemma.split('+')[0]&&r.a>=v.b);
+ const particle=v=>selectedParticle(rels,v);
  const eventName=r=>{
   const part=particle(r);
   return part?sentencePart(r)+' … '+sentencePart(part):sentencePart(r)||L('Vorgang','Event');

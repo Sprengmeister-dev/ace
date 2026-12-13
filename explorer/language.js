@@ -34,6 +34,10 @@ Didaktisch|Teaching view
 Alle Regeln|All rules
 Alle Phrasen ausklappen|Expand all phrases
 Alle öffnen|Expand all
+Bezüge|Links
+Abhängigkeiten im Baum anzeigen|Show dependencies in the tree
+Verbklammer|Verb bracket
+Voranstellung|Fronting
 Zur nächsten abweichenden Phrase springen|Jump to the next differing phrase
 Abweichung →|Difference →
 Verkleinern|Zoom out
@@ -140,7 +144,7 @@ function translate(node,attr){
   if(attr)node.setAttribute(attr,output);else node.nodeValue=output;
 }
 function translateUI(root=document){
- const labels='head title,header strong,header .meta,#status,button:not(.arg,[data-go],.av-toggle,.av-more,.av-tag,#samples button),.sidehead strong,#mode option,#readingMode option,#readingOrder option,.group-head small,#list,.rank strong,#stats div,#notice,#notice summary,.empty,.panelhead option,#diff,#foot,#foot span,.fold title,.lexeme title,.textview h3,.textview .meta,.dhead strong,.detail-intro .meta,[data-term=edge],#detail>p,.av-footer span,.av-results strong,[data-go] span:first-child';
+ const labels='head title,header strong,header .meta,#status,button:not(.arg,[data-go],.av-toggle,.av-more,.av-tag,#samples button),.sidehead strong,#mode option,#readingMode option,#readingOrder option,.group-head small,#list,.rank strong,#stats div,#notice,#notice summary,.empty,.panelhead option,#diff,#foot,#foot span,.fold title,.dependency-type,.lexeme title,.textview h3,.textview .meta,.dhead strong,.detail-intro .meta,[data-term=edge],#detail>p,.av-footer span,.av-results strong,[data-go] span:first-child';
  root.querySelectorAll(labels).forEach(el=>{
   for(const n of el.childNodes)if(n.nodeType===3)translate(n,'');
  });

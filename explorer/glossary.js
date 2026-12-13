@@ -673,6 +673,15 @@ function valueHint(n,resolve,parents){
 
 function semanticHint(el){
  const {term,v,props}=el.dataset;
+ if(term==='dependency'){
+  const {kind,pair,evidence}=el.dataset;
+  const info={
+   particle:L('Die Verbpartikel gehört zum Verb links. Zusammen bilden sie „'+el.querySelector('text').textContent+'“.','The particle belongs to the verb on the left. Together they form “'+el.querySelector('text').textContent+'”.'),
+   bracket:L('Das gebeugte Verb und der rechte Verbteil bilden die Satzklammer. Dazwischen können weitere Satzteile stehen.','The finite verb and the verb form on the right form a bracket around intervening words.'),
+   fronting:L('Der vorangestellte Ausdruck gehört als Ergänzung zu diesem Verb. Die gestrichelte Linie zeigt den Bezug über die dazwischenliegenden Wörter hinweg.','The fronted expression is an argument of this verb. The dashed line shows their link across the intervening words.')
+  };
+  return [pair,info[kind],evidence];
+ }
  if(term==='groups')return ['MRS',L('Eine Gruppe enthält Analysen mit derselben Bedeutungsstruktur. Die Nummerierung der Variablen, die Reihenfolge der Beziehungen und die Textpositionen spielen keine Rolle.','A group contains analyses with the same meaning structure. Variable numbering, relation order and character positions are ignored.')];
  if(term==='edge')return [L('Chart-Kante','Chart edge'),L('Ein Zwischenergebnis für einen Abschnitt des Satzes. Über die Nummer findet ACE diesen Baustein wieder.','A partial analysis covering a span of the sentence. ACE uses its number to identify it.')];
  if(term==='time')return ['ACE',L('Zeit für das Starten des Parsers und die Analyse dieses Satzes.','Time to start the parser and analyze this sentence.')];
