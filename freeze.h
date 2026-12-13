@@ -12,6 +12,10 @@ struct dg	*freeze_dg(struct dg	*dg);
 extern long	loaded_freeze_size;
 
 //#define	FREEZER_MMAP_BASE	0x60000000
+#if defined(__APPLE__) && defined(__aarch64__)
+#define FREEZER_MMAP_BASE 0x8000000000L
+#else
 #define	FREEZER_MMAP_BASE	0x6000000000L
+#endif
 
 #define	FROZEN(x)		((long)x>=FREEZER_MMAP_BASE && (long)x<(FREEZER_MMAP_BASE+loaded_freeze_size))
