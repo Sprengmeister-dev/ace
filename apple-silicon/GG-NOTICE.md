@@ -1,0 +1,32 @@
+# German grammar GG
+
+Copyright DFKI GmbH and the respective contributors. Individual notices in
+the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1312)
+identify the authors and rights holders. The original grammar was developed
+at DFKI and the University of Bonn. This is an independent adaptation.
+
+The six grammar patches in this directory contain portions of GG. They
+and the grammar are distributed under the **Lesser General Public License
+for Linguistic Resources (LGPLLR)** without warranty. A complete copy,
+including the disclaimer of warranty, is in [LICENSE.GG](LICENSE.GG).
+Keep it with copies of the patches. The [software license](../LICENSE)
+covers ACE and lists terms for included components.
+
+Nicolai Kilian changed the following aspects of GG on 2026-12-13.
+Each patch records its provenance and each affected grammar file carries
+a dated notice. Apply the patches only to a clean
+[GG 1311 source tree](https://github.com/Sprengmeister-dev/gg/tree/gg-1311)
+in the order shown in the [build instructions](../README.md#alternative-build-from-gg-1311).
+
+| Patch | Change |
+| --- | --- |
+| [1](gg-labels.patch) | ACE labels for gaps |
+| [2](gg-question-tags.patch) | Punctuation, sentence force and scope of question tags |
+| [3](gg-punctuation.patch) | Quotation, parenthesis and reporting constructions |
+| [4](gg-disambiguation.patch) | Coordination, degree modification and lexical selection |
+| [5](gg-participles.patch) | Perfect auxiliaries and object states |
+| [6](gg-adjunction.patch) | Prepositional phrase attachment and fork version |
+
+The Explorer reads the user-supplied grammar through ACE. Rebuild the
+image and the optional human-sense index to substitute a compatible
+modified grammar. No frozen grammar image is included in this repository.

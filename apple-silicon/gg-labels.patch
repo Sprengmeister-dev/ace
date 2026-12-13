@@ -1,6 +1,21 @@
+GG 1312 | 1/6 | Resolve the category of a gap in ACE tree labels
+Modified by Nicolai Kilian on 2026-12-13.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/ace/config.tdl b/ace/config.tdl
+index 05be248..c17baf6 100644
 --- a/ace/config.tdl
 +++ b/ace/config.tdl
-@@ -32,2 +32,3 @@
+@@ -1,2 +1,4 @@
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ ;;; files to load
+ 
+@@ -31,4 +33,5 @@ lex-pred-path             := SYNSEM LOC CONT KEY PRED.
+ rule-rels-path            := C-CONT RELS.
  label-path                := LABEL-NAME.
 +recursive-label-path-in-label := SYNSEM LOC.
  recursive-label-path-in-sign := SYNSEM NONLOC SLASH LIST FIRST.
+ 

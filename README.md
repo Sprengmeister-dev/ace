@@ -1,6 +1,8 @@
 # ACE 0.9.34 for Apple Silicon
 
-This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. GG 1312 is this fork’s revision of upstream GG 1311.
+This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. The independent [GG 1312 grammar](https://github.com/Sprengmeister-dev/gg/tree/gg-1312) is available as a separate source release.
+
+**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The six GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
 
 ## Build and test
 
@@ -9,24 +11,33 @@ Use a native arm64 shell with Xcode Command Line Tools, Homebrew and Python 3. R
 ```sh
 brew install gcc@14 boost
 ./apple-silicon/build.sh
-# Start with a clean GG 1311 tree. Apply each patch once in this order.
-patch -p1 -d /path/to/gg < apple-silicon/gg-labels.patch
-patch -p1 -d /path/to/gg < apple-silicon/gg-question-tags.patch
-patch -p1 -d /path/to/gg < apple-silicon/gg-punctuation.patch
-patch -p1 -d /path/to/gg < apple-silicon/gg-disambiguation.patch
-patch -p1 -d /path/to/gg < apple-silicon/gg-participles.patch
-patch -p1 -d /path/to/gg < apple-silicon/gg-adjunction.patch
-python3 explorer/passive.py /path/to/gg/lexicon.tdl
-build/ace -g /path/to/gg/ace/config.parse.tdl -G build/gg.dat
+git clone --depth 1 --branch gg-1312 https://github.com/Sprengmeister-dev/gg.git build/gg
+python3 explorer/passive.py build/gg/lexicon.tdl
+build/ace -g build/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
 python3 apple-silicon/test.py --benchmark
 ```
 
 The build downloads REPP 0.2.2 over HTTPS and checks its SHA-256 digest. To build offline, place the archive at `build/repp.tgz` first. The legacy C sources require permissive GNU C flags and emit warnings. The build uses a fresh copy of the source for each run. Temporary sources and binaries stay under `build/`.
 
-Obtain [GG](http://svn.delph-in.net/trunk/dfki/gg/) separately. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
+The GG 1312 checkout already includes all six changes. Skip the patches below when using this release. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
 
-The GG patch sets `recursive-label-path-in-label := SYNSEM LOC.` in `ace/config.tdl`. ACE otherwise looks under `SYNSEM LOCAL` when labeling the gap after the slash. Skip the patch if the setting already exists. Recompile the image after changing the configuration.
+### Alternative build from GG 1311
+
+To reproduce the grammar from the [upstream source snapshot](https://github.com/Sprengmeister-dev/gg/tree/gg-1311), replace the clone command above with the following commands. Continue with the lexical index and compilation steps.
+
+```sh
+git clone --depth 1 --branch gg-1311 https://github.com/Sprengmeister-dev/gg.git build/gg
+# Start with a clean GG 1311 tree. Apply each patch once in this order.
+patch -p1 -d build/gg < apple-silicon/gg-labels.patch
+patch -p1 -d build/gg < apple-silicon/gg-question-tags.patch
+patch -p1 -d build/gg < apple-silicon/gg-punctuation.patch
+patch -p1 -d build/gg < apple-silicon/gg-disambiguation.patch
+patch -p1 -d build/gg < apple-silicon/gg-participles.patch
+patch -p1 -d build/gg < apple-silicon/gg-adjunction.patch
+```
+
+The label patch sets `recursive-label-path-in-label := SYNSEM LOC.` in `ace/config.tdl`. ACE otherwise looks under `SYNSEM LOCAL` when labeling the gap after the slash. Skip the patch if the setting already exists. Recompile the image after changing the configuration.
 
 The four variadic calls to walk_dg in transfer.c now use pointer-sized null terminators. An integer zero caused an invalid pointer read when compiling GG trigger rules on ARM64. Upstream also has a [separate fix for this issue](https://github.com/delph-in/ace/commit/d8022f6).
 
@@ -42,7 +53,7 @@ build/ace-profile -g build/gg.dat -T -i < apple-silicon/gg.txt > build/profile.t
 
 The profiling build enables ACE's TIM_IN timers and writes per-sentence operation counts to standard error. Slab bytes measure cumulative requests including reused storage. Recursive copy calls may share existing structures. These counters do not measure physical memory traffic. Use the ordinary build for latency measurements.
 
-See [LICENSE](LICENSE) for the upstream terms.
+See the [ACE license](LICENSE) and the separate [GG license](apple-silicon/LICENSE.GG).
 
 ## ACE Explorer
 

@@ -26,7 +26,8 @@ LIMIT = 500
 PORT = 8765
 IDENTITY = b'ACE Explorer / 1'
 LOCK = threading.Lock()
-STATIC = {'/semantics.js': ('semantics.js', 'text/javascript'),
+STATIC = {'/LICENSE.GG': ('../apple-silicon/LICENSE.GG', 'text/plain'),
+          '/semantics.js': ('semantics.js', 'text/javascript'),
           '/glossary.js': ('glossary.js', 'text/javascript'),
           '/language.js': ('language.js', 'text/javascript'),
           '/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'),

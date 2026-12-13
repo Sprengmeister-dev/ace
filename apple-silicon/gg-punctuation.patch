@@ -1,26 +1,48 @@
+GG 1312 | 3/6 | Treat paired quotes, parentheticals and reporting clauses under strictpunct
+Modified by Nicolai Kilian on 2026-12-13.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/common.tdl b/common.tdl
+index 80c34cd..62d8be3 100644
 --- a/common.tdl
 +++ b/common.tdl
-@@ -37,4 +37,5 @@
+@@ -1,3 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ 
+ 
+@@ -37,4 +39,5 @@
  :include "pn.tdl".
  :include "punctswitch.tdl".
 +:include "quoted-types.tdl".
  :end :type.
  
-@@ -99,4 +100,5 @@
+@@ -99,4 +102,5 @@
  :include "sgf-schemata.tdl".
  :include "letter-rules.tdl".
 +:include "quoted-rules.tdl".
  :end :instance.
  
-@@ -109,4 +111,5 @@
+@@ -109,4 +113,5 @@
  ;:include "tiger.tdl".
  :include "lexicon.tdl".
 +:include "quoted-lex.tdl".
  :include "GG.main.new.tdl".
  :include "GG.main.skip.tdl".
+diff --git a/general-inflr.tdl b/general-inflr.tdl
+index 40fe4a5..37f7b12 100644
 --- a/general-inflr.tdl
 +++ b/general-inflr.tdl
-@@ -45,11 +45,11 @@
+@@ -1,3 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -45,11 +47,11 @@
  
  ; w/o .,!?;:
 -%(letter-set (!. abcdefghijklmnopqrstuvwxyzßäöüéà0123456789_]+\)"'))
@@ -35,25 +57,33 @@
 +%(letter-set (!, abcdefghijklmnopqrstuvwxyzßäöüéà0123456789._–]+"'“”»«＂))
  
  ;Alphanum 
-@@ -60,5 +60,5 @@
+@@ -60,5 +62,5 @@
  
  ; Alphanum + . + '")]
 -%(letter-set (!o abcdefghijklmnopqrstuvwxyzßäöüéà0123456789_]\)"'.))
 +%(letter-set (!o abcdefghijklmnopqrstuvwxyzßäöüéà0123456789_]\)"'.“”»«＂))
  
  ; Alphanum + .,!? + '")]
+diff --git a/punct-inflr.tdl b/punct-inflr.tdl
+index b3f0df1..91ccc6a 100644
 --- a/punct-inflr.tdl
 +++ b/punct-inflr.tdl
-@@ -5,4 +5,8 @@
+@@ -1,3 +1,5 @@
+ ;;; -*- Coding: utf-8 -*-
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
  
+ ;;; Authors:
+@@ -6,4 +8,8 @@
  ;;; Copyright: DFKI GmbH
-+
+ 
 +punct_ellipsis_orule :=
 +%suffix (!. !.…)
 +punctuation_period_rule.
- 
++
  punct_period_orule :=
-@@ -56,5 +60,13 @@
+ %suffix (!. !..) 
+@@ -56,5 +62,13 @@ punctuation_lparen_rule.
  punct_rparen_orule :=
  %suffix (!b !b\))
 -punctuation_rparen_rule.
@@ -68,9 +98,14 @@
 +gg-inner-rparen & [ SIGNPUNCT.PAREN.MSGPRED punct-prop-comm ].
  
  ; word_dot_to_period_punct_orule :=  
+diff --git a/quoted-lex.tdl b/quoted-lex.tdl
+new file mode 100644
+index 0000000..e3d2490
 --- /dev/null
 +++ b/quoted-lex.tdl
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,109 @@
++;;; Added by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
 +quote-de-open := gg-open-le &
 + [ MORPH.LIST.FIRST.STEM < "„" >,
 +   SYNSEM.LOC.CAT.HEAD.QPAIR "de",
@@ -178,9 +213,14 @@
 +report-colon := gg-delimiter-le &
 + [ MORPH.LIST.FIRST.STEM < "_report_colon_" >, SYNSEM.LOC.CAT.HEAD gg-colon-head,
 +   TOKENS.+LIST *native-trait-list* ].
+diff --git a/quoted-rules.tdl b/quoted-rules.tdl
+new file mode 100644
+index 0000000..a457eab
 --- /dev/null
 +++ b/quoted-rules.tdl
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,49 @@
++;;; Added by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
 +quoted-constituent := gg-basic-quote.
 +quoted-before-punct := gg-plain-quote &
 + [ SIGNPUNCT #p,
@@ -228,9 +268,14 @@
 +   SYNSEM complete-v2-comp-synsem & [ LOC.CONT.HOOK.INDEX.SF prop ] ].
 +colon-question := gg-colon-complement &
 + [ SYNSEM complete-int-clause-synsem & [ LOC.CONT.HOOK.INDEX.SF ques ] ].
+diff --git a/quoted-types.tdl b/quoted-types.tdl
+new file mode 100644
+index 0000000..98a0447
 --- /dev/null
 +++ b/quoted-types.tdl
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,145 @@
++;;; Added by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
 +;;; Balanced quotation, independent of the valence of the quoted constituent.
 +gg-quote-head := dummy-head & [ QPAIR string ].
 +gg-open-head := gg-quote-head.
@@ -374,17 +419,27 @@
 +          [ SYNSEM saturated-ref-noun-synsem &
 +            [ LOC [ CAT.HEAD.CAS struc-nom & [ MORPH-CASE nom-val ], CONT.HOOK.INDEX #source ] ],
 +            SIGNPUNCT #p ] > ].
+diff --git a/roots.tdl b/roots.tdl
+index 2489b92..d2d2f58 100644
 --- a/roots.tdl
 +++ b/roots.tdl
-@@ -35,4 +35,5 @@
+@@ -1,3 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ 
+ 
+@@ -35,4 +37,5 @@ utterance-v-scnd :=
  
  utterance-non-v :=
 +                  [ RESTR-COLL.EMBEDDED-ONLY - ] &
  		  sign & 
  		  [signpunct.rpunct  clause_or_no_punct_min,
+diff --git a/rpp/tokenizer.rpp b/rpp/tokenizer.rpp
+index 623b9e2..b200541 100644
 --- a/rpp/tokenizer.rpp
 +++ b/rpp/tokenizer.rpp
-@@ -64,6 +64,6 @@
+@@ -66,6 +66,6 @@
  ;;
  !^(.+)$			\1
 -!  +			
@@ -393,7 +448,7 @@
 +!\t()			 \1
  
  ;;
-@@ -82,97 +82,23 @@
+@@ -84,97 +84,23 @@
  
  ;;
 -;; two special cases involving periods: map ASCII ellipsis (|...|) to a single
@@ -425,17 +480,8 @@
 -
 -!(.*)([\.,?!])			\1 \2
 -!(.*)([\.,?!])$			\1 \2
-+;; Keep paired delimiters separate until syntax. Straight quotes have
-+;; their own neutral form so they cannot close a directional pair.
-+!``			“
-+!''			”
-+!"			＂
-+!([„“”«»＂])([^ ])			\1 \2
-+!([„“”«»＂])()			 \1 \2
-+!([.,?!]) +([„“”«»＂])			 \1 \2
-+!([„“”«»＂]) ([.,?!])()			\1 \2 \3
- 
- 
+-
+-
 -;;
 -;; deviating from the PTB conventions, we use one-character double quote marks
 -;; (i.e. |“| and |"| instead of |``| and |''|); much like the PTB, however, we
@@ -463,7 +509,9 @@
 -;; of measure too.  hence, consider ditching straight quotes altogether.
 -;;                                                              (23-jan-09; oe)
 -;;
--!``			“
++;; Keep paired delimiters separate until syntax. Straight quotes have
++;; their own neutral form so they cannot close a directional pair.
+ !``			“
 -!(^| [[({]*)("|\'\')			\1 “ 
 -
 -!\'\'			”
@@ -490,7 +538,13 @@
 -!([^ ]+)(["“”‘’])			\1 \2
 -
 -;;;!([^ ]+)_\+\+\+			\1
--
++!''			”
++!"			＂
++!([„“”«»＂])([^ ])			\1 \2
++!([„“”«»＂])()			 \1 \2
++!([.,?!]) +([„“”«»＂])			 \1 \2
++!([„“”«»＂]) ([.,?!])()			\1 \2 \3
+ 
 -;;
 -;; remove space after initial |O'| and |L'|, i.e. irish and romance names, to
 -;; avoid stripping off their apostrophes.
@@ -499,21 +553,21 @@
 -
 -
 -;;; FIXME: Remove quotes for now: 
--
+ 
 -!(["“””‘’])			
 -!((``|\'\'))			
 -
 -;;
  ;; a new REPP facility: named groups and iterative group calls.  there are a
  ;; number of characters that PTB tokenizes off (unconditionally, it seems, in
-@@ -204,5 +130,5 @@
+@@ -206,5 +132,5 @@
  ;; final position, maybe followed only by closing quote marks or parentheses.
  ;;
 -!  +			
 +!( ) +			\1
  #1
  !([^ ])([][(){}?!,;:@#$€¢£¥%&“”"‘’']) ([^ ]|$)			\1 \2 \3
-@@ -213,4 +139,8 @@
+@@ -215,4 +141,8 @@
  >1
  
 +;; End the final token even without punctuation. The empty capture
@@ -522,34 +576,52 @@
 +
  ;;
  ;; to allow parsing (of inputs involving basic punctuation) in the LKB, there 
+diff --git a/rule-types.tdl b/rule-types.tdl
+index 633c6f6..c626f02 100644
 --- a/rule-types.tdl
 +++ b/rule-types.tdl
-@@ -91,5 +91,5 @@
+@@ -93,5 +93,5 @@ basic_v1-commun-parenth-rule-type := collect-constr-2-liszt &
  							 NONLOC #nonloc ],
  						MALRULE.MAL-COMMA-INFL - ],
 -					      [ SYNSEM [ LOC [ CAT [ HEAD initial_+_fin-verb-head,
 +					      [ SYNSEM [ LOC [ CAT [ HEAD gg-attribution-head,
  								     SUBCAT <! v2-comp-or-comp-synsem !>,
  								     SUBJ < > ]],
-@@ -149,5 +149,5 @@
+@@ -151,5 +151,5 @@ basic-v1paren-dash-rule-type := collect-constr-1b-liszt &
  				  ARGS [ FIRST dash-le & [ SIGNPUNCT.LPUNCT #lpunct ],
  					 REST.FIRST [ 
 -						 SYNSEM [ LOC [ CAT #cat & [ HEAD initial_+_fin-verb-head,
 +						 SYNSEM [ LOC [ CAT #cat & [ HEAD gg-attribution-head,
  									     SUBCAT <! v2-comp-or-comp-synsem !>,
  									     SUBJ < > ],
+diff --git a/synsem-types.tdl b/synsem-types.tdl
+index 9b9e6c4..c2764dc 100644
 --- a/synsem-types.tdl
 +++ b/synsem-types.tdl
-@@ -255,5 +255,5 @@
+@@ -1,3 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -255,5 +257,5 @@ stem-or-sign :=
  		 poss-aff bool].
  
 -restr-coll_min := *avm*.
 +restr-coll_min := *avm* & [ EMBEDDED-ONLY bool ].
  
  restr-coll_min1 := restr-coll_min &
+diff --git a/tmr/ptb.tdl b/tmr/ptb.tdl
+index 942e398..4329e69 100644
 --- a/tmr/ptb.tdl
 +++ b/tmr/ptb.tdl
-@@ -123,4 +123,15 @@
+@@ -1,3 +1,5 @@
+ ;;; -*- Mode: tdl; Coding: utf-8; -*-
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;;
+@@ -123,4 +125,15 @@ ptb_slash_tmr := one_one_form_tmt &
  
  
 +;; A spaced ASCII hyphen between capitalized stems may be a tokenized
@@ -565,9 +637,17 @@
 +
  tiger_ndash_tmr := one_one_form_tmt &
  [ +INPUT < [ +FORM "-" ] >,
+diff --git a/tmr/punctuation.tdl b/tmr/punctuation.tdl
+index 734f4de..b7b61ee 100644
 --- a/tmr/punctuation.tdl
 +++ b/tmr/punctuation.tdl
-@@ -78,6 +78,50 @@
+@@ -1,3 +1,5 @@
+ ;;; -*- Mode: tdl; Coding: utf-8; -*-
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ 
+ 
+@@ -78,6 +80,50 @@ euer_hack_tmr := one_one_tmt &
  ;; marks).                                                      (26-sep-08; oe)
  ;;
 +;; The ordinary ellipsis lexeme remains available inside a clause.
@@ -619,16 +699,24 @@
 +[ +INPUT < [ +FORM ^([[({‘]+)$ ],
             [ +FORM ^(.+)$ ] >,
    +OUTPUT < [ +FORM "${I1:+FORM:1}${I2:+FORM:1}" ] > ].
-@@ -98,5 +142,5 @@
+@@ -98,5 +144,5 @@ prefix_punctuation_tmr := two_one_final_form_tmt &
  suffix_punctuation_tmr := two_one_initial_form_tmt &
  [ +INPUT < [ +FORM ^(.+)$ ],
 -           [ +FORM ^([])}”",:;.!?]+)$ ] >,
 +           [ +FORM ^([])}",:;.!?]+)$ ] >,
    +OUTPUT < [ +FORM "${I1:+FORM:1}${I2:+FORM:1}" ] > ].
  
+diff --git a/types.tdl b/types.tdl
+index ef41f9a..2d061d1 100644
 --- a/types.tdl
 +++ b/types.tdl
-@@ -4036,5 +4036,7 @@
+@@ -1,3 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -4036,5 +4038,7 @@ super-particle-verb-synsem :=
  root-head := head.
  
 -initial_+_fin-verb-head :=
