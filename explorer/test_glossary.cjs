@@ -41,6 +41,19 @@ for(const language of ['de','en']){
  assert.match(explanation,en?/2 participant roles/:/2 beteiligten Rollen/);
  assert.match(context.valueHint({key:'SUBJ',type:'future-type',fields:[]},x=>x,{}),en?/Subject/:/Subjekt/);
 }
+// Each GG 1312 tree label has a family, including when a gap is present.
+for(const [family,labels] of Object.entries({
+ S:'S RC CP CP-MOD W-C ROOT',N:'N D RP NP NP-A-V-Mod NP-N-Mod NP-acc-pl NP-acc-sg NP-dat NP-gen NP-nom-pl NP-nom-sg',
+ V:'V VP EPS',P:'P PP P-COMP P-MOD-N P-MOD-V P-PRD',ADV:'ADV AD-ADJ AD-NP',
+ ADJ:'ADJ-ATT ADJ-PRD AP-ATT AP-PRD',C:'C COORD COORD-P',PART:'PART',
+ TALK:'INTERJ Q-TAG TURN',XP:'XP DUMMY ?'
+})){
+ for(const label of labels.split(' ')){
+  for(const suffix of ['','/ADV','/NP-acc-sg','/?']){
+   assert.equal(context.treeCategory(label+suffix),family,label+suffix);
+  }
+ }
+}
 // The same surface label can result from different extraction rules.
 for(const [rule,gap,expected] of [
  ['subj-slash-intro','NP-nom-sg',true],['subj-slash-intro','NP-nom-pl',true],

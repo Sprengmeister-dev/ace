@@ -261,6 +261,16 @@ function feature(key){
  return role[parts[1]]+' · '+info[parts[2]];
 }
 
+// Color the constituent itself. After the slash GG names its gap.
+const treeCategories=new Map(Object.entries({
+ S:'S CP RC W-C ROOT',N:'N NP D RP',V:'V VP EPS',P:'P PP',
+ ADV:'ADV AD ADVP',ADJ:'ADJ AP',C:'C COORD',PART:'PART',
+ TALK:'INTERJ Q-TAG TURN',XP:'DUMMY XP ?'
+}).flatMap(([category,labels])=>labels.split(' ').map(label=>[label,category])));
+function treeCategory(label){
+ const [base]=label.toUpperCase().split('/');
+ return treeCategories.get(base)??treeCategories.get(base.split('-')[0])??'XP';
+}
 const treeLabel=glossary(`
 S|Satz mit gebeugtem Verb, etwa „Der Hund schläft“.|Clause with a finite verb, such as “Der Hund schläft” (The dog sleeps).
 N|Nomen oder Gruppe um ein Nomen, etwa „kleiner Hund“.|Noun or group built around a noun, such as “kleiner Hund” (little dog).

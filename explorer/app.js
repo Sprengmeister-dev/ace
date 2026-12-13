@@ -267,7 +267,7 @@ function render(){
  $('diff').textContent=comparing?(same?'Gleiche MRS-Struktur':'Unterschiedliche MRS'):'';
  $('foot').innerHTML=view==='tree'?(comparing?
   '<span><i class="dot" style="background:#5554e8"></i>Nur A</span><span><i class="dot" style="background:#dd782a"></i>Nur B</span><span>Gemeinsame Regeln in Grau</span>':
-  Object.values(palette).slice(0,4).map(([name,color])=>'<span><i class="dot" style="background:'+color+'"></i>'+name+'</span>').join(''))+
+  treeLegend(panes[0].nodes))+
   '<span class="hint">Wort · Lexikoneintrag &nbsp; Knoten · Merkmale &nbsp; ⊖ · Phrase einklappen</span>':
   (comparing?(same?'Die MRS-Strukturen stimmen überein. ':'Die MRS-Ausgaben unterscheiden sich. '):'')+(view==='mrs'?(semanticMode==='simple'?'Baustein anklicken, um seine Rolle zu verstehen.':'Variable anklicken, um Bezüge zu markieren.'):'Originalausgabe von ACE');
  changes=[];changeIndex=-1;
@@ -288,14 +288,15 @@ function render(){
 const palette={
  S:['Satz','#254297','#c2d8ff','#a6c3f5'],N:['Nominal','#085f50','#acf0d7','#8bdac0'],
  V:['Verb','#6931a5','#e4caff','#cfafef'],P:['Präposition','#8b430c','#ffdb9a','#f3bf79'],
- X:['Sonstige','#455570','#e0e9f6','#cbd8eb']
+ ADV:['Adverb','#922759','#ffcce4','#efa8c8'],ADJ:['Adjektiv','#405f11','#d9f2ac','#bddb88'],
+ C:['Verknüpfung','#075d78','#aeeafa','#88d5ec'],PART:['Partikel','#725000','#ffed9f','#eed477'],
+ TALK:['Gespräch','#97382e','#ffd0c3','#f6af9a'],XP:['Sonstige','#444190','#dadbff','#b9bced'],
+ X:['','#455570','#e0e9f6','#cbd8eb'] // Shared nodes in comparison view only.
 };
-function category(s){
- if(/^(S|RC|CP)/.test(s))return 'S';
- if(/^(N|D|RP)/.test(s))return 'N';
- if(/^V/.test(s))return 'V';
- if(/^P(P|-|$)/.test(s))return 'P';
- return 'X';
+function treeLegend(nodes){
+ const visible=new Set(nodes.map(t=>treeCategory(t.display||t.node.label)));
+ return Object.entries(palette).filter(([key])=>visible.has(key)).map(([, [name,,fill,line]])=>
+  '<span><i class="dot" style="background:'+fill+';border:1px solid '+line+'"></i>'+name+'</span>').join('');
 }
 function wrapTree(root,side){
  const full=$('mode').value==='full', other=comparing&&structure(rows[ranks[1-side]]);
@@ -417,7 +418,7 @@ function createPane(panel,r,side){
  }
  const content=edges.map(([a,b])=>link(a,b)).join('')+nodes.map((t,i)=>{
    const {x,y,w,delta,title,display,node,chain}=t;
-   const [,fg,bg,line]=!comparing?palette[category(display||node.label)]:!delta?palette.X:side?palette.P:palette.S;
+   const [,fg,bg,line]=!comparing?palette[treeCategory(display||node.label)]:!delta?palette.X:side?palette.P:palette.S;
    const changed=chain.filter(n=>comparing&&!structure(rows[ranks[1-side]]).has(signature(n)));
    const caption=t.caption||'';
    // Only the last node of an expanded leaf chain is a lexical entry.
@@ -868,7 +869,7 @@ function dialog(title,body){
 }
 $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Gib einen deutschen Satz ein und drücke <b>Enter</b>. ACE läuft auf diesem Mac. Ein neuer Satz ersetzt das aktuelle Ergebnis.</p>
-<p><b>Syntaxbaum</b> · Mit − und + klappst du Phrasen zu und auf. Ein Klick auf eine Wortform öffnet direkt den Lexikoneintrag dieser Analyse. Ein Klick auf den Knoten zeigt seine Merkmale. „Kompakt“ fasst Regeln mit nur einer Tochter zusammen. Im Merkmalsfenster kannst du jede dieser Regeln einzeln wählen.</p>
+<p><b>Syntaxbaum</b> · Mit − und + klappst du Phrasen zu und auf. Ein Klick auf eine Wortform öffnet direkt den Lexikoneintrag dieser Analyse. Ein Klick auf den Knoten zeigt seine Merkmale. „Kompakt“ fasst Regeln mit nur einer Tochter zusammen. Im Merkmalsfenster kannst du jede dieser Regeln einzeln wählen. Die Farbe folgt der Kategorie vor dem Schrägstrich. EPS ist eine leere Verbposition und deshalb violett.</p>
 <p><b>Didaktisch</b> · Wähle im Baummenü „Didaktisch“. In „Der Mann sieht die Frau“ erscheint „sieht die Frau“ als Verbalphrase (VP). Das Subjekt „Der Mann“ steht davor. Der Tooltip zeigt auch die GG-Bezeichnung S/NP-nom-sg. Bei einem vorangestellten Objekt wie in „Den Hund sieht der Mann“ bleibt die Lücke sichtbar.</p>
 <p><b>Begriffshilfe</b> · Zeige mit der Maus auf ein Kürzel im Baum, in der Matrix oder in der Semantik. Mit Tab oder durch Antippen erhältst du dieselbe Erklärung. Escape schließt sie. DE und EN ändern die Sprache der Oberfläche. Die Grammatik analysiert deutsche Sätze.</p>
 <p><b>Merkmalsmatrix</b> · „Kern“ zeigt eine Auswahl. +N blendet weitere Attribute ein. Kursive Typen öffnen Teilmatrizen. Ein Klick auf eine gerahmte Nummer zeigt alle zugehörigen Pfade. „Alle Merkmale“ zeigt auch die Listenstruktur von ACE. Suche nach Attribut, Typ, Pfad oder #Nummer.</p>
@@ -880,7 +881,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>ACE 0.9.34 · GG (1312) · bis 500 Analysen pro Satz</p>
 <p>GG © DFKI GmbH et al. · Unabhängige Weiterentwicklung von GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · Lizenz und Gewährleistungsausschluss</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1312" target="_blank" rel="noopener noreferrer">Quelltext</a></p>`,`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
-<p><b>Syntax tree</b> · Use − and + to collapse and expand phrases. Select a word to open its lexical entry, or a node to see its features. Compact mode groups rules with a single child. Choose each rule separately in the feature panel.</p>
+<p><b>Syntax tree</b> · Use − and + to collapse and expand phrases. Select a word to open its lexical entry, or a node to see its features. Compact mode groups rules with a single child. Choose each rule separately in the feature panel. Color follows the category before the slash. EPS is an empty verb position, so it is purple.</p>
 <p><b>Teaching view</b> · Select “Teaching view” in the tree menu. In “Der Mann sieht die Frau”, the words “sieht die Frau” appear as a verb phrase (VP). The subject “Der Mann” comes first. The tooltip also shows the GG label S/NP-nom-sg. A fronted object, as in “Den Hund sieht der Mann”, keeps its gap label.</p>
 <p><b>Definitions</b> · Hover over a label in the tree, matrix or semantics view. You can also use Tab or tap a term. Escape dismisses the explanation. DE and EN change the interface language. The grammar analyzes German sentences.</p>
 <p><b>Feature matrix</b> · Core shows selected features. +N reveals more. Select an italic type to open its matrix or a boxed number to see all paths sharing that value. All features includes the internal list structure. Search by feature, type, path or #number.</p>

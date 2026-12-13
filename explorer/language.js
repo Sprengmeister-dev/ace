@@ -70,6 +70,11 @@ Gemeinsame Regeln in Grau|Shared rules in gray
 Wort · Lexikoneintrag   Knoten · Merkmale   ⊖ · Phrase einklappen|Word · Lexical entry   Node · Features   ⊖ · Collapse phrase
 Satz|Clause
 Präposition|Preposition
+Adjektiv|Adjective
+Adverb|Adverb
+Verknüpfung|Connective
+Partikel|Particle
+Gespräch|Discourse
 Sonstige|Other
 Phrase ausklappen|Expand phrase
 Phrase einklappen|Collapse phrase
