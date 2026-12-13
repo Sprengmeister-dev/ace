@@ -561,7 +561,64 @@ udef_communicat_rel|Eine Person oder Gruppe wird als Quelle genannt. Das Verb de
 title_rel|Der zitierte Satz ist der Titel des genannten Werks. Seine Satzart bleibt erhalten.|The quoted clause is the title of the work. It keeps its own sentence type.
 parg_d_rel|Verknüpft eine Rolle des Verbs mit einem Beteiligten in einer Passivkonstruktion.|Links a verb role with a participant in a passive construction.
 `);
+// Only group predicates whose lexical contrast GG actually encodes.
+// Aliases on the same line can have different complement frames.
+const senseGlosses=new Map();
+for(const line of `
+einsehen|ein+sehen-look_v_n-a-haben|etwas ansehen oder prüfen|inspect something|eine Akte einsehen
+einsehen|ein+sehen-understand_v_n-a-haben ein+sehen_v_n-h-haben|etwas verstehen oder anerkennen|understand or acknowledge something|einen Fehler einsehen
+eingehen|ein+gehen-arrive_v_n-sein|ankommen|arrive|Ein Brief geht ein.
+eingehen|ein+gehen-die_v_n-sein|absterben|die|Eine Pflanze geht ein.
+einschalten|ein+schalten-switch_v_n-a-haben|ein Gerät anstellen|switch on|das Licht einschalten
+einschalten|ein+schalten-call_v_n-a-haben|jemanden hinzuziehen|call someone in|die Polizei einschalten
+einholen|ein+holen-reach_v_n-a-haben|jemanden erreichen|catch up with|den Läufer einholen
+einholen|ein+holen_v_n-a-haben|etwas beschaffen|obtain|eine Erlaubnis einholen
+einstellen|ein+stellen-put_v_n-a-haben|an einen Platz stellen|put in a designated place|ein Buch ins Regal einstellen
+einstellen|ein+stellen-terminate_v_n-a-haben|etwas beenden|discontinue|die Produktion einstellen
+eintreten|ein+treten-occur_v_n-sein|geschehen|happen|Der Fall tritt ein.
+eintreten|ein+treten-join_v_n-sein|Mitglied werden|join|in einen Verein eintreten
+ausweisen|aus+weisen-deport_v_n-a-haben|des Landes verweisen|expel from a country|jemanden ausweisen
+ausweisen|aus+weisen-designate_v_n-a-haben|ausdrücklich angeben|designate or report|einen Betrag ausweisen
+herausstellen|heraus+stellen-put_v_n-a-haben|nach draußen stellen|put outside|den Stuhl herausstellen
+herausstellen|heraus+stellen-emphasize_v_n-a-haben|besonders betonen|emphasize|einen Vorteil herausstellen
+erwarten|erwarten_v_n-a-haben erwarten_v_n-h-haben|mit etwas rechnen|anticipate|Regen erwarten
+erwarten|erwarten-welcome_v_n-a-haben|zum Empfang bereit sein|be waiting to receive someone|Gäste am Bahnhof erwarten
+kosten|kosten-taste_v_n-a-haben|probieren|taste|die Suppe kosten
+kosten|kosten-v_v_n-a-haben kosten-v_v_n-a-a-haben|einen Preis haben oder etwas erfordern|cost or require|viel Geld kosten
+beraten|beraten_v_n-a-haben|Rat geben|advise|einen Kunden beraten
+beraten|beraten-discuss_v_n-a-haben|gemeinsam besprechen|deliberate on|einen Antrag beraten
+bestreiten|bestreiten-deny_v_n-a-haben|etwas verneinen|deny|einen Vorwurf bestreiten
+bestreiten|bestreiten_v_n-a-haben|etwas bewältigen oder leisten|undertake or cover|den Lebensunterhalt bestreiten
+demonstrieren|demonstrieren-show_v_n-a-haben|etwas vorführen|demonstrate how something works|ein Verfahren demonstrieren
+demonstrieren|demonstrieren_v_n-haben demonstrieren_v_n-für-haben demonstrieren_v_n-gegen-haben|öffentlich protestieren|protest in public|für den Frieden demonstrieren
+steigen|steigen_v_n-sein|sich aufwärts bewegen|move upwards|auf einen Berg steigen
+steigen|steigen-increase_v_n-haben|zunehmen|increase|Die Preise steigen.
+finden|finden_v_n-a-haben|etwas entdecken|find something|den Schlüssel finden
+finden|finden-mental_v_n-h-haben|eine Meinung haben|be of the opinion|Ich finde, dass es stimmt.
+geben|geben-give_v_n-a-haben geben_v_n-a-d-haben|überreichen|hand over|jemandem ein Buch geben
+geben|geben-cause_v_n-a-haben|etwas bewirken|bring about|Anlass zur Sorge geben
+Bank|bank_n|Sitzmöbel|bench|eine Bank im Park
+Bank|bank_finance_n|Geldinstitut|financial institution|eine Bank für Kredite
+Glas|glas-substance_n|Material|material|ein Dach aus Glas
+Glas|glas-thing_n|Gegenstand|object|ein Glas Wasser
+Plastik|plastik-substance_n|Kunststoff|plastic material|ein Becher aus Plastik
+Plastik|plastik_n|Kunstwerk|sculpture|eine Plastik aus Bronze
+Kreuz|kreuz_n|Gegenstand|physical object|ein Kreuz aus Holz
+Kreuz|kreuz-abstr_n|abstrakter Begriff|abstract concept|sein Kreuz tragen
+Kreuz|kreuz-content_n|Zeichen|symbol|ein Kreuz auf dem Stimmzettel
+Runde|runde_n|Durchgang|round|eine Runde spielen
+Runde|runde-meet_n|Zusammenkunft|gathering|eine gesellige Runde
+Runde|runde-temp_n|Zeitabschnitt|period of time|eine Runde dauert drei Minuten
+rund|rund_a|kreisförmig|round in shape|ein runder Tisch
+rund|rund_ungef_a|ungefähr|approximately|rund zehn Minuten
+`.trim().split('\n')){
+ const [lemma,keys,de,en,example]=line.split('|');
+ const entry={lemma,gloss:()=>L(de,en),example};
+ for(const key of keys.split(' '))senseGlosses.set('_'+key+'_rel',entry);
+}
 function predicate(t){
+ const sense=senseGlosses.get(t);
+ if(sense)return sense.lemma+' · '+sense.gloss()+' ('+sense.example+')';
  if(relations(t))return relations(t);
  const [,word,pos,detail]=t.match(/^_?(.+?)_([nvapq])(?:_(.+))?_rel$/)||[];
  if(!word)return L('Bedeutungsbeziehung zwischen den angegebenen Beteiligten.','Semantic relation connecting the listed participants.');

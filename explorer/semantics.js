@@ -322,6 +322,8 @@ function meaningMap(m,{withLedger=true}={}){
   if(first&&first.kind!=='clause')cols.push(first);
   const name=eventName(v);
   const surprise=attr(v.ARG0,'SF')==='surprise';
+  const gloss=senseGlosses.get(v.name);
+  const lemma=gloss?.lemma||v.lemma?.replaceAll('+','');
   const action=item('event',surprise?L('Redewendung','Idiom'):loc?L('Gesucht','Requested'):adj?L('Wie ist es?','What is it like?'):L('Was passiert?','What happens?'),
    loc?L('Ort','Location'):name,
    surprise?L('Die Verbform ist ein Imperativ. Mit dieser Wendung zeigt die sprechende Person, dass sie etwas überrascht.',
@@ -330,8 +332,9 @@ function meaningMap(m,{withLedger=true}={}){
    v.estimated?L('Die Wortart ist geschätzt. ACE nutzt dafür einen allgemeinen Lexikoneintrag.',
      'The part of speech is predicted. ACE uses a generic lexical entry here.'):
    adj?L('Dieses Wort beschreibt eine Eigenschaft.','This word describes a property.'):
-   L('Das Verb '+quote(name)+' verbindet die Beteiligten. Seine Grundform ist '+quote(v.lemma)+'.',
-     'The verb '+quote(name)+' connects the participants. Its dictionary form is '+quote(v.lemma)+'.'),[v,particle(v)],v.ARG0);
+   gloss?L('„'+lemma+'“ bedeutet hier „'+gloss.gloss()+'“.','Here “'+lemma+'” means “'+gloss.gloss()+'”.'):
+   L('Das Verb '+quote(name)+' verbindet die Beteiligten. Seine Grundform ist '+quote(lemma)+'.',
+     'The verb '+quote(name)+' connects the participants. Its dictionary form is '+quote(lemma)+'.'),[v,particle(v)],v.ARG0);
   cols.push(action);
   if(first?.kind==='clause')cols.push(first);
   for(const i of Object.keys(v).filter(k=>/^ARG[2-9]$/.test(k)).map(k=>+k[3]).sort()){
@@ -682,7 +685,8 @@ function meaningTitle({heading,forceKind,cards}){
 }
 function semanticButton(n){
  return '<button type="button" class="meaning-node '+n.kind+'" data-item="'+n.n+'" aria-pressed="false">'+
-   '<small>'+esc(n.label)+'</small><strong lang="de">'+esc(n.text)+'</strong></button>';
+   '<small>'+esc(n.label)+'</small><strong lang="de">'+esc(n.text)+'</strong>'+
+   (n.sense?'<span class="sense-gloss">'+esc(n.sense.gloss())+'</span>':'')+'</button>';
 }
 function meaningDiagram(map){
  const {cards,confirmation,ledger}=map;
@@ -760,6 +764,83 @@ function meaningRelation(r,m,ids=[]){
    r.args.map(([k,v])=>'<button class="arg'+(ids.includes(v)?' mark':'')+'" data-v="'+esc(v)+'" data-props="'+esc(m.props.get(v)||'')+'" data-term="'+esc(k)+'">'+esc(k+' '+v)+'</button>').join('')+'</div></div>';
 }
 
+// Compare only readings of the same occurrence, including the position
+// of a separated particle. Keep the rest of the MRS fixed where possible.
+const senseCache=new WeakMap();
+function anchoredSenses(m){
+ const found=[];
+ for(const r of m.rels){
+  const sense=senseGlosses.get(r.name);
+  if(!sense||!r.word||r.estimated)continue;
+  const particle=selectedParticle(m.rels,r);
+  const key=[sense.lemma,r.pos,r.a,r.b,particle?.a,particle?.b].join('/');
+  const form=[r,particle].filter(Boolean).map(x=>x.word.replace(/^[„«“(]+|[),.;:!?…“»]+$/gu,'')).join(' … ');
+  found.push({key,form,sense,r});
+ }
+ return found;
+}
+function senseChoices(row,m,readings,options){
+ const current=anchoredSenses(m).sort((a,b)=>a.r.a-b.r.a);
+ if(!current.length||options.length<2)return [];
+ // Light-weight per-sentence index. Avoid constructing every semantic
+ // diagram or decoding feature structures merely to display the switch.
+ if(!senseCache.has(readings)){
+  const index=new Map(),sentence=m.chars.join('');
+  for(const [rank,reading] of readings.entries()){
+   const model=meaningCache.get(reading)||readMeaning(reading.mrs,sentence);
+   for(const {key,sense,r} of anchoredSenses(model)){
+    if(!index.has(key))index.set(key,new Map());
+    index.get(key).set(rank,{sense,r});
+   }
+  }
+  senseCache.set(readings,index);
+ }
+ const index=senseCache.get(readings),results=[];
+ const mask=(reading,r)=>{
+  const anchor='<'+r.a+':'+r.b+'>';
+  const quoted='"'+r.name+'"'+anchor;
+  return reading.mrs.replace(reading.mrs.includes(quoted)?quoted:r.name+anchor,'SENSE'+anchor);
+ };
+ for(const target of current){
+  const candidates=index.get(target.key),variants=new Map();
+  const context=mask(row,target.r);
+  for(const rank of options){
+   const candidate=candidates?.get(rank);
+   if(!candidate)continue;
+   const {sense,r}=candidate,selected=readings[rank]===row;
+   const same=selected||context===mask(readings[rank],r);
+   const previous=variants.get(sense);
+   if(!previous||selected||(!previous.same&&same))variants.set(sense,{sense,rank,same,selected});
+  }
+  if(variants.size>1){
+   const sameWord=current.filter(o=>o.sense.lemma===target.sense.lemma);
+   const occurrence=sameWord.length>1?sameWord.indexOf(target)+1:null;
+   results.push({...target,occurrence,variants:[...variants.values()]});
+  }
+ }
+ return results;
+}
+function sensePanel(choices){
+ return choices.map(({sense,form,occurrence,variants})=>{
+  const counter=occurrence?L(' · '+occurrence+'. Vorkommen',' · Occurrence '+occurrence):'';
+  const title=sense.lemma+counter+' · '+variants.length+L(' Wortbedeutungen',' word senses');
+  return '<section class="word-senses" aria-label="'+esc(title)+'"><div class="sense-title">'+
+    '<strong lang="de">'+esc(sense.lemma)+'</strong>'+esc(counter)+
+    (form.toLowerCase()===sense.lemma.toLowerCase()?'':'<span lang="de">'+esc(form)+'</span>')+
+    '<span>'+variants.length+L(' Wortbedeutungen',' word senses')+'</span></div>'+
+    '<div class="sense-options">'+variants.map(({sense,rank,selected,same})=>
+     '<button type="button" data-sense-rank="'+rank+'" aria-pressed="'+selected+'">'+
+     '<span class="sense-check" aria-hidden="true">'+(selected?'✓':'→')+'</span>'+
+     '<span><b>'+esc(sense.gloss())+'</b><small>'+L('z. B. ','e.g. ')+'<span lang="de">'+esc(sense.example)+'</span></small>'+
+     (same?'':'<small>'+L('Auch die übrige Analyse kann wechseln.','Other parts of the analysis may change too.')+'</small>')+
+     '</span></button>').join('')+'</div></section>';
+ }).join('');
+}
+function senseItem(map,r){
+ return map.items.find(n=>n.kind!=='record'&&n.kind!=='scope'&&
+    (n.proof[0]===r||n.attachment&&n.proof[2]===r));
+}
+
 function showSemantics(area,row){
  const m=meaningOf(row),map=meaningMap(m),simple=semanticMode==='simple'&&map.items.length>0;
  area.classList.add('semantic-view');
@@ -767,7 +848,7 @@ function showSemantics(area,row){
  area.innerHTML='<div class="meaning-bar"><div class="meaning-modes">'+
   '<button data-display="simple" aria-pressed="'+simple+'" '+(!map.items.length?'disabled':'')+'>'+L('Einfach erklärt','Plain language')+'</button>'+
   '<button data-display="mrs" aria-pressed="'+!simple+'">'+L('MRS im Detail','MRS details')+'</button></div>'+
-  '<span>'+L('Bedeutung '+row.group+' von '+count,'Meaning '+row.group+' of '+count)+'</span></div>'+
+  '<span>'+L('MRS-Gruppe '+row.group+' von '+count,'MRS group '+row.group+' of '+count)+'</span></div>'+
   '<div class="meaning-body"></div>';
  const body=area.lastElementChild;
  const mode=next=>{
@@ -779,16 +860,37 @@ function showSemantics(area,row){
  for(const b of area.querySelectorAll('[data-display]'))b.onclick=()=>{
   if(b.getAttribute('aria-pressed')==='false')mode(b.dataset.display);
  };
+ const choices=senseChoices(row,m,rows,availableRanks());
+ let firstSense;
+ for(const {r,sense} of choices){
+  const node=senseItem(map,r);
+  if(node){node.sense=sense;firstSense??=node}
+ }
+ const switcher=sensePanel(choices);
+ body.addEventListener('click',event=>{
+  const button=event.target.closest('[data-sense-rank]');
+  if(!button||button.getAttribute('aria-pressed')==='true')return;
+  const side=Array.from(document.querySelectorAll('.semantic-view')).indexOf(area);
+  const rank=+button.dataset.senseRank;
+  const current=Array.from(body.querySelectorAll('.word-senses')).indexOf(button.closest('.word-senses'));
+  const next=meaningOf(rows[rank]);
+  const other=anchoredSenses(next).find(s=>s.key===choices[current].key);
+  const item=other&&senseItem(meaningMap(next),other.r);
+  if(item)selectedMeaning.set(rows[rank],item.n);
+  choose(side,rank);
+  document.querySelectorAll('.semantic-view')[side]?.querySelectorAll('.word-senses')[current]?.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+ });
  const saved=selectedMeaning.get(row);
- const first=map.items[saved]||(map.cards.length>1&&map.cards[0].action)||map.confirmation||map.items.find(n=>n.kind==='negative')||
+ const first=map.items[saved]||firstSense||(map.cards.length>1&&map.cards[0].action)||map.confirmation||map.items.find(n=>n.kind==='negative')||
     map.items.find(n=>n.attachment)||map.cards[0]?.action||map.items[0];
  if(!simple){
   if(!map.items.length)body.innerHTML='<p>'+L('Für diese Lesart zeigt ACE nur die Detailansicht.','Only the detailed view is available for this reading.')+'</p>';
+  body.insertAdjacentHTML('beforeend',switcher);
   const details=document.createElement('div');body.append(details);
   showRelations(details,row,m,saved!==undefined?first?.id:null);
   return;
  }
- body.innerHTML=meaningTitle(map)+
+ body.innerHTML=meaningTitle(map)+switcher+
    meaningDiagram(map)+'<div class="meaning-note" aria-live="polite"></div>';
  const note=body.querySelector('.meaning-note');
  function select(node){
