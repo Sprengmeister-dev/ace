@@ -19,12 +19,15 @@ document.querySelectorAll('[data-icon]').forEach(b=>{
 const examples=[
  'Der Mann sieht die Frau mit dem Fernglas.',
  'Der Hund schläft.',
+ 'Lest das mal!',
+ 'Lest das Mal!',
  'Die Kinder spielen im Garten.',
  'Ich glaube, dass er morgen kommt.',
  'Wo ist der Schlüssel?',
  'Der Mann, der gestern mit seiner Frau in die Stadt gefahren ist, hat mir erzählt, dass er dort einen alten Freund getroffen hat.'
 ];
 const input=document.querySelector('textarea');
+const strictCase=$('strictCase');
 let changes=[], changeIndex=-1;
 let result, rows=[], ranks=[0,1], comparing=false, view='tree', panes=[], busy=false, currentDetail=0;
 const readingMode=$('readingMode');
@@ -65,7 +68,7 @@ function message(text=''){
 }
 async function analyze(estimate=false){
  if(busy||!input.value.trim())return;
- busy=true;$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
+ busy=true;strictCase.disabled=$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
  $('samples').hidden=true;closeDetail();message();
  $('panels').innerHTML='<div class="empty">ACE analysiert den Satz …</div>';
  groups.clear();readingMode.disabled=true;readingOrder.hidden=true;
@@ -77,13 +80,14 @@ async function analyze(estimate=false){
  panes=[];features.clear();rows=[];result=null;
  comparing=false;$('compare').classList.remove('active');
  try{
-  result=await api({sentence:input.value.trim(),estimate});rows=result.analyses;
+  result=await api({sentence:input.value.trim(),estimate,strictCase:strictCase.getAttribute('aria-pressed')!=='false'});rows=result.analyses;
   $('count').textContent=rows.length+(result.truncated?'+':'');
   if(!rows.length){
     const prompt=result.canEstimate
       ? '<button class="primary" id="estimate" type="button">Mit Wortarten und Wortergänzungen erneut versuchen</button>'
       : 'Versuche eine andere Formulierung.';
-    $('panels').innerHTML='<div class="empty">Keine vollständige Analyse gefunden.<br>'+prompt+'</div>';
+    const hint=result.strictCase?'Prüfe auch die Groß- und Kleinschreibung.<br>':'';
+    $('panels').innerHTML='<div class="empty">Keine vollständige Analyse gefunden.<br>'+hint+prompt+'</div>';
     if(result.canEstimate)$('estimate').onclick=()=>analyze(input.value.trim()===result.sentence);
     if(estimate)message('Auch der zweite Versuch ergab keine Analyse.');
     return;
@@ -113,7 +117,7 @@ async function analyze(estimate=false){
  }catch(e){
    $('panels').innerHTML='<div class="empty">'+esc(e instanceof TypeError?'Server nicht erreichbar. Öffne ACE Explorer erneut.':e.message)+'</div>';
    $('count').textContent='–';
- }finally{busy=false;$('run').disabled=false;$('run').lastChild.nodeValue='Analysieren';translateUI()}
+ }finally{busy=false;strictCase.disabled=$('run').disabled=false;$('run').lastChild.nodeValue='Analysieren';translateUI()}
 }
 function preview(n){
  let points=[],links=[],x=0,h=0;
@@ -847,7 +851,7 @@ async function inspect(side,t,pos=0){
  if(t.branch)$('foldDetail').onclick=()=>toggle(side,t);
  try{
   if(!features.has(rank)){
-   const promise=api({sentence:result.sentence,rank,estimate:!!result.estimates?.length});
+   const promise=api({sentence:result.sentence,rank,estimate:!!result.estimates?.length,strictCase:result.strictCase});
    features.set(rank,promise);
    promise.catch(()=>{if(features.get(rank)===promise)features.delete(rank)});
   }
@@ -869,6 +873,7 @@ function dialog(title,body){
 }
 $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Gib einen deutschen Satz ein und drücke <b>Enter</b>. ACE läuft auf diesem Mac. Ein neuer Satz ersetzt das aktuelle Ergebnis.</p>
+<p><b>Aa</b> · Die Grammatik beachtet beim Start die Groß- und Kleinschreibung. In „Lest das mal!“ ist „mal“ eine Partikel, in „Lest das Mal!“ ein Substantiv. Mit Aa wechselst du den Modus und analysierst den Satz erneut. Die Zeichensetzung bleibt in beiden Modi verbindlich.</p>
 <p><b>Syntaxbaum</b> · Mit − und + klappst du Phrasen zu und auf. Ein Klick auf eine Wortform öffnet direkt den Lexikoneintrag dieser Analyse. Ein Klick auf den Knoten zeigt seine Merkmale. „Kompakt“ fasst Regeln mit nur einer Tochter zusammen. Im Merkmalsfenster kannst du jede dieser Regeln einzeln wählen. Die Farbe folgt der Kategorie vor dem Schrägstrich. EPS ist eine leere Verbposition und deshalb violett.</p>
 <p><b>Didaktisch</b> · Wähle im Baummenü „Didaktisch“. In „Der Mann sieht die Frau“ erscheint „sieht die Frau“ als Verbalphrase (VP). Das Subjekt „Der Mann“ steht davor. Der Tooltip zeigt auch die GG-Bezeichnung S/NP-nom-sg. Bei einem vorangestellten Objekt wie in „Den Hund sieht der Mann“ bleibt die Lücke sichtbar.</p>
 <p><b>Begriffshilfe</b> · Zeige mit der Maus auf ein Kürzel im Baum, in der Matrix oder in der Semantik. Mit Tab oder durch Antippen erhältst du dieselbe Erklärung. Escape schließt sie. DE und EN ändern die Sprache der Oberfläche. Die Grammatik analysiert deutsche Sätze.</p>
@@ -881,6 +886,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>ACE 0.9.34 · GG (1314) · bis 500 Analysen pro Satz</p>
 <p>GG © DFKI GmbH et al. · Unabhängige Weiterentwicklung von GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · Lizenz und Gewährleistungsausschluss</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/5d30a83c637449847c09558fe957b344f6e36e79" target="_blank" rel="noopener noreferrer">Quelltext GG 1314</a></p>`,`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
+<p><b>Aa</b> · The grammar checks capitalization by default. In “Lest das mal!” the word “mal” is a particle. In “Lest das Mal!” it is a noun. Select Aa to switch modes and analyze the sentence again. Both modes enforce punctuation.</p>
 <p><b>Syntax tree</b> · Use − and + to collapse and expand phrases. Select a word to open its lexical entry, or a node to see its features. Compact mode groups rules with a single child. Choose each rule separately in the feature panel. Color follows the category before the slash. EPS is an empty verb position, so it is purple.</p>
 <p><b>Teaching view</b> · Select “Teaching view” in the tree menu. In “Der Mann sieht die Frau”, the words “sieht die Frau” appear as a verb phrase (VP). The subject “Der Mann” comes first. The tooltip also shows the GG label S/NP-nom-sg. A fronted object, as in “Den Hund sieht der Mann”, keeps its gap label.</p>
 <p><b>Definitions</b> · Hover over a label in the tree, matrix or semantics view. You can also use Tab or tap a term. Escape dismisses the explanation. DE and EN change the interface language. The grammar analyzes German sentences.</p>
@@ -955,6 +961,10 @@ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
  render();
 });
 document.querySelector('form').onsubmit=e=>{e.preventDefault();analyze()};
+strictCase.onclick=()=>{
+ strictCase.setAttribute('aria-pressed',String(strictCase.getAttribute('aria-pressed')==='false'));
+ analyze();
+};
 input.oninput=resizeInput;
 input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();analyze()}};
 input.onpaste=e=>{

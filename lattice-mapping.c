@@ -1253,6 +1253,8 @@ debug_lattice_mapping(char	*args)
 
 void	apply_lattice_mapping(struct lattice	*lat, struct lattice_rule_set	*rs)
 {
+	extern int ignore_case;
+	static const char case_prefix[] = "strict_case_";
 	int	pc = 0;
 	int possible = 1;
 
@@ -1260,10 +1262,18 @@ void	apply_lattice_mapping(struct lattice	*lat, struct lattice_rule_set	*rs)
 		lm_break(lat, NULL);
 	while(pc < rs->nrules)
 	{
+		// Grammars opt in by naming the extra checks. Keep the original
+		// token spelling, offsets, ordinary case mapping and punctuation.
+		struct lattice_rule	*r = rs->rules[pc];
+		if(ignore_case && (rs == token_mapping_rules || rs == lexical_filtering_rules)
+				&& !strncasecmp(r->name, case_prefix, sizeof(case_prefix)-1))
+		{
+			pc++;
+			continue;
+		}
 		clear_failed();
 		struct profiler	*prof = NULL;
 		if(g_profiling)prof = start_lmr_profiler(rs, pc);
-		struct lattice_rule	*r = rs->rules[pc];
 		if(!lm_break_before_start && !lm_break_after_finish && !lm_just_list && lm_break_before && (lm_breakpoint && !strcasecmp(r->name, lm_breakpoint)))
 			lm_break(lat, r);
 		if(!possible_map)possible = initialize_possible_map(lat, r);

@@ -42,7 +42,7 @@ const pp=(s,i)=>model(s,i).items.find(n=>n.attachment);
 assert.ok(model(aside).items.some(n=>n.label==='Eingeschobene Frage zu'));
 assert.equal(model(aside).cards[1].action.text,'kommt');
 assert.ok(model(title).items.some(n=>n.label==='Titel von'));
-assert.equal(data.get(long).length,264);
+assert.equal(data.get(long).length,248);
 assert.equal(data.get(binoculars).length,3);
 assert.equal(pp(binoculars,0).attachment.target,'sieht');
 assert.equal(pp(binoculars,1).attachment.target,'sieht');

@@ -76,6 +76,7 @@ int	show_realization_trees = 0;
 int	show_realization_mrses = 0;
 int	disable_subsumption_test = 0;
 int report_labels = 0;
+int ignore_case = 0;
 extern int feature_rank;
 extern int equivalence_packing_only;
 
@@ -149,6 +150,7 @@ void	parse_args(int	argc, char	*argv[])
 		#define FEATURE_RANK_OPTION 1015
 		{"feature-rank", 1, NULL, FEATURE_RANK_OPTION},
 		{"report-both", 0, &report_labels, 2},
+		{"ignore-case", 0, &ignore_case, 1},
 		{"input-from-lui", 0, &input_from_lui, 1},
 		{"show-gen-chart", 0, &show_gen_chart, 1},
 		{"yy-rules", 0, &yy_rule_mode, 1},

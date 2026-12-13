@@ -12,6 +12,8 @@ Lokal|Local
 Hilfe|Help
 Beispiele|Examples
 Deutscher Satz|German sentence
+Groß- und Kleinschreibung beachten|Match case
+Prüfe auch die Groß- und Kleinschreibung.|Check capitalization as well.
 Deutschen Satz eingeben …|Enter a German sentence …
 Analysieren|Analyze
 Analysiere …|Analyzing …

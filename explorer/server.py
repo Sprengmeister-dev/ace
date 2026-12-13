@@ -73,12 +73,14 @@ def tree(d, labels, sentence):
     return node
 
 
-def parse(sentence, rank=None, estimate=False):
+def parse(sentence, rank=None, estimate=False, strict_case=True):
     cmd = [str(BUILD / 'ace'), '-g', str(BUILD / 'gg.dat'), '--report-both',
            '-n', str(LIMIT + 1), '--max-chart-megabytes', '900',
            '--max-unpack-megabytes', '900']
     if rank:
         cmd[3:6] = ['-R', '-n', str(rank), '--feature-rank', str(rank)]
+    if not strict_case:
+        cmd.append('--ignore-case')
     start = time.monotonic()
     hints = []
     text = sentence
@@ -120,7 +122,7 @@ def parse(sentence, rank=None, estimate=False):
         analyses.append(dict(mrs=mrs,
                              tree=tree(sexpr(udf), sexpr(labels), sentence), udf=udf))
     stats = re.search(r'added (\d+) / \d+ edges.*RAM:\s*(\d+)k', proc.stderr)
-    return dict(sentence=sentence, analyses=analyses, groups=group_readings(analyses), ms=elapsed,
+    return dict(sentence=sentence, strictCase=strict_case, analyses=analyses, groups=group_readings(analyses), ms=elapsed,
                 readingOrder=passive.reading_order(analyses, BUILD),
                 estimates=hints, canEstimate=not analyses and not estimate and word_classes.MODEL.is_file(),
                 truncated=len(rows) > LIMIT, edges=int(stats[1]) if stats else None,
@@ -173,7 +175,8 @@ class Handler(BaseHTTPRequestHandler):
             sentence = body['sentence']
             rank = body.get('rank')
             estimate = body.get('estimate', False)
-            if type(estimate) is not bool:
+            strict_case = body.get('strictCase', True)
+            if type(estimate) is not bool or type(strict_case) is not bool:
                 raise ValueError
             if rank is not None and (type(rank) != int or not 1 <= rank <= LIMIT):
                 raise ValueError
@@ -184,7 +187,7 @@ class Handler(BaseHTTPRequestHandler):
         if not LOCK.acquire(False):
             return self.reply(dict(error='ACE bearbeitet gerade einen anderen Satz.'), status=409)
         try:
-            result = parse(sentence.strip(), rank, estimate)
+            result = parse(sentence.strip(), rank, estimate, strict_case)
         except subprocess.TimeoutExpired:
             return self.reply(dict(error='Zeitlimit von 45 Sekunden erreicht. Bitte kürze den Satz.'), status=422)
         except RuntimeError as e:

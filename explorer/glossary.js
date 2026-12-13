@@ -441,6 +441,13 @@ alphabetic|Textstück aus Buchstaben.|Token made up of letters.
 native_trait|Eintrag aus dem eigenen Wortschatz der Grammatik.|Entry from the grammar’s own lexicon.
 null_tnt|Keine Wortartvorschläge des vorgeschalteten Erkennungsprogramms.|No part-of-speech suggestions from the tagger.
 capitalized+lower|Wort mit großem Anfangsbuchstaben und Kleinbuchstaben.|Word beginning with a capital followed by lowercase letters.
+modifier_case|Schreibweise eines gewöhnlichen Adjektivs oder Verbzusatzes. Am Satzanfang darf der erste Buchstabe groß sein.|Spelling of an ordinary modifying adjective or verb particle. Its first letter may be uppercase at the start of a sentence.
+capitalized+initial|Der Großbuchstabe am Satzanfang ist auch bei sonst kleingeschriebenen Wörtern korrekt.|The capital at the beginning of the sentence is correct even for words usually written in lowercase.
+capitalized+medial|Großgeschriebenes Wort innerhalb eines Satzes. Seine Rolle muss zur Schreibweise passen.|A capitalized word within a sentence. Its role must fit its spelling.
+capitalized+ordinary|Das Wort beginnt mitten im Satz mit einem Großbuchstaben, etwa „Mal“ in „das erste Mal“.|A word beginning with a capital inside a sentence, such as “Mal” in “das erste Mal”.
+capitalized+address|Die Großschreibung kann eine Anrede markieren, etwa „Sie“ in „Ich grüße Sie“.|A capital can mark a form of address, as in “Ich grüße Sie” (I greet you).
+capitalized+mention|Ein einzelnes großgeschriebenes Wort steht in Anführungszeichen.|A single capitalized word appears in quotation marks.
+variable-prefix-le|Verbzusatz mit zwei Schreibweisen, etwa „recht“ oder „Recht“ in „Du hast recht“.|Verb particle with two possible spellings, as in “Du hast recht” or “Du hast Recht” (you are right).
 non_capitalized+lower|Kleingeschriebenes Wort.|Lowercase word.
 none|Hier ist kein entsprechender Eintrag vorhanden.|No corresponding item here.
 modifiable|Kann näher beschrieben werden.|Can be modified.

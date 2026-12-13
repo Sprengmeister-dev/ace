@@ -5,7 +5,7 @@ the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1313)
 identify the authors and rights holders. The original grammar was developed
 at DFKI and the University of Bonn. This is an independent adaptation.
 
-The eight grammar patches in this directory contain portions of GG. They
+The nine grammar patches in this directory contain portions of GG. They
 and the grammar are distributed under the **Lesser General Public License
 for Linguistic Resources (LGPLLR)** without warranty. A complete copy,
 including the disclaimer of warranty, is in [LICENSE.GG](LICENSE.GG).
@@ -28,6 +28,7 @@ in the order shown in the [build instructions](../README.md#alternative-build-fr
 | [6](gg-adjunction.patch) | Prepositional phrase attachment and fork version |
 | [7](gg-temporal.patch) | Temporal extraction, predicate coordination, compound tokenization and version 1313 |
 | [8](gg-imperatives.patch) | Imperative morphology and syntax, lexical valence, surprise idioms, variable mapping and version 1314 |
+| [9](gg-case.patch) | Capitalization, spelling of modifiers and particles, word-class guesses and nominal entries |
 
 The Explorer reads the user-supplied grammar through ACE. Rebuild the
 image and the optional human-sense index to substitute a compatible

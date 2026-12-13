@@ -60,6 +60,11 @@ form{position:relative}
 textarea{width:100%;outline:none;border:none;padding:0 0 0 17px;resize:none;border-left:1px solid var(--line);line-height:25px;font-size:17px;background:transparent;max-height:100px}
 #examples{color:#194475;padding:11px 15px}
 #examples b{font-size:15px;line-height:10px;margin-top:-4px}
+#strictCase{flex:none;width:38px;height:38px;padding:0;font-size:16px;font-weight:600;color:#52637b;background:#ffffff73;box-shadow:var(--shine)}
+#strictCase[aria-pressed=true]{color:#0053b7;background:#d8ecff;border-color:#2683e980}
+#strictCase[aria-pressed=false]{text-decoration:line-through}
+#strictCase:hover:enabled{border-color:var(--blue)}
+@media(max-width:480px){#run{font-size:0;gap:0;padding:11px}.input textarea{min-width:0}}
 .primary,.rank.picked,.rank.picked:hover,#compare.active,#compare.active:enabled:hover{
  background:var(--accent);color:white;box-shadow:var(--glow);border-color:#006ee73b
 }

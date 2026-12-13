@@ -2,7 +2,7 @@
 
 This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. The independent [GG 1313 grammar](https://github.com/Sprengmeister-dev/gg/tree/gg-1313) is available as a separate source release.
 
-**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The eight GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
+**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The nine GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
 
 ## Build and test
 
@@ -13,6 +13,7 @@ brew install gcc@14 boost
 ./apple-silicon/build.sh
 git clone --depth 1 --branch gg-1313 https://github.com/Sprengmeister-dev/gg.git build/gg
 patch -p1 -d build/gg < apple-silicon/gg-imperatives.patch
+patch -p1 -d build/gg < apple-silicon/gg-case.patch
 python3 explorer/passive.py build/gg/lexicon.tdl
 build/ace -g build/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
@@ -21,7 +22,7 @@ python3 apple-silicon/test.py --benchmark
 
 The build downloads REPP 0.2.2 over HTTPS and checks its SHA-256 digest. To build offline, place the archive at `build/repp.tgz` first. The legacy C sources require permissive GNU C flags and emit warnings. The build uses a fresh copy of the source for each run. Temporary sources and binaries stay under `build/`.
 
-The GG 1313 checkout contains the first seven changes. The eighth patch builds the GG 1314 development version. If using GG 1314 sources directly, skip all patches. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
+The GG 1313 checkout contains the first seven changes. The eighth patch adds imperatives and the ninth enables capitalization checks. If using GG sources that already include both changes, skip all patches. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
 
 ### Alternative build from GG 1311
 
@@ -38,6 +39,7 @@ patch -p1 -d build/gg < apple-silicon/gg-participles.patch
 patch -p1 -d build/gg < apple-silicon/gg-adjunction.patch
 patch -p1 -d build/gg < apple-silicon/gg-temporal.patch
 patch -p1 -d build/gg < apple-silicon/gg-imperatives.patch
+patch -p1 -d build/gg < apple-silicon/gg-case.patch
 ```
 
 The label patch sets `recursive-label-path-in-label := SYNSEM LOC.` in `ace/config.tdl`. ACE otherwise looks under `SYNSEM LOCAL` when labeling the gap after the slash. Skip the patch if the setting already exists. Recompile the image after changing the configuration.
@@ -46,7 +48,7 @@ The four variadic calls to walk_dg in transfer.c now use pointer-sized null term
 
 ## Regression check and profiling
 
-The six sentences in [gg.txt](apple-silicon/gg.txt) produced 278 readings with GG (1314). The native build’s MRS output matched that of an Intel 0.9.34 build under Rosetta byte for byte. To repeat the comparison, capture the other build's standard output with `-T` and the same corpus, then pass `--reference reference.mrs` to the test. The benchmark reports the median of seven warm runs after one warm-up, with semantic output redirected to the null device.
+The six sentences in [gg.txt](apple-silicon/gg.txt) produced 262 readings with case-sensitive GG (1314). The 16 removed trees analyzed *gefahren* as the noun *Gefahren*. The native build’s MRS output matched that of an Intel 0.9.34 build under Rosetta byte for byte. To repeat the comparison, capture the other build's standard output with `-T` and the same corpus, then pass `--reference reference.mrs` to the test. The benchmark reports the median of seven warm runs after one warm-up, with semantic output redirected to the null device.
 
 ```sh
 ./apple-silicon/build.sh --profile
@@ -75,6 +77,18 @@ On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Expl
 - Click the plus or minus below a phrase to expand or fold it. Click a word at the bottom of the tree to open its lexical entry for the selected reading. Click a node to inspect its ACE feature structure. Compact nodes group unary chains. Use the inspector menu to choose the exact rule in the chain. Coindex numbers are local to one structure.
 - Compare two ranks and jump between differences. Colors identify differences in local rule name, category, token span, daughter boundaries or lexical form. This comparison does not test equality of every feature value.
 - Export the visible tree as SVG, the selected MRS strings as text or the complete result set as JSON. On-demand feature structures are available separately via the copy button.
+
+### Capitalization
+
+GG checks capitalization by default. The **Aa** button beside the input switches the check off or on and repeats the analysis. Reloading restores the default. The same setting applies to subsequent inputs, lexical retries and feature matrices. The API accepts a boolean `strictCase` in `POST /parse` and defaults to true.
+
+With the [ninth grammar patch](apple-silicon/gg-case.patch), *Lest das mal!* has two readings with the particle *mal*. One is a command and one is a declarative with an omitted subject. *Lest das Mal!* has five readings of the temporal noun. For comparison, the following command produces all seven readings.
+
+```sh
+echo 'Lest das mal!' | build/ace -g build/gg.dat -T --ignore-case
+```
+
+The option skips the grammar's `strict_case_` token and lexical filters. It preserves punctuation checks, original text and earlier lexical constraints. The grammar works with stock ACE in its default mode. Rebuild the ACE fork to use the comparison option. Run `python3 apple-silicon/check_capitalization.py build/gg-before-case.dat build/gg.dat --tests ../gg/tests` with a baseline built from GG commit `5d30a83` and the full GG checkout to compare 540 inputs.
 
 ### German question tags
 
@@ -114,7 +128,7 @@ In *Wird der Mann die Frau mit dem Fernglas gesehen haben?* the instrument can m
 
 The [eighth grammar patch](apple-silicon/gg-imperatives.patch) applies to GG 1313. It enables separated particles, explicit addressees and prefield constituents in imperative clauses. *Nun sieh mal einer an!* has the local sentence force `surprise`. *Nun sieh mal einer das an!* has `comm` with *das* as object. Both retain imperative morphology. The Explorer uses the ACE reading to select the explanation in German or English.
 
-The [full GG 1314 source checkout](https://github.com/Sprengmeister-dev/gg/tree/5d30a83c637449847c09558fe957b344f6e36e79) includes a [research note](https://github.com/Sprengmeister-dev/gg/blob/5d30a83c637449847c09558fe957b344f6e36e79/docs/imperatives.md) and 65 focused cases alongside the earlier 128 tests. Reproduce the per-sentence comparison using `python3 apple-silicon/check_imperatives.py build/gg-1313.dat build/gg.dat --tests ../gg/tests` with an unpatched GG 1313 image and the GG 1314 tests. The two source tables are part of the full checkout. The grammar patch only contains files needed for parsing.
+The [full GG 1314 source checkout](https://github.com/Sprengmeister-dev/gg/tree/5d30a83c637449847c09558fe957b344f6e36e79) includes a [research note](https://github.com/Sprengmeister-dev/gg/blob/5d30a83c637449847c09558fe957b344f6e36e79/docs/imperatives.md) and 65 focused cases alongside the earlier 128 tests. Reproduce the per-sentence comparison using `python3 apple-silicon/check_imperatives.py build/gg-1313.dat build/gg-imperatives.dat --tests ../gg/tests` with an unpatched GG 1313 image, a candidate at commit `5d30a83` and the GG 1314 tests. The two source tables are part of the full checkout. The grammar patch only contains files needed for parsing.
 
 ### GG 1313 and temporal modifiers
 

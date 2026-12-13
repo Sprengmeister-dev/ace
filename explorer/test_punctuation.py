@@ -173,6 +173,18 @@ class Punctuation(unittest.TestCase):
         self.assertIsNone(wc.shared_head(['Arbeits-', 'und', 'Freizeit'], 0, nouns-{'Zeit'}))
 
     @unittest.skipUnless(wc.MODEL.is_file(), 'optional local STTS model')
+    def test_estimates_respect_capitalization(self):
+        for text in ('Der mann schläft.', 'Ich sehe die frau.', 'Die katze schläft.',
+                     'Ich mag peter.', 'Der Mann Schläft.', 'Lest Das mal!'):
+            with self.subTest(text=text):
+                self.assertFalse(parse(text, estimate=True)['analyses'])
+        text = 'Lest das mal!'
+        for mode, count in [(True, 2), (False, 7)]:
+            rows = parse(text, estimate=True, strict_case=mode)['analyses']
+            self.assertEqual(len(rows), count)
+            self.assertEqual(parse(text, 1, True, strict_case=mode)['udf'], rows[0]['udf'])
+
+    @unittest.skipUnless(wc.MODEL.is_file(), 'optional local STTS model')
     def test_opt_in(self):
         text = 'Wir streamen den Film.'
         regular = parse(text)

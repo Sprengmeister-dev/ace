@@ -1,0 +1,328 @@
+GG 1314 | 9 | Default capitalization and case-sensitive lexical readings
+Modified by Nicolai Kilian on 2026-12-13.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/le-types.tdl b/le-types.tdl
+index d8be328..fcc8b45 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -3496,12 +3496,18 @@ q-pron-cardinal-le :=
+ 			       loc.cont [rels <! [],[],
+ 					       [ pred #alt2 ] !> ] ]].
+ 
+-prefix-le :=
++;; Particles normally pattern with ordinary modifiers. Leave the
++;; spelling open for the lexical variants recht/Recht and unrecht/Unrecht.
++prefix-le := variable-prefix-le &
++             [ TOKENS.+LIST.FIRST.+CLASS.+CASE modifier_case ].
++
++variable-prefix-le :=
+ 	    sp-lex &
+ 	    [synsem [loc.cat.head.sp-form #form,
+ 		     lkeys.keyform #form]].
+ 
+ prefix_+vc-le :=
++                [ TOKENS.+LIST.FIRST.+CLASS.+CASE modifier_case ] &
+ 	    sp-lex_+vc &
+ 	    [synsem [loc.cat.head.sp-form #form,
+ 		     lkeys.keyform #form]].
+diff --git a/lexicon.tdl b/lexicon.tdl
+index e13c435..dfff524 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -91165,7 +91165,7 @@ deutsch_n-n := count-noun-le &
+                     KEYAGR c-n-n,
+                     KEYREL "_deutsch-n_n_rel",
+                     KEYSORT field,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-2_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ deutschbau-ne := proper-noun-le &
+@@ -257526,6 +257526,15 @@ lesekompetenz-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++lesen-n := deverbal-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Lesen" >,
++   SYNSEM.LKEYS [ --SUBJOPT +,
++                    ALTKEYREL "_lesen_n_rel",
++                    KEYAGR c-s-n,
++                    KEYSORT action_sit,
++                    MCLASS nclass-1_-u_-e ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ lesen-in := np-pp-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "les" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+@@ -337340,7 +337349,7 @@ recht-n := count-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-recht-sp_-vc := prefix-le &
++recht-sp_-vc := variable-prefix-le &
+  [ MORPH.LIST.FIRST.STEM < "recht" >,
+    SYNSEM.LKEYS [ KEYFORM recht-sp-form,
+                     KEYREL "_recht_x_sel_rel",
+@@ -437064,7 +437073,7 @@ unrecht-isect-prd := adj-np-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-unrecht-sp_-vc := prefix-le &
++unrecht-sp_-vc := variable-prefix-le &
+  [ MORPH.LIST.FIRST.STEM < "unrecht" >,
+    SYNSEM.LKEYS [ KEYFORM unrecht-sp-form,
+                     KEYREL "_unrecht_x_sel_rel",
+diff --git a/lfr.tdl b/lfr.tdl
+index 8265048..a4e9ad9 100644
+--- a/lfr.tdl
++++ b/lfr.tdl
+@@ -303,3 +303,113 @@ generic_left_punct_lfr := lexical_filtering_rule &
+ 
+ 
+ 
++
++;; Apply before removing mismatched native readings. Otherwise a known
++;; word written with a stray capital can reappear as an invented name
++;; or a guessed word of a different category in tagged input.
++;; Unknown names, quoted words and non-alphabetic tokens stay available.
++strict_case_known_medial_lfr := known_word_filter &
++[ +CONTEXT < [ ORTH.CLASS.+CASE capitalized+medial ] > ].
++
++strict_case_known_mixed_lfr := known_word_filter &
++[ +CONTEXT < [ ORTH.CLASS.+CASE mixed ] > ].
++
++strict_case_known_caps_lfr := known_word_filter &
++[ +CONTEXT < [ ORTH.CLASS.+CASE capitalized+upper ] > ].
++
++;; A tagger may propose another word class for a known noun or
++;; proper name. Do not let that guess rescue an uncapitalized token.
++strict_case_lower_guess_lfr := lexical_filtering_rule &
++[ +CONTEXT < [ LR.LR_INFLECTED +, ORTH.CLASS alphabetic,
++               TOKENS.+LIST < [ +TRAIT native_trait ] >,
++               SYNSEM.LOC.CAT.HEAD noun-head ] >,
++  +INPUT < [ TOKENS.+LIST < [ +CLASS alphabetic & [ +CASE non_capitalized+lower ],
++                              +TRAIT generic_trait ] > ] >,
++  +OUTPUT < >, +POSITION "I1@C1" ].
++
++strict_case_initial_lfr := lower_case_filter &
++[ +INPUT < [ ORTH.CLASS.+INITIAL + ] > ].
++
++strict_case_noun_lfr := lower_case_filter &
++[ +INPUT < [ SYNSEM common-noun-synsem ] > ].
++
++strict_case_name_lfr := lower_case_filter &
++[ +INPUT < [ SYNSEM.LOC [ CAT.HEAD noun-head, CONT.KEY [ PRED named_rel, CARG ^[[:alpha:]].*$ ] ] ] > ].
++
++strict_case_capital_stem_lfr := lower_case_filter &
++[ +INPUT < [ SYNSEM.LOC.CAT.HEAD noun-head, ORTH.FIRST ^[[:upper:]].*$ ] > ].
++
++strict_case_verb_lfr := upper_case_filter &
++[ +INPUT < [ SYNSEM.LOC.CAT.HEAD verb-head ] > ].
++
++strict_case_adv_lfr := upper_case_filter &
++[ +INPUT < [ SYNSEM.LOC.CAT.HEAD adv-head ] > ].
++
++strict_case_prd-adj_lfr := upper_case_filter &
++[ +INPUT < [ SYNSEM.LOC.CAT.HEAD prd-adj-head ] > ].
++
++strict_case_prep_lfr := upper_case_filter &
++[ +INPUT < [ SYNSEM.LOC.CAT.HEAD prep-head ] > ].
++
++strict_case_complementizer_lfr := upper_case_filter &
++[ +INPUT < [ SYNSEM.LOC.CAT.HEAD complementizer-head ] > ].
++
++strict_case_basic-coord_lfr := upper_case_filter &
++[ +INPUT < [ SYNSEM.LOC.CAT.HEAD basic-coord-head ] > ].
++
++strict_case_q-tag_lfr := upper_case_filter &
++[ +INPUT < [ SYNSEM.LOC.CAT.HEAD q-tag-head ] > ].
++
++strict_case_pron_lfr := ordinary_cap_filter &
++[ +INPUT < [ SYNSEM personal-pronoun-synsem ] > ].
++
++strict_case_reflexive_lfr := ordinary_cap_filter &
++[ +INPUT < [ SYNSEM refl-pronoun-synsem ] > ].
++
++strict_case_expletive_lfr := upper_case_filter &
++[ +INPUT < [ SYNSEM expl-noun-synsem ] > ].
++
++strict_case_deictic_lfr := upper_case_filter &
++[ +INPUT < [ SYNSEM d-pron-synsem ] > ].
++
++strict_case_det_lfr := ordinary_cap_filter &
++[ +INPUT < [ SYNSEM.LOC.CAT.HEAD det-head ] > ].
++
++strict_case_she_lfr := upper_case_filter &
++[ +INPUT < [ SYNSEM personal-pronoun-synsem & [ LOC.UNIAGR.PNG 3-s-f ] ] > ].
++
++strict_case_quantifier_lfr := upper_case_filter &
++[ +INPUT < [ SYNSEM quantifier-np-synsem ] > ].
++
++strict_case_wh_lfr := upper_case_filter &
++[ +INPUT < [ SYNSEM q-pron-noun-syn ] > ].
++
++strict_case_relative_lfr := upper_case_filter &
++[ +INPUT < [ SYNSEM rel-pron-np-synsem ] > ].
++
++;; Compare the second word of lexical combinations such as nach Hause
++;; with its own token, even if the combination starts the sentence.
++strict_case_second_noun_lfr := lexical_filtering_rule &
++[ +INPUT < [ ORTH.REST.FIRST ^[[:upper:]][[:alpha:]]+[[:punct:]]*$,
++             TOKENS.+LIST.REST.FIRST.+CLASS alphabetic & [ +CASE non_capitalized+lower ] ] >,
++  +OUTPUT < >, +POSITION "" ].
++
++strict_case_second_lower_lfr := lexical_filtering_rule &
++[ +INPUT < [ ORTH.REST.FIRST ^[[:lower:]]+[[:punct:]]*$,
++             TOKENS.+LIST.REST.FIRST.+CLASS alphabetic & [ +CASE capitalized ] ] >,
++  +OUTPUT < >, +POSITION "" ].
++
++;; Only short initialisms here. GG also stores longer surnames and
++;; place names in block capitals, e.g. LANGE and DRESDEN.
++strict_case_acronym_lfr := case_filter &
++[ +INPUT < [ ORTH [ CLASS.+CASE capitalized+lower, FIRST ^[[:upper:]]{2,3}[[:punct:]]*$ ] ] > ].
++
++strict_case_internal_cap_lfr := case_filter &
++[ +INPUT < [ ORTH [ CLASS.+CASE non_mixed,
++                    FIRST ^[[:lower:]]+[[:upper:]][[:alpha:]]*[[:punct:]]*$ ] ] > ].
++
++strict_case_mixed_lfr := case_filter &
++[ +INPUT < [ ORTH [ CLASS.+CASE mixed, FIRST ^[[:alpha:]][[:lower:]]+[[:punct:]]*$ ] ] > ].
++
++strict_case_allcaps_lfr := case_filter &
++[ +INPUT < [ ORTH [ CLASS.+CASE capitalized+upper, FIRST ^[[:alpha:]][[:lower:]]+[[:punct:]]*$ ] ] > ].
+diff --git a/rule-types.tdl b/rule-types.tdl
+index 7a15136..4f4f2a2 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -1410,7 +1410,8 @@ uc-h-rule-type :=
+ ;; A modifier preserves its head's spelling (e.g. sehr muede).
+ ;; Keep it outside CAT, which is shared in adjective coordination.
+ general-h-a-rule-type :=
+-                        [ SYNSEM.LOC.ADJ-ORTH #orth,
++                        [ NON-HEAD-DTR.SYNSEM.LOC.ADJ-ORTH modifier_case,
++                          SYNSEM.LOC.ADJ-ORTH #orth,
+                           HEAD-DTR.SYNSEM.LOC.ADJ-ORTH #orth ] &
+ 			self-less-rule-type &
+ 			inher-anc-binary &
+diff --git a/tmr/class.tdl b/tmr/class.tdl
+index a0f64a0..a9f1c20 100644
+--- a/tmr/class.tdl
++++ b/tmr/class.tdl
+@@ -57,6 +57,33 @@ tag_onset_tmr := token_case_tmt &
+               +ID #id, +FROM #from, +TO #to ] >,
+   +POSITION "C1<I1, O1@I1" ].
+ 
++;; A quoted sentence following a colon starts afresh. A bare colon
++;; can also introduce a lower-case list, so only mark an upper-case
++;; continuation as a sentence start in that case.
++strict_case_quotation_initial_tmr := token_case_tmt &
++[ +CONTEXT < [ +FORM ":" ], [ +FORM ^[„“»«＂]$ ] >,
++  +INPUT < [ +CARG anti_string, +ID #id, +FROM #from, +TO #to ] >,
++  +OUTPUT < [ +CLASS [ +INITIAL +, +TAG-ONSET - ], +CARG non_string,
++              +ID #id, +FROM #from, +TO #to ] >,
++  +POSITION "C1<C2<I1, O1@I1" ].
++
++;; A quoted title or independent clause can also start inside a
++;; sentence. Keep lower-case quotation fragments in their own context.
++strict_case_title_initial_tmr := token_case_tmt &
++[ +CONTEXT < [ +FORM ^[„“»«＂]$ ], [ +FORM ^[[:alpha:]].*$ ] >,
++  +INPUT < [ +FORM ^[[:upper:]].*$, +CARG anti_string,
++             +ID #id, +FROM #from, +TO #to ] >,
++  +OUTPUT < [ +CLASS [ +INITIAL +, +TAG-ONSET - ], +CARG non_string,
++              +ID #id, +FROM #from, +TO #to ] >,
++  +POSITION "C1<I1<C2, O1@I1" ].
++
++strict_case_report_initial_tmr := token_case_tmt &
++[ +CONTEXT < [ +FORM ":" ] >,
++  +INPUT < [ +FORM ^[[:upper:]].*$, +CARG anti_string, +ID #id, +FROM #from, +TO #to ] >,
++  +OUTPUT < [ +CLASS [ +INITIAL +, +TAG-ONSET - ], +CARG non_string,
++              +ID #id, +FROM #from, +TO #to ] >,
++  +POSITION "C1<I1, O1@I1" ].
++
+ non_initial_tmr := token_case_tmt &
+ [ +CONTEXT < [+FORM ^.*[^[:punct:]].*$ ] >,
+   +INPUT < [ +CARG anti_string, +ID #id, +FROM #from, +TO #to ] >,
+@@ -73,6 +100,27 @@ initial_tmr := one_one_token_case_tmt &
+ ;; definitions below `token_case' for details).  `alphanumeric' introduces 
+ ;; +CASE, so the REs in the rules below presuppose an alphanumeric token.
+ ;;
++;; Keep single-word mentions available to the name fallback (e.g. Hallo).
++strict_case_mention_tmr := token_case_tmt &
++[ +CONTEXT < [ +FORM ^[„“»«＂]$ ], [ +FORM ^[“”«»＂]$ ] >,
++  +INPUT < [ +FORM ^[[:upper:]][[:lower:]]+$, +CARG non_string,
++             +ID #id, +FROM #from, +TO #to ] >,
++  +OUTPUT < [ +CLASS.+CASE capitalized+mention, +CARG anti_string,
++              +ID #id, +FROM #from, +TO #to ] >,
++  +POSITION "C1<I1<C2, O1@I1" ].
++
++;; Address forms are still capitalized. Only pronominal and possessive
++;; readings can use the exception, never a homographic verb or adverb.
++strict_case_address_tmr := one_one_token_case_tmt &
++[ +INPUT < [ +FORM ^(Sie|Ihnen|Ihr(e[mnsr]?)?|Du|Dich|Dir|Dein(e[mnsr]?)?|Euch|Eu(er|e?re[mnsr]?))$,
++             +CLASS [ +INITIAL - ], +CARG non_string ] >,
++  +OUTPUT < [ +CLASS.+CASE capitalized+address, +CARG anti_string ] > ].
++
++strict_case_medial_tmr := one_one_token_case_tmt &
++[ +INPUT < [ +FORM ^[[:upper:]][[:lower:]]+$,
++             +CLASS [ +INITIAL - ], +CARG non_string ] >,
++  +OUTPUT < [ +CLASS.+CASE capitalized+ordinary, +CARG anti_string ] > ].
++
+ capitalized+lower_tmr := one_one_token_case_tmt &
+ [ +INPUT < [ +FORM ^[[:upper:]][[:lower:][:digit:]._-]+$, 
+              +CARG non_string ] >,
+diff --git a/tmt.tdl b/tmt.tdl
+index f113bc1..7775657 100644
+--- a/tmt.tdl
++++ b/tmt.tdl
+@@ -141,13 +141,21 @@ numeric := alphanumeric.
+ ;;
+ token_case := *sort*.
+ capitalized := token_case.
+-non_capitalized := token_case.
++;; Attributive adjectives use ordinary spelling. The more specific
++;; medial class is introduced only by the strict token rules.
++modifier_case := token_case.
++non_capitalized := modifier_case.
+ mixed := token_case.
+ non_mixed := token_case.
+-capitalized+mixed := capitalized & mixed.
++capitalized+mixed := capitalized & mixed & modifier_case.
+ capitalized+non_mixed := capitalized & non_mixed.
+ capitalized+lower := capitalized+non_mixed.
+-capitalized+upper := capitalized+non_mixed.
++capitalized+upper := capitalized+non_mixed & modifier_case.
++capitalized+initial := capitalized+lower & modifier_case.
++capitalized+medial := capitalized+lower.
++capitalized+address := capitalized+medial.
++capitalized+ordinary := capitalized+medial.
++capitalized+mention := capitalized+lower.
+ non_capitalized+mixed := non_capitalized & mixed.
+ non_capitalized+lower := non_capitalized & non_mixed.
+ 
+@@ -322,3 +330,23 @@ add_ord_tmt := token_mapping_rule &
+ ;;; lexical filtering rules; not much use of the type hierarchy yet
+ ;;;
+ lexical_filtering_rule := chart_mapping_rule.
++
++;; Compare lexical analyses with the original token after inflection,
++;; before syntactic parsing. Restrict these tests to alphabetic words.
++case_filter := lexical_filtering_rule &
++[ +INPUT < [ ORTH.CLASS alphabetic ] >, +OUTPUT < >, +POSITION "" ].
++
++lower_case_filter := case_filter &
++[ +INPUT < [ ORTH.CLASS.+CASE non_capitalized+lower ] > ].
++
++upper_case_filter := case_filter &
++[ +INPUT < [ ORTH.CLASS [ +INITIAL -, +CASE capitalized ] ] > ].
++
++ordinary_cap_filter := upper_case_filter &
++[ +INPUT < [ ORTH.CLASS.+CASE capitalized+ordinary ] > ].
++
++known_word_filter := lexical_filtering_rule &
++[ +CONTEXT < [ LR.LR_INFLECTED +, ORTH.CLASS alphabetic,
++               TOKENS.+LIST < [ +TRAIT native_trait ] > ] >,
++  +INPUT < [ TOKENS.+LIST < [ +TRAIT generic_trait ] > ] >,
++  +OUTPUT < >, +POSITION "I1@C1" ].

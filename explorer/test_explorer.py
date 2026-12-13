@@ -13,6 +13,21 @@ def nodes(tree):
 
 
 class ExplorerTest(unittest.TestCase):
+    def test_capitalization(self):
+        text = 'Lest das mal!'
+        strict = parse(text)
+        self.assertTrue(strict['strictCase'])
+        self.assertEqual(len(strict['analyses']), 2)
+        self.assertTrue(all('mal_padv-adv' in r['udf'] for r in strict['analyses']))
+        relaxed = parse(text, strict_case=False)
+        self.assertFalse(relaxed['strictCase'])
+        self.assertEqual(len(relaxed['analyses']), 7)
+        for mode, data in [(True, strict), (False, relaxed)]:
+            self.assertEqual(parse(text, 1, strict_case=mode)['udf'], data['analyses'][0]['udf'])
+        self.assertTrue(parse('der mann schläft.', strict_case=False)['analyses'])
+        self.assertFalse(parse('der mann schläft.')['analyses'])
+        self.assertFalse(parse('Ich glaube dass er kommt.', strict_case=False)['analyses'])
+
     def test_attachment(self):
         data = parse(SAMPLES[2])
         self.assertEqual([r['group'] for r in data['analyses']], [1, 1, 2])
@@ -59,10 +74,11 @@ class ExplorerTest(unittest.TestCase):
     def test_long(self):
         data = parse(SAMPLES[-1])
         readings = data['analyses']
-        self.assertEqual((len(readings), data['groups']), (264, 128))
+        self.assertEqual((len(readings), data['groups']), (248, 112))
+        self.assertFalse(any('gefahr-n' in row['udf'] for row in readings))
         self.assertEqual(readings[28]['mrs'], readings[31]['mrs'])
         self.assertNotEqual(readings[28]['udf'], readings[31]['udf'])
-        self.assertEqual(parse(SAMPLES[-1], 264)['udf'], readings[-1]['udf'])
+        self.assertEqual(parse(SAMPLES[-1], len(readings))['udf'], readings[-1]['udf'])
 
 
 if __name__ == '__main__':
