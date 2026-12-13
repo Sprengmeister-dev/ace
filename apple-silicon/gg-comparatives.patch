@@ -1,0 +1,152 @@
+GG 1315 | 14 | Local nominal standards of comparison
+Modified by Nicolai Kilian on 2026-12-13.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index a73137f..b3e5182 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1314)")
++(defparameter *grammar-version* "GG (1315)")
+diff --git a/le-types.tdl b/le-types.tdl
+index 71f4794..d64737a 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -5718,7 +5718,10 @@ reg-keyform-lex := reg-morph-le &
+ 
+ 
+ 
++;; A simple stem supplies no degree relation. Comparative morphology
++;; introduces one on its output, leaving the input stem unchanged.
+ reg-morph-le := stem-or-lex-sign &
++                [ SYNSEM.LOC.--COMPARISON *undef* ] &
+ 		[synsem [loc.anc [self <! !>,
+ 				  active <! !>,
+ 				  inert <! !>],
+diff --git a/lex-rule-types.tdl b/lex-rule-types.tdl
+index f7fb483..8cc28d3 100644
+--- a/lex-rule-types.tdl
++++ b/lex-rule-types.tdl
+@@ -1908,7 +1908,8 @@ adj-pos-flex-lrule :=
+ 
+ 
+ adj-comp-lrule :=
+-		 adj-lrule & 
++		 adj-lrule &
++                 [ SYNSEM.LOC.--COMPARISON #comparison ] &
+ 		 [synsem.loc.cont [key #key,
+ 				   hook [index #ev,
+ 					 ltop #t,
+@@ -1917,7 +1918,7 @@ adj-comp-lrule :=
+ 					    hook [index #i,
+ 						  ltop #t]]],
+ 		  c-cont [hcons <! !>,
+-			  rels <! [pred "comp_rel",
++			  rels <! #comparison & [pred "comp_rel",
+ 				   lbl #l,
+ 				   arg0 event & [e no_tam],
+ 				   arg1 #arg] !>],
+diff --git a/lexicon.tdl b/lexicon.tdl
+index 05fae59..2e6b831 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -13316,6 +13316,7 @@ als-wenn := mod-and-vlast-clause-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ als_sprep-kokom := comp-prep-le &
++ [ SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC.--SUBJECT-ONLY - ] &
+  [ MORPH.LIST.FIRST.STEM < "als" >,
+    SYNSEM.LKEYS [ KEYAGR *top*,
+                     KEYFORM als_sprep-pform,
+@@ -267098,7 +267099,10 @@ mammutturnieren-n := count-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;; Generalising man is restricted to subject position. A bare
++;; standard of comparison is not the subject of a finite clause.
+ man-pis := pers-pron-le &
++ [ SYNSEM.LOC.--SUBJECT-ONLY + ] &
+  [ MORPH.LIST.FIRST.STEM < "man" >,
+    SYNSEM.LKEYS [ KEYAGR n-s-g,
+                     KEYAGR2 3-n-g,
+@@ -372256,6 +372260,7 @@ sehr-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ sehr_sadx-adv := intersect-a-adv-v-grad-part-le &
++ [ SYNSEM.LOC.CAT.HEAD.MOD.LOC.--COMPARISON *undef* ] &
+  [ MORPH.LIST.FIRST.STEM < "sehr" >,
+    SYNSEM.LKEYS [ KEYREL "_sehr_a_rel",
+                     MCLASS pclass ],
+diff --git a/rule-types.tdl b/rule-types.tdl
+index 2cce8e7..bcce2c6 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -1373,6 +1373,36 @@ head-non-cluster-rule-type :=
+               ]
+   ].
+ 
++;;; A local subject-oriented standard for an uninflected comparative.
++;;; The degree EP introduced by adj-comp-lrule must actually be on
++;;; RELS. A type-compatible open value on a participle is insufficient.
++;;; Like degree modification, preserve PHRASE for predicative VCOMP.
++;;; LEX + on the head and LEX - on the mother allow just one standard.
++comparative-standard-rule-type :=
++  bin-headed-inher-rule-type &
++  inher-ltops & inher-anc-binary & self-less-rule-type &
++  head-first-rule &
++  no-commapair-binary-rule-type &
++  got-no-rpunct-msgpred-rule-type &
++  [ SYNSEM [ LEX -, PHRASE #phrase, V2 #v2,
++             LOC [ CAT #cat, --COMPARISON #comp, ADJ-ORTH #orth, ADJUNCTION #adj,
++                   _THIRD -, SGF #sgf, CONT.MODCONT #mod ] ],
++    HEAD-DTR [ KEY-ARG +, VF -, LR.BASIC na_or_-,
++               MORPH.LIST.FIRST.HEAD amorph-head & [ CPR comp-uninfl ],
++               SYNSEM [ LEX +, PHRASE #phrase, V2 #v2,
++                        LOC [ --COMPARISON #comp & mod-relation &
++                                [ PRED "comp_rel", LBL #l, ARG0 #degree, ARG2 #standard ],
++                              CAT #cat & [ HEAD prd-adj-or-non-prd-adv-head,
++                                           VCOMP <>, SUBCAT.LIST <> ],
++                              ADJ-ORTH #orth, ADJUNCTION #adj,
++                              _THIRD -, SGF #sgf,
++                              CONT [ MODCONT #mod, RELS.LIST.FIRST #comp ] ] ] ],
++    NON-HEAD-DTR [ VF -,
++                   SYNSEM comp-pp-synsem &
++                     [ LOC [ CAT.HEAD.PFORM als_sprep-pform,
++                             UNIAGR n-n-g,
++                             CONT.HOOK [ INDEX #standard, LTOP #l, XARG #degree ] ] ] ] ].
++
+ head-non-c-non-spr-rule-type :=
+   head-non-spr-rule-type &
+   head-non-c-rule-type.
+diff --git a/schemata.tdl b/schemata.tdl
+index e51b43f..7b47ffc 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -192,6 +192,8 @@ imp-subj-h := s-h-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX [ E imp, SF comm ] ].
+ h-ucomp := h-uc-rule-type & [head-dtr.synsem.loc.coord bool,
+ 			     non-head-dtr.synsem.loc.sgf sgf-lee- ].
+ 
++comparative-standard := comparative-standard-rule-type.
++
+ h-comp := h-comp-rule-type.
+ 
+ #|
+diff --git a/synsem-types.tdl b/synsem-types.tdl
+index 6688b76..861a0ec 100644
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -74,6 +74,8 @@ local-type := *avm*.
+ local_min := 
+ 	     local-type & 
+ 	     [--LOCAL-HOST *top*,
++	      --COMPARISON *top*,
++	      --SUBJECT-ONLY bool,
+ 	      --LOW-ADJ *top*,
+ 	      ADJ-ORTH token_case,
+ 	      cat cat_min,

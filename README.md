@@ -1,8 +1,8 @@
 # ACE 0.9.34 for Apple Silicon
 
-This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. The independent [GG 1313 grammar](https://github.com/Sprengmeister-dev/gg/tree/gg-1313) is available as a separate source release.
+This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. The independent [GG 1315 grammar](https://github.com/Sprengmeister-dev/gg/tree/gg-1315) is available as a separate source release.
 
-**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The thirteen GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
+**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The fourteen GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
 
 ## Build and test
 
@@ -11,13 +11,7 @@ Use a native arm64 shell with Xcode Command Line Tools, Homebrew and Python 3. R
 ```sh
 brew install gcc@14 boost
 ./apple-silicon/build.sh
-git clone --depth 1 --branch gg-1313 https://github.com/Sprengmeister-dev/gg.git build/gg
-patch -p1 -d build/gg < apple-silicon/gg-imperatives.patch
-patch -p1 -d build/gg < apple-silicon/gg-case.patch
-patch -p1 -d build/gg < apple-silicon/gg-swiss.patch
-patch -p1 -d build/gg < apple-silicon/gg-reflexive-state.patch
-patch -p1 -d build/gg < apple-silicon/gg-topics.patch
-patch -p1 -d build/gg < apple-silicon/gg-compounds.patch
+git clone --depth 1 --branch gg-1315 https://github.com/Sprengmeister-dev/gg.git build/gg
 python3 explorer/passive.py build/gg/lexicon.tdl
 build/ace -g build/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
@@ -26,7 +20,7 @@ python3 apple-silicon/test.py --benchmark
 
 The build downloads REPP 0.2.2 over HTTPS and checks its SHA-256 digest. To build offline, place the archive at `build/repp.tgz` first. The legacy C sources require permissive GNU C flags and emit warnings. The build uses a fresh copy of the source for each run. Temporary sources and binaries stay under `build/`.
 
-The GG 1313 checkout contains the first seven changes. The eighth patch adds imperatives and the ninth enables capitalization checks. If using GG sources that already include both changes, skip all patches. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
+The GG 1315 checkout includes all fourteen grammar patches. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
 
 ### Alternative build from GG 1311
 
@@ -48,6 +42,7 @@ patch -p1 -d build/gg < apple-silicon/gg-swiss.patch
 patch -p1 -d build/gg < apple-silicon/gg-reflexive-state.patch
 patch -p1 -d build/gg < apple-silicon/gg-topics.patch
 patch -p1 -d build/gg < apple-silicon/gg-compounds.patch
+patch -p1 -d build/gg < apple-silicon/gg-comparatives.patch
 ```
 
 The label patch sets `recursive-label-path-in-label := SYNSEM LOC.` in `ace/config.tdl`. ACE otherwise looks under `SYNSEM LOCAL` when labeling the gap after the slash. Skip the patch if the setting already exists. Recompile the image after changing the configuration.
@@ -56,7 +51,7 @@ The four variadic calls to walk_dg in transfer.c now use pointer-sized null term
 
 ## Regression check and profiling
 
-The six sentences in [gg.txt](apple-silicon/gg.txt) produced 262 readings with case-sensitive GG (1314). The 16 removed trees analyzed *gefahren* as the noun *Gefahren*. The native build’s MRS output matched that of an Intel 0.9.34 build under Rosetta byte for byte. To repeat the comparison, capture the other build's standard output with `-T` and the same corpus, then pass `--reference reference.mrs` to the test. The benchmark reports the median of seven warm runs after one warm-up, with semantic output redirected to the null device.
+The six sentences in [gg.txt](apple-silicon/gg.txt) produced 262 readings with case-sensitive GG (1315). The 16 removed trees analyzed *gefahren* as the noun *Gefahren*. The native build’s MRS output matched that of an Intel 0.9.34 build under Rosetta byte for byte. To repeat the comparison, capture the other build's standard output with `-T` and the same corpus, then pass `--reference reference.mrs` to the test. The benchmark reports the median of seven warm runs after one warm-up, with semantic output redirected to the null device.
 
 ```sh
 ./apple-silicon/build.sh --profile
@@ -93,6 +88,8 @@ On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Expl
 GG checks capitalization by default. The **Aa** button beside the input switches the check off or on and repeats the analysis. Reloading restores the default. The same setting applies to subsequent inputs, lexical retries and feature matrices. The API accepts a boolean `strictCase` in `POST /parse` and defaults to true.
 
 The [tenth grammar patch](apple-silicon/gg-swiss.patch) adds Swiss spelling alternatives to the grammar and corrects strong verb inflection. *Ich weiss nicht, worüber sie sich unterhalten haben.* and its *weiß* counterpart each yield three derivations in two groups after the [eleventh patch](apple-silicon/gg-reflexive-state.patch). It excludes the reflexive object-state analysis of transitive *unterhalten* and preserves both perfect readings. The Explorer displays the original word and its character span.
+
+GG 1315 includes the [fourteenth patch](apple-silicon/gg-comparatives.patch), which links a comparative to a local nominative standard. Try *Er lief schneller als der Mann.* The Explorer follows the shared semantic arguments to display the comparison.
 
 The [thirteenth patch](apple-silicon/gg-compounds.patch) combines licensed left forms with inflecting nominal heads. Try *Die Spracherkennungssoftware funktioniert.* The MRS contains two linked compound relations. Recompile the image before testing.
 

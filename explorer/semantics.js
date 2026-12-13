@@ -417,7 +417,27 @@ function meaningMap(m,{withLedger=true}={}){
   }
 
  }
+ // Follow the degree and the selected marker to the same standard.
+ // An independent role phrase or temporal clause also uses “als”.
+ const compared=new Set();
+ for(const degree of rels.filter(r=>r.name==='comp_rel'&&r.ARG2)){
+  const quality=at(degree.ARG1),standard=at(degree.ARG2);
+  const marker=rels.find(r=>r.name==='_als_p_sel_rel'&&r.ARG1===degree.ARG0&&r.ARG2===degree.ARG2);
+  if(!marker||!quality||!standard)continue;
+  const predicative=events.includes(quality);
+  const anchor=anchorFor(predicative?quality.ARG0:quality.ARG1,quality);
+  if(!anchor)continue;
+  const target=entity(standard);
+  const text=[predicative?'':sentencePart(quality),sentencePart(marker),target].filter(Boolean).join(' ');
+  const tip=L('Der Maßstab für '+quote(sentencePart(quality))+' ist hier '+quote(target)+'.',
+    'The standard for '+quote(sentencePart(quality))+' is '+quote(target)+'.');
+  const node=item('extra',L('Vergleich','Comparison'),text,tip,[quality,degree,marker,standard],degree.ARG0);
+  anchor.node.children.push(node);
+  anchors.push({node,ref:standard,text:target,id:degree.ARG2});
+  compared.add(quality);
+ }
  for(const r of rels){
+  if(compared.has(r))continue;
   if(r.name==='poss_rel'){
    const anchor=anchorFor(r.ARG1,r),owner=at(r.ARG2);
    if(anchor&&owner){
@@ -598,6 +618,7 @@ function meaningMap(m,{withLedger=true}={}){
   person_rel:L('Person','Person'),place_rel:L('Ort','Place'),unspec_loc_rel:L('Ort gesucht','Location sought'),
   parenthesis_rel:L('Einschub','Aside'),title_rel:L('Titel','Title'),
   'v1-parenthesis_rel':L('Begleitsatz','Reporting clause'),udef_communicat_rel:L('Quelle','Source'),
+  comp_rel:L('Vergleich','Comparison'),_als_p_sel_rel:L('Vergleichsmaßstab','Standard of comparison'),
   'q-tag':L('Rückfrage','Tag question')
  };
  const title=r=>r.lemma==='pronoun'||r.lemma==='pron'?L('Pronomen','Pronoun'):

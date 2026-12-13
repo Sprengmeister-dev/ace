@@ -11,6 +11,8 @@ function glossary(rows){
  return key=>map.get(key)?.();
 }
 const attribute=glossary(`
+--COMPARISON|Verbindet die Steigerungsform mit der Bedeutung des Vergleichs. Bei „schneller als du“ ist „du“ der Vergleichsmaßstab.|Links the comparative form to the comparison. In “schneller als du” (faster than you), “du” is the standard.
+--SUBJECT-ONLY|„Man“ braucht ein Verb, zu dem es als Subjekt gehört. Es kann nach „als“ keinen Vergleich für sich allein abschließen.|The pronoun “man” needs a verb whose subject it can be. It cannot stand alone as the standard after “als”.
 --NN-SITE|Zeigt, worauf sich ein weiterer linker Wortteil bezieht. In „Spracherkennungssoftware“ bestimmt „Sprach-“ die Erkennung näher.|Identifies the target for the next left constituent. In “Spracherkennungssoftware”, “Sprach-” specifies the kind of recognition.
 SYNSEM SYSEM|Verbindet Satzbau und Bedeutung. Bei „sieht“ steht hier, welche Ergänzungen das Verb braucht und wer wen sieht.|Links syntax and meaning. For “sieht” (sees), this tells us which phrases the verb needs and who sees whom.
 LOC LOCAL|Was die Wortgruppe selbst ausmacht, etwa ihre Wortart, ihre Ergänzungen und ihre Bedeutung.|Properties of the phrase itself, such as its category, complements and meaning.
@@ -542,6 +544,8 @@ function agreement(t){
 }
 
 const relations=glossary(`
+comp_rel|Die Steigerung vergleicht eine Eigenschaft oder die Art einer Handlung (ARG1) mit einem Maßstab (ARG2). Dieser kann unausgesprochen bleiben.|A comparative relates a property or manner (ARG1) to a standard (ARG2). The standard can be implicit.
+_als_p_sel_rel|Das Wort „als“ führt hier den Vergleichsmaßstab ein. Bei „schneller als der Mann“ ist das „der Mann“.|Here “als” introduces the standard of comparison. In “schneller als der Mann” (faster than the man), this is “der Mann”.
 compound_rel|Verknüpft die Teile eines zusammengesetzten Nomens. ARG1 bezeichnet das Grundwort, ARG2 den bestimmenden Teil. Die genaue Beziehung bleibt offen.|Links the parts of a compound noun. ARG1 identifies the head and ARG2 the modifier. The exact relation remains open.
 _an+sehen_v_surprise_rel _an+schauen_v_surprise_rel _an+gucken_v_surprise_rel|Diese Redewendung drückt Überraschung aus. Ein Akkusativobjekt ist hier nicht vorgesehen.|This idiom expresses surprise. It takes no accusative object.
 q-tag|Die Rückfrage bittet um Bestätigung. ARG1 verweist auf den gesamten Inhalt, auf den sie sich bezieht.|The tag asks for confirmation. ARG1 refers to the entire content being confirmed.
@@ -668,6 +672,7 @@ function unitsFor(t){
  return t.replace('non-fin','nonfin').replace('non-prd','').split(/[-_]/).map(k=>names[k]).filter(Boolean).join(' · ');
 }
 function ruleHint(t){
+ if(t==='comparative-standard'||t==='als_sprep-kokom')return predicate('_als_p_sel_rel');
  if(t==='compound-stem-lrule'||t==='compound-noun-synsem'||/^nn-.+_infl_rule$/.test(t))return L('Setzt zwei Wortteile zusammen. Das rechte Nomen bestimmt Genus und Beugung, etwa „das Buch“ in „das Sprachbuch“.','Combines two word parts. The noun on the right determines gender and inflection, as in “das Buch” in “das Sprachbuch”.');
  if(/^(imp-h-subj|imp-subj-h|imp-addr-silr)$/.test(t))return L('Die Aufforderung nennt ausdrücklich, wer handeln soll, etwa „einer“ in „Hilf mir mal einer!“.','The command explicitly identifies who should act, as in “Hilf mir mal einer!”.');
  if(t==='imp-filler-h')return L('Eine Angabe wie „nun“ oder „jetzt“ steht vor dem Imperativ.','A modifier like “nun” or “jetzt” precedes the imperative.');

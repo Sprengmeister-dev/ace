@@ -19,7 +19,8 @@ const passivePerfect='Wird der Mann von der Frau mit dem Fernglas gesehen worden
 const surprise='Nun sieh mal einer an!',exclaim='Guck mal an!',command='Sieh ihn an!',address='Hilf mir mal einer!';
 const pluperfect='Der Mann hatte die Frau gesehen.',pastArrival='Der Mann war gekommen.';
 const presentPerfect='Der Mann hat die Frau gesehen.',earlier='Ich glaube, dass er geschlafen hatte.';
-const samples=[...examples,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const faster='Er lief schneller als der Mann.',taller='Er ist größer als du.',bare='Er lief schneller.';
+const samples=[...examples,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -39,6 +40,13 @@ function parseBatch(samples){
 }
 const out=parseBatch(samples);
 const model=(s,i=0)=>app.meaningMap(data.get(s)[i]);
+const comparison=(s,label)=>model(s).cards[0].action.children.filter(n=>n.label===label);
+assert.equal(comparison(faster,'Vergleich').length,1);
+assert.equal(comparison(faster,'Vergleich')[0].text,'schneller als der Mann');
+assert.ok(comparison(faster,'Vergleich')[0].proof.some(r=>r.name==='comp_rel'));
+assert.ok(comparison(faster,'Vergleich')[0].proof.some(r=>r.name==='_als_p_sel_rel'));
+assert.equal(comparison(taller,'Vergleich')[0].text,'als du');
+assert.equal(comparison(bare,'Vergleich').length,0);
 const columns=s=>Array.from(model(s).cards[0].cols,n=>n.text);
 const pp=(s,i)=>model(s,i).items.find(n=>n.attachment);
 assert.ok(model(aside).items.some(n=>n.label==='Eingeschobene Frage zu'));
@@ -186,6 +194,7 @@ assert.ok(app.meaningMap(strange).ledger[1].text.includes('Mond'));
 assert.equal(app.meaningMap(strange).heading,'Bedeutung und Bezüge');
 
 vm.runInContext("language='en'",app);
+assert.equal(comparison(faster,'Comparison')[0].text,'schneller als der Mann');
 assert.equal(model(surprise).force,'Surprise');
 assert.equal(model(command).force,'Command');
 assert.equal(model(exclaim).cards[0].action.label,'Idiom');
