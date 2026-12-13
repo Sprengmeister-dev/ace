@@ -13,10 +13,17 @@ for(const language of ['de','en']){
  const en=language==='en';
  assert.match(context.feature('+TAG-ONSET'),en?/comma/:/Komma/);
  assert.match(context.typeHint('q-tag-rule-coord'),en?/tag question/:/Rückfrage/);
+ assert.match(context.ruleHint('colon-adjective-list'),en?/list of properties/:/Liste von Eigenschaften/);
  assert.match(context.predicate('q-tag'),en?/confirmation/:/Bestätigung/);
  assert.match(context.feature('synsem'),en?/syntax and meaning/:/Satzbau und Bedeutung/);
  assert.match(context.feature('SYNSEM.LOC.CAT.HEAD.SP-FORM'),en?/Separable/:/Abtrennbarer/);
  assert.match(context.feature('--SUBJAGR'),en?/Subject/:/Subjekt/);
+ for(const name of ['--SEC-HOST','--STATE','--STATE-HOLDER','--STATE-REQ','--STATE-OK']){
+  assert.match(context.feature(name),en?/event|state/:/Geschehen|Zustand/);
+ }
+ for(const name of ['secondary-state','nonresult-transitive-le']){
+  assert.match(context.typeHint(name),en?/state/:/Zustand/);
+ }
  assert.match(context.treeHint('NP-nom-sg'),en?/nominative singular/:/Nominativ, Einzahl/);
  assert.match(context.treeHint('S/NP-nom-sg','VP'),en?/Verb phrase/:/Verbalphrase/);
  assert.match(context.treeHint('S/NP-nom-sg'),en?/nominative singular/:/Nominativ, Einzahl/);

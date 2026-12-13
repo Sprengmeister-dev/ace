@@ -216,6 +216,11 @@ FLAGS|Steuerangaben für die Verarbeitung der Regel.|Settings controlling how th
 META-PREFIX|Zusatz vor dem Kürzel im Baum.|Prefix added to the tree label.
 META-SUFFIX|Zusatz hinter dem Kürzel im Baum.|Suffix added to the tree label.
 ADJ-ORTH|Groß- oder Kleinschreibung des Adjektivs. Sie hilft, „müde“ von einem substantivierten „Müde“ zu unterscheiden.|Capitalization of the adjective. It helps distinguish “müde” (tired) from “Müde” (tired people).
+--SEC-HOST|Das Geschehen, zu dem das Partizip eine zusätzliche Aussage macht.|The event or situation that the participle adds information to.
+--STATE|Verbindet einen beschriebenen Zustand mit dem Satzteil, für den er gilt.|Links a state to the part of the sentence it describes.
+--STATE-HOLDER|Wer oder was ist in diesem Zustand? Bei „Er hat das Fenster geöffnet“ kann das Fenster geöffnet sein.|Who or what is in this state? In “Er hat das Fenster geöffnet”, the window can be in the open state.
+--STATE-REQ|Verlangt das Verb hier einen Zustand des Objekts? Das gilt für „haben“ in der Bedeutung „etwas in einem Zustand haben“.|Does the verb require a state of the object here? This applies when “haben” means having something in a certain state.
+--STATE-OK|Kann das Partizip hier einen Zustand des Objekts bezeichnen? Ein Minus schließt diese Deutung aus. Die Perfektform bleibt möglich.|Can the participle describe a state of the object here? A minus rules out that reading. The perfect tense remains available.
 PUNCT SIGNPUNCT|Satzzeichen und ihre grammatische Funktion in dieser Gruppe.|Punctuation and its grammatical role in this phrase.
 LPUNCT|Satzzeichen am linken Rand.|Punctuation at the left edge.
 RPUNCT|Satzzeichen am rechten Rand.|Punctuation at the right edge.
@@ -359,6 +364,8 @@ indicative|Indikativ, die normale Form für Feststellungen, etwa „er ist“.|I
 subjunctive|Konjunktiv, etwa „er wäre“ oder „er sei“.|Subjunctive, for example “er wäre” or “er sei”.
 indicative+subjunctive|Die Form passt zu Indikativ und Konjunktiv.|The form is compatible with both indicative and subjunctive.
 present pres prs|Gegenwart, etwa „er geht“.|Present tense, as in “er geht” (he goes).
+secondary-state|Angaben dazu, welchen Zustand ein Partizip beschreibt und für wen oder was er gilt.|Information about the state described by a participle and who or what is in that state.
+nonresult-transitive-le|Verb mit Objekt, etwa „sehen“. Dass man jemanden sieht, versetzt ihn allein noch in keinen neuen Zustand.|Verb with an object, like “sehen” (see). Seeing someone does not by itself put them in a new state.
 past|Vergangenheit, etwa „er ging“.|Past tense, as in “er ging” (he went).
 fut|Zukunft, etwa „er wird gehen“. Zusammen mit PERF + steht die Form im Futur II, etwa „er wird gegangen sein“.|Future tense, as in “he will go”. With PERF + this is the future perfect, as in “he will have gone”.
 perfect|Perfekt, etwa „er ist gegangen“.|Perfect tense, as in “er ist gegangen” (he has gone).
@@ -546,6 +553,7 @@ function unitsFor(t){
  return t.replace('non-fin','nonfin').replace('non-prd','').split(/[-_]/).map(k=>names[k]).filter(Boolean).join(' · ');
 }
 function ruleHint(t){
+ if(/^(colon-adjective-list|list-colon|gg-list-supplement|gg-list-colon-head)$/.test(t))return L('Hinter dem Doppelpunkt folgt eine Liste von Eigenschaften als Nachtrag zum vollständigen Satz.','The colon introduces a list of properties as an aside after a complete clause.');
  if(/^(direct-|colon-|report-colon)/.test(t))return L('Das Verb verlangt hier eine Aussage oder Frage als Ergänzung. Das Schlusszeichen der Rede bestimmt ihre eigene Satzart.','The verb takes a statement or question as its complement. The punctuation inside the quotation marks its own sentence type.');
  if(/^(title-apposition|quoted-title)/.test(t))return predicate('title_rel');
  if(/^(quoted-|quote-)/.test(t))return L('Die Anführungszeichen bilden ein Paar. Der Inhalt behält seine grammatische Funktion.','The quotation marks form a pair. The contents keep their grammatical role.');

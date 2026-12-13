@@ -14,6 +14,7 @@ patch -p1 -d /path/to/gg < apple-silicon/gg-labels.patch
 patch -p1 -d /path/to/gg < apple-silicon/gg-question-tags.patch
 patch -p1 -d /path/to/gg < apple-silicon/gg-punctuation.patch
 patch -p1 -d /path/to/gg < apple-silicon/gg-disambiguation.patch
+patch -p1 -d /path/to/gg < apple-silicon/gg-participles.patch
 build/ace -g /path/to/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
 python3 apple-silicon/test.py --benchmark
@@ -85,6 +86,12 @@ The lexical filter checks the case of a single token against the spelling of a c
 Degree and temporal modifiers can attach directly to a predicative adjective. The grammar uses GG's `_V1-HD` to exclude a redundant attachment to its projection in a split verb construction. Secondary predicates require a verbal host. A bare adjective ending cannot supply the separator in *müde, hungrig und krank*. The entry for *rund* before a cardinal allows *die rund 100 Menschen* with the approximation applied to the number.
 
 The changes can alter ACE's ranking. For cross-build comparisons with `--reference`, compile both images from the same patched grammar. For example, *Er ist sehr müde* has one analysis, while *Er ist sehr müde und hungrig* still allows two scopes for *sehr*.
+
+### Perfect auxiliaries and object states
+
+Apply [gg-participles.patch](apple-silicon/gg-participles.patch) after the disambiguation patch and rebuild each image. Run `python3 explorer/test_participles.py` to check both the derivations and their semantic arguments.
+
+In *Wird der Mann die Frau mit dem Fernglas gesehen haben?* the instrument can modify the seeing event or the noun phrase. In *Er hat das Fenster geöffnet* the grammar also allows a state of the window. The [research note](apple-silicon/gg-participles.md) explains the distinction, the lexical pilot and its limits.
 
 ### Optional local retry
 

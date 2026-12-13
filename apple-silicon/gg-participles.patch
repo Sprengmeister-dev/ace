@@ -1,0 +1,208 @@
+--- a/GG.main.skip.tdl
++++ b/GG.main.skip.tdl
+@@ -44,4 +44,6 @@
+ 
+ haben-t := trans-nerg-str-verb-le &
++ [ SYNSEM.LOC.CONT.KEY [ ARG0.--STATE [ --STATE-HOLDER #obj, --STATE-REQ + ],
++                         ARG2 #obj ] ] &
+  [ MORPH.LIST.FIRST.STEM < "hab" >,
+    SYNSEM [ LKEYS [ MCLASS vclass-irr,
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -980,4 +980,8 @@
+ 						  arg2 #ref2 ]
+ 						 ]]]].
++
++;;; This sense supplies no result state of its object on its own.
++nonresult-transitive-le := trans-nerg-str-verb-le &
++    [ SYNSEM.LOC.CONT.HOOK.INDEX.--STATE.--STATE-OK - ].
+ 
+ trans-nerg-str-no-refl-verb-le :=
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -54622,5 +54622,5 @@
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-beobachten-v13 := trans-nerg-str-verb-le &
++beobachten-v13 := nonresult-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "beobacht" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+@@ -119897,5 +119897,5 @@
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-erblicken-v-2985 := trans-nerg-str-verb-le &
++erblicken-v-2985 := nonresult-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "erblick" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+@@ -199622,5 +199622,5 @@
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-hoeren_trans-vvfin := trans-nerg-str-verb-le &
++hoeren_trans-vvfin := nonresult-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "hör" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+@@ -224897,5 +224897,5 @@
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-kennen-var := trans-nerg-str-verb-le &
++kennen-var := nonresult-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "kenn" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+@@ -258659,5 +258659,5 @@
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-lieben-v13 := trans-nerg-str-verb-le &
++lieben-v13 := nonresult-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "lieb" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+@@ -372074,5 +372074,5 @@
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-sehen-trans-var := trans-nerg-str-verb-le &
++sehen-trans-var := nonresult-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "seh" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+--- a/lex-rules.tdl
++++ b/lex-rules.tdl
+@@ -134,5 +134,11 @@
+ 
+ 
++;;; With lexical haben, the passive participle describes the object's
++;;; state. Keep this off the shared rule for adjectival depictives.
+ participle-secondary-predication-lrule :=
++    [ SYNSEM.LOC.CAT.--SEC-HOST.--STATE
++          [ --STATE-REQ #state, --STATE-HOLDER #holder ],
++      ARGS.FIRST.SYNSEM.LOC.CONT.HOOK
++          [ INDEX.--STATE.--STATE-OK #state, XARG #holder ] ] &
+ 			      secondary-predication-lrule &
+ 			      [ARGS <[SYNSEM.LOC.CAT.HEAD mod-participle-head ]>].
+--- a/mrsbasic.tdl
++++ b/mrsbasic.tdl
+@@ -48,8 +48,15 @@
+ anti:= mrs-thing. 
+ 
++;;; Private agreement for object states. Instantiate the record only
++;;; on events that need it, leaving ordinary events underspecified.
++secondary-state := *avm* &
++    [ --STATE-HOLDER individual,
++      --STATE-REQ bool,
++      --STATE-OK bool ].
++
+ event := 
+ 	 ref-ind-or-event & 
+ 	 e-type &
+-	 [SF iforce].
++	 [SF iforce, --STATE *top* ].
+ 
+ 
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -1447,4 +1447,6 @@
+ 
+ general-h-isect-rule-type :=
++    [ NON-HEAD-DTR.SYNSEM.LOC.CAT.--SEC-HOST #ev,
++      HEAD-DTR.SYNSEM.LOC.CONT.HOOK.INDEX #ev ] &
+ 			    head-mod-liszt-2-rule &
+ 			    general-h-a-rule-type & 
+@@ -1458,5 +1460,9 @@
+ 							     INDEX #i]]]. 
+ 
++;;; Scope preserves the controller. An intersective modifier can
++;;; instead form a frame adjunct, as in "so gesehen".
+ general-h-scop-rule-type :=
++    [ SYNSEM.LOC.CAT.--SEC-HOST #host,
++      HEAD-DTR.SYNSEM.LOC.CAT.--SEC-HOST #host ] &
+ 			    head-mod-liszt-2-rule &
+ 			    general-h-a-rule-type & 
+@@ -2983,4 +2989,6 @@
+ 
+ super-adj-slash-intro-rule :=
++    [ SYNSEM [ NONLOC.SLASH.LIST.FIRST.CAT.--SEC-HOST #e,
++               LOC.CONT.HOOK.INDEX #e ] ] &
+ 			     cle-unary-rule &
+ 			     self-less-rule-type &
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -23,5 +23,5 @@
+ 
+ 
+-cat_min := *avm*.
++cat_min := *avm* & [ --SEC-HOST *top* ].
+ cat_min0 := cat_min & head-type.
+ cat_min1 := cat_min0  &
+--- a/irr-spelling-verb-inflr.tdl
++++ b/irr-spelling-verb-inflr.tdl
+@@ -236,5 +236,5 @@
+ 
+ VX-SUP-PERF-irr_infl_rule :=
+-%suffix  (tu getan) (les gelesen) (seh gesehen) (ruf gerufen)  (lad geladen) (rat geraten) (hab gehabt) (geb gegeben) (ess gegessen) (hau gehauen) (heb gehoben) (beheb behoben) (geh gegangen) (wend gewandt) (kenn gekannt) (denk gedacht) (zieh gezogen) (bitt gebeten) (sing gesungen) (sinn gesonnen) (spei gespien) (sitz gesessen) (fahr gefahren) (mög gemocht) (back gebacken) (kür gekürt) (helf geholfen) (gelt gegolten) (werb geworben) (sink gesunken) (fall gefallen) (befall befallen) (weis gewiesen) (ring gerungen) (lass gelassen) (wiss gewusst) (melk gemolken) (send gesandt) (leih geliehen) (blas geblasen) (werf geworfen) (leid gelitten) (lauf gelaufen) (lieg gelegen) (halt gehalten) (rinn geronnen) (mess gemessen) (steh gestanden) (soll gesollt) (fang gefangen) (woll gewollt) (biet geboten) (trag getragen) (sauf gesoffen) (wink gewunken) (komm gekommen) (find gefunden) (grab gegraben) (begrab begraben) (nehm genommen) (tret getreten) (berg geborgen) (bind gebunden) (reib gerieben) (renn gerannt) (werd geworden) (nenn genannt) (reit geritten) (dring gedrungen) (müss gemusst) (greif gegriffen) (zwing gezwungen) (wasch gewaschen) (trink getrunken) (wachs gewachsen) (sterb gestorben) (vertu vertan) (bleib geblieben) (heiß geheißen) (flieh geflohen) (kling geklungen) (schling geschlungen) (verschling verschlungen) (beweg bewogen) (brech gebrochen) (weich gewichen) (preis gepriesen) (ergeh ergangen) (reiß gerissen) (riech gerochen) (beiß gebissen) (dürf gedurft) (stink gestunken) (begeh begangen) (pfleg gepflogen) (brenn gebrannt) (erheb erhoben) (treib getrieben) (steck gesteckt) (könn gekonnt) (gieß gegossen) (frier gefroren) (stoß gestoßen) (treff getroffen) (pfeif gepfiffen) (steig gestiegen) (flieg geflogen) (bring gebracht) (stehl gestohlen) (speis gespeist) (häng gehangen) (erring errungen) (schlag geschlagen) (erschlag erschlagen) (bedenk bedacht) (bewerb beworben) (gebär geboren) (benenn benannt) (scheid geschieden) (schieb geschoben) (befind befunden) (besinn besonnen) (besitz besessen) (geling gelungen) (erwerb erworben) (vergeh vergangen) (sprech gesprochen) (bewerf beworfen) (schaff geschafft) (ernenn ernannt) (gesteh gestanden) (fließ geflossen) (gedeih gediehen) (beweis bewiesen) (gedenk gedacht) (entgeh entgangen) (benehm benommen) (erlieg erlegen) (schein geschienen) (bekenn bekannt) (ersteh erstanden) (erleid erlitten) (erwäg erwogen) (bezieh bezogen) (schrei geschrien) (streit gestritten) (beginn begonnen) (brauch gebraucht) (erbitt erbeten) (gleich geglichen) (entheb enthoben) (besteh bestanden) (umfass umgefasst) (erkenn erkannt) (spring gesprungen) (gewinn gewonnen) (befehl befohlen) (erfind erfunden) (schlaf geschlafen) (erweis erwiesen) (vermeid vermieden) (erbring erbracht) (vermög vermocht) (verberg verborgen) (entbind entbunden) (versteh verstanden) (empfehl empfohlen) (versink versunken) (verhelf verholfen) (erklimm erklommen) (entwerf entworfen) (schreit geschritten) (bezwing bezwungen) (verbind verbunden) (verleih verliehen) (erkling erklungen) (besteig bestiegen) (schweig geschwiegen) (ertrink ertrunken) (erhäng erhängt) (schwing geschwungen) (begreif begriffen) (verwerf verworfen) (betrüg betrogen) (versend versandt) (schwimm geschwommen) (empfind empfunden) (schreib geschrieben) (verschreib verschrieben) (begieß begossen) (erzwing erzwungen) (entsend entsandt) (verzeih verziehen) (verdenk verdacht) (betreib betrieben) (ersteig erstiegen) (schieß geschossen) (vernehm vernommen) (verrenn verrannt) (ergreif ergriffen) (schwind geschwunden) (bedürf bedurft) (verbiet verboten) (gefrier gefroren) (verderb verdorben) (verweis verwiesen) (entsteh entstanden) (streich gestrichen) (entnehm entnommen) (genieß genossen) (betreff betroffen) (betrink betrunken) (bestech bestochen) (verlier verloren) (entzieh entzogen) (schneid geschnitten) (windsurf windgesurft) (zerreiß zerrissen) (verpfleg verpflegt) (besprech besprochen) (zweiteil zweigeteilt) (versterb verstorben) (verflieg verflogen) (erschein erschienen) (vertreib vertrieben) (bescheid beschieden) (verbleib verblieben) (verbrenn verbrannt) (schleich geschlichen) (bestreit bestritten) (verhäng verhängt) (verbring verbracht) (schließ geschlossen) (zerbrech zerbrochen) (begleich beglichen) (entflieh entflohen) (vollzieh vollzogen) (missling misslungen) (unterlieg unterlegen) (entscheid entschieden) (überwind überwunden) (vollbring vollbracht) (umschling umschlungen) (beschreib beschrieben) (untersteh untergestanden) (beschieß beschossen) (erschieß erschossen) (verschieb verschoben) (unternehm unternommen) (versprech versprochen) (unterwerf unterworfen) (übernehm übernommen) (überdenk überdacht) (entsprech entsprochen) (vergleich verglichen) (beschneid beschnitten) (durchleid durchlitten) (umschreib umgeschrieben) (überbiet überboten) (überweis überwiesen) (überbring überbracht) (übertreff übertroffen) (erschleich erschlichen) (beschließ beschlossen) (unterbleib unterblieben) (erschließ erschlossen) (hinterzieh hinterzogen) (übertreib übertrieben) (umschließ umschlossen) (verschwind verschwunden) (verschweig verschwiegen) (unterbrech unterbrochen) (schutzimpf schutzgeimpft) (übersteig überstiegen) (verstreich verstrichen) (missversteh missverstanden) (unterscheid unterschieden) (widersprech widersprochen) (entschließ entschlossen) (verschließ verschlossen) (unterschreib unterschrieben) (überschreit überschritten) (überschneid überschnitten) (unterstreich unterstrichen) (gefall gefallen) 
++%suffix  (tu getan) (flecht geflochten) (les gelesen) (seh gesehen) (ruf gerufen)  (lad geladen) (rat geraten) (hab gehabt) (geb gegeben) (ess gegessen) (hau gehauen) (heb gehoben) (beheb behoben) (geh gegangen) (wend gewandt) (kenn gekannt) (denk gedacht) (zieh gezogen) (bitt gebeten) (sing gesungen) (sinn gesonnen) (spei gespien) (sitz gesessen) (fahr gefahren) (mög gemocht) (back gebacken) (kür gekürt) (helf geholfen) (gelt gegolten) (werb geworben) (sink gesunken) (fall gefallen) (befall befallen) (weis gewiesen) (ring gerungen) (lass gelassen) (wiss gewusst) (melk gemolken) (send gesandt) (leih geliehen) (blas geblasen) (werf geworfen) (leid gelitten) (lauf gelaufen) (lieg gelegen) (halt gehalten) (rinn geronnen) (mess gemessen) (steh gestanden) (soll gesollt) (fang gefangen) (woll gewollt) (biet geboten) (trag getragen) (sauf gesoffen) (wink gewunken) (komm gekommen) (find gefunden) (grab gegraben) (begrab begraben) (nehm genommen) (tret getreten) (berg geborgen) (bind gebunden) (reib gerieben) (renn gerannt) (werd geworden) (nenn genannt) (reit geritten) (dring gedrungen) (müss gemusst) (greif gegriffen) (zwing gezwungen) (wasch gewaschen) (trink getrunken) (wachs gewachsen) (sterb gestorben) (vertu vertan) (bleib geblieben) (heiß geheißen) (flieh geflohen) (kling geklungen) (schling geschlungen) (verschling verschlungen) (beweg bewogen) (brech gebrochen) (weich gewichen) (preis gepriesen) (ergeh ergangen) (reiß gerissen) (riech gerochen) (beiß gebissen) (dürf gedurft) (stink gestunken) (begeh begangen) (pfleg gepflogen) (brenn gebrannt) (erheb erhoben) (treib getrieben) (steck gesteckt) (könn gekonnt) (gieß gegossen) (frier gefroren) (stoß gestoßen) (treff getroffen) (pfeif gepfiffen) (steig gestiegen) (flieg geflogen) (bring gebracht) (stehl gestohlen) (speis gespeist) (häng gehangen) (erring errungen) (schlag geschlagen) (erschlag erschlagen) (bedenk bedacht) (bewerb beworben) (gebär geboren) (benenn benannt) (scheid geschieden) (schieb geschoben) (befind befunden) (besinn besonnen) (besitz besessen) (geling gelungen) (erwerb erworben) (vergeh vergangen) (sprech gesprochen) (bewerf beworfen) (schaff geschafft) (ernenn ernannt) (gesteh gestanden) (fließ geflossen) (gedeih gediehen) (beweis bewiesen) (gedenk gedacht) (entgeh entgangen) (benehm benommen) (erlieg erlegen) (schein geschienen) (bekenn bekannt) (ersteh erstanden) (erleid erlitten) (erwäg erwogen) (bezieh bezogen) (schrei geschrien) (streit gestritten) (beginn begonnen) (brauch gebraucht) (erbitt erbeten) (gleich geglichen) (entheb enthoben) (besteh bestanden) (umfass umgefasst) (erkenn erkannt) (spring gesprungen) (gewinn gewonnen) (befehl befohlen) (erfind erfunden) (schlaf geschlafen) (erweis erwiesen) (vermeid vermieden) (erbring erbracht) (vermög vermocht) (verberg verborgen) (entbind entbunden) (versteh verstanden) (empfehl empfohlen) (versink versunken) (verhelf verholfen) (erklimm erklommen) (entwerf entworfen) (schreit geschritten) (bezwing bezwungen) (verbind verbunden) (verleih verliehen) (erkling erklungen) (besteig bestiegen) (schweig geschwiegen) (ertrink ertrunken) (erhäng erhängt) (schwing geschwungen) (begreif begriffen) (verwerf verworfen) (betrüg betrogen) (versend versandt) (schwimm geschwommen) (empfind empfunden) (schreib geschrieben) (verschreib verschrieben) (begieß begossen) (erzwing erzwungen) (entsend entsandt) (verzeih verziehen) (verdenk verdacht) (betreib betrieben) (ersteig erstiegen) (schieß geschossen) (vernehm vernommen) (verrenn verrannt) (ergreif ergriffen) (schwind geschwunden) (bedürf bedurft) (verbiet verboten) (gefrier gefroren) (verderb verdorben) (verweis verwiesen) (entsteh entstanden) (streich gestrichen) (entnehm entnommen) (genieß genossen) (betreff betroffen) (betrink betrunken) (bestech bestochen) (verlier verloren) (entzieh entzogen) (schneid geschnitten) (windsurf windgesurft) (zerreiß zerrissen) (verpfleg verpflegt) (besprech besprochen) (zweiteil zweigeteilt) (versterb verstorben) (verflieg verflogen) (erschein erschienen) (vertreib vertrieben) (bescheid beschieden) (verbleib verblieben) (verbrenn verbrannt) (schleich geschlichen) (bestreit bestritten) (verhäng verhängt) (verbring verbracht) (schließ geschlossen) (zerbrech zerbrochen) (begleich beglichen) (entflieh entflohen) (vollzieh vollzogen) (missling misslungen) (unterlieg unterlegen) (entscheid entschieden) (überwind überwunden) (vollbring vollbracht) (umschling umschlungen) (beschreib beschrieben) (untersteh untergestanden) (beschieß beschossen) (erschieß erschossen) (verschieb verschoben) (unternehm unternommen) (versprech versprochen) (unterwerf unterworfen) (übernehm übernommen) (überdenk überdacht) (entsprech entsprochen) (vergleich verglichen) (beschneid beschnitten) (durchleid durchlitten) (umschreib umgeschrieben) (überbiet überboten) (überweis überwiesen) (überbring überbracht) (übertreff übertroffen) (erschleich erschlichen) (beschließ beschlossen) (unterbleib unterblieben) (erschließ erschlossen) (hinterzieh hinterzogen) (übertreib übertrieben) (umschließ umschlossen) (verschwind verschwunden) (verschweig verschwiegen) (unterbrech unterbrochen) (schutzimpf schutzgeimpft) (übersteig überstiegen) (verstreich verstrichen) (missversteh missverstanden) (unterscheid unterschieden) (widersprech widersprochen) (entschließ entschlossen) (verschließ verschlossen) (unterschreib unterschrieben) (überschreit überschritten) (überschneid überschnitten) (unterstreich unterstrichen) (gefall gefallen)
+   vx_nonfin_irr_infl_lrule & [
+   ARGS < [synsem.loc.cat.head [flip -,
+--- a/quoted-types.tdl
++++ b/quoted-types.tdl
+@@ -32,4 +32,7 @@
+ gg-basic-quote := gg-plain-quote & gg-inner-punct.
+ 
++gg-list-colon-head := dummy-head.
++gg-list-supplement := ternary-sign & collect-constr-3-liszt & get-rpunct-msgpred-rule-type.
++
+ ;; The colon opens a complement. Only the matrix verb can license it.
+ gg-colon-head := dummy-head.
+--- a/quoted-lex.tdl
++++ b/quoted-lex.tdl
+@@ -103,4 +103,8 @@
+    SYNSEM.LOC.CAT.HEAD gg-as-head, TOKENS.+LIST *native-trait-list* ].
+ 
++list-colon := gg-delimiter-le &
++ [ MORPH.LIST.FIRST.STEM < "_list_colon_" >, SYNSEM.LOC [ CAT.HEAD gg-list-colon-head, CONT [ RELS <! !>, HCONS <! !> ] ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ report-colon := gg-delimiter-le &
+  [ MORPH.LIST.FIRST.STEM < "_report_colon_" >, SYNSEM.LOC.CAT.HEAD gg-colon-head,
+--- a/quoted-rules.tdl
++++ b/quoted-rules.tdl
+@@ -41,4 +41,22 @@
+ nominal-attribution := gg-nominal-attribution.
+ 
++;; A supplementary adjective coordination follows a complete V2 clause.
++colon-adjective-list := gg-list-supplement &
++ [ LR lr-syntax_min,
++   RESTR-COLL.SPANNING-ONLY -,
++   SIGNPUNCT [ LPUNCT #lp, PAREN #pa, RPUNCT #rp, PAIRED #pp, PUNCTPAIR #pair ],
++   SYNSEM complete-synsem &
++          [ LOC [ CAT #cat, COORD #coord, CONT.HOOK #hook ], LEX -, PHRASE +, V2 v2 ],
++   C-CONT [ RELS <! [ PRED "parenthesis_rel", LBL #lbl, ARG0 event,
++                      ARG1 #host, ARG2 #list ] !>, HCONS <! !> ],
++   ARGS < head-filler-rule-type & [ SYNSEM complete-synsem &
++                   [ V2 v2, LOC [ CAT #cat & [ HEAD initial_+_fin-verb-head ], COORD #coord,
++                                 CONT.HOOK #hook & [ LTOP #lbl, INDEX #host & [ SF prop ] ] ] ],
++            SIGNPUNCT [ LPUNCT #lp, PAREN #pa, RPUNCT no_punct_min ] ],
++          [ SYNSEM.LOC.CAT.HEAD gg-list-colon-head, KEY-ARG + ],
++          basic-coordination-rule-type & [ SYNSEM complete-synsem &
++                   [ LOC [ CAT.HEAD prd-adj-head, COORD +, CONT.HOOK.INDEX #list ] ],
++            SIGNPUNCT [ RPUNCT #rp & period_punct_min, PAIRED #pp, PUNCTPAIR #pair ] ] > ].
++
+ colon-statement := gg-colon-complement &
+  [ ARGS < [], head-filler-rule-type >,
+--- a/tmr/punctuation.tdl
++++ b/tmr/punctuation.tdl
+@@ -117,4 +117,18 @@
+    +OUTPUT < #left,
+              [ +FORM "_report_colon_", +FROM #b, +TO #end, +ID #id,
++               +CLASS #class, +TRAIT #trait, +PRED #pred, +CARG #carg, +TNT #tnt, +STAG #stag ],
++             [ +FORM "${I1:+FORM:1}:", +FROM #a, +TO #end, +ID [ LIST #i, LAST #k ],
++               +CLASS #c, +TRAIT #t, +PRED #p, +CARG #v, +TNT #tags, +STAG #st ] >,
++   +POSITION "I1<I2<C1, O1@I1, O2@I2, O3@I1, O3@I2" ].
++
++;; A lowercase continuation can introduce a predicative list.
++list_colon_tmr := token_mapping_rule &
++ [ +CONTEXT < [ +FORM ^[[:lower:]].*$ ] >,
++   +INPUT < #left & [ +FORM ^([[:alpha:]]+)$, +FROM #a, +ID [ LIST #i, LAST #j ],
++                      +CLASS #c, +TRAIT #t, +PRED #p, +CARG #v, +TNT #tags, +STAG #st ],
++            [ +FORM ":", +FROM #b, +TO #end, +ID #id & [ LIST #j, LAST #k ],
++              +CLASS #class, +TRAIT #trait, +PRED #pred, +CARG #carg, +TNT #tnt, +STAG #stag ] >,
++   +OUTPUT < #left,
++             [ +FORM "_list_colon_", +FROM #b, +TO #end, +ID #id,
+                +CLASS #class, +TRAIT #trait, +PRED #pred, +CARG #carg, +TNT #tnt, +STAG #stag ],
+              [ +FORM "${I1:+FORM:1}:", +FROM #a, +TO #end, +ID [ LIST #i, LAST #k ],
