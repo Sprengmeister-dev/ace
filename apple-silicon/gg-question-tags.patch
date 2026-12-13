@@ -1,0 +1,269 @@
+--- a/tmt.tdl
++++ b/tmt.tdl
+@@ -123,5 +123,5 @@
+ ;;
+ non_ne := token_class &
+-[ +INITIAL luk ].
++[ +INITIAL luk, +TAG-ONSET bool ].
+ non_alphanumeric := non_ne.
+ alphanumeric := non_ne &
+--- a/tmr/class.tdl
++++ b/tmr/class.tdl
+@@ -46,8 +46,18 @@
+ ;; the +CONTEXT token anywhere to the left, not just immediately preceding.
+ ;;
++;; Preserve the literal boundary before semicolon_hack_tmr folds : and ;
++;; into commas. Like non_initial_tmr, consume the anti_string marker once.
++;; Candidates are lowercase words or contractions such as stimmt's.
++tag_onset_tmr := token_case_tmt &
++[ +CONTEXT < [ +FORM "," ] >,
++  +INPUT < [ +FORM ^[[:lower:]][[:lower:]']*$, +CARG anti_string, +ID #id, +FROM #from, +TO #to ] >,
++  +OUTPUT < [ +CLASS [ +INITIAL -, +TAG-ONSET + ], +CARG non_string,
++              +ID #id, +FROM #from, +TO #to ] >,
++  +POSITION "C1<I1, O1@I1" ].
++
+ non_initial_tmr := token_case_tmt &
+ [ +CONTEXT < [+FORM ^.*[^[:punct:]].*$ ] >,
+   +INPUT < [ +CARG anti_string, +ID #id, +FROM #from, +TO #to ] >,
+-  +OUTPUT < [ +CLASS [ +INITIAL - ], +CARG non_string,
++  +OUTPUT < [ +CLASS [ +INITIAL -, +TAG-ONSET - ], +CARG non_string,
+               +ID #id, +FROM #from, +TO #to ] >,
+   +POSITION "C1<<I1, O1@I1" ].
+@@ -55,5 +65,5 @@
+ initial_tmr := one_one_token_case_tmt &
+ [ +INPUT < [ +CARG anti_string ] >,
+-  +OUTPUT < [ +CLASS [ +INITIAL + ], +CARG non_string ] > ].
++  +OUTPUT < [ +CLASS [ +INITIAL +, +TAG-ONSET - ], +CARG non_string ] > ].
+ 
+ ;;
+--- a/rpp/tokenizer.rpp
++++ b/rpp/tokenizer.rpp
+@@ -77,4 +77,6 @@
+ >latex
+ >ascii
++;; Normalize before quote processing separates the clitic.
++!\b([Ss]timmt)’s\b			\1's
+ >wiki
+ 
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -296793,8 +296793,8 @@
+ nicht_wahr-itj := q-tag-le &
+  [ MORPH.LIST.FIRST.STEM < "nicht", "wahr" >,
+-   SYNSEM.LKEYS [ KEYREL "excl_x_rel",
++   SYNSEM.LKEYS [ KEYREL "q-tag",
+                     KEYTAG "nicht_wahr",
+                     MCLASS pclass ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ REST.FIRST.+CLASS.+CASE non_capitalized+lower ] ].
+ 
+ nichtarierin-n := count-noun-le &
+@@ -303287,5 +303287,5 @@
+                     KEYSORT geo_location,
+                     KEYTAG "oder" ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+CLASS.+CASE capitalized ] ].
+ 
+ oder-q-tag := q-tag-le &
+@@ -303298,8 +303298,8 @@
+ oder_nicht-itj := q-tag-le &
+  [ MORPH.LIST.FIRST.STEM < "oder", "nicht" >,
+-   SYNSEM.LKEYS [ KEYREL "excl_x_rel",
++   SYNSEM.LKEYS [ KEYREL "q-tag",
+                     KEYTAG "oder_nicht",
+                     MCLASS pclass ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ REST.FIRST.+CLASS.+CASE non_capitalized+lower ] ].
+ 
+ oder_so-itj := q-tag-le &
+@@ -503807,2 +503807,8 @@
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
++
++stimmts-q-tag := q-tag-le &
++ [ MORPH.LIST.FIRST.STEM < "stimmt's" >,
++   SYNSEM [ LKEYS [ KEYREL "q-tag", KEYTAG "stimmt's", MCLASS pclass ],
++            LOC.CONT.HOOK.INDEX.SF pol-ques ],
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+FORM "stimmt's?" ] ].
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -2846,127 +2846,45 @@
+ |#
+ 
+-#|
+-q-tag-rule :=
+-	     collect-constr-2-liszt &  
+-	     non-head-dtr-sign &
+-	     headed-phrasal-sign &
+-	     inher-anc-binary &
+-	     [ synsem complete-synsem &
+-		      [ loc [ cat.head turn-seq-head,
+-			      coord -
+-                 ],
+-             lex -,
+-             phrase +,
+-             v2  #v2 
+-           ],
+-	       head-dtr #hd,
+-	       NON-HEAD-DTR #non-head,
+-  ARGS < #hd & [
+-         synsem complete-synsem & [ 
+-                  v2 #v2
+-                ]
+-         ],
+-         #non-head &
+-         [ synsem q-tag-synsem-syn &
+-                  [ 
+-                    lex +
+-                  ],
+-           key-arg +
+-         ]
+-	 >
+-		      ].
++;;; Bind the tag's question to the entire host via a scoped MRS argument.
++;;; The tag contributes the relation; the host keeps its own sentence force.
++confirmation-tag-rule := collect-constr-2-liszt &
++  non-head-dtr-sign & headed-phrasal-sign & inher-anc-binary &
++  get-rpunct-msgpred-rule-type & attach-left-comma-rule-type &
++  [ SYNSEM complete-synsem &
++      [ LOC [ CAT.HEAD turn-seq-head, COORD -,
++              CONT [ HOOK [ LTOP #top, INDEX #question & [ SF pol-ques ] ],
++                     KEY #key ] ],
++        LEX -, PHRASE +, V2 #v2 ],
++    RESTR-COLL.SPANNING-ONLY +,
++    HEAD-DTR #host, NON-HEAD-DTR #tag,
++    C-CONT [ RELS <! !>, HCONS <! qeq & [ HARG #scope, LARG #body ] !> ],
++    ARGS < #host & [ SYNSEM complete-synsem &
++                       [ V2 #v2, NONLOC contains-no-slash,
++                         LOC.CONT.HOOK.LTOP #body ] ],
++           #tag & init_punctuation_qmark_rule &
++                  [ TOKENS.+LIST.FIRST.+CLASS.+TAG-ONSET +,
++                    SYNSEM q-tag-synsem-syn &
++                      [ LEX +, LOC.CONT [ HOOK [ LTOP #top, INDEX #question ],
++                                          KEY #key & [ PRED "q-tag", ARG1 #scope ] ] ],
++                    KEY-ARG + ] > ].
+ 
++;;; Keep the four host classes disjoint. In GG 1311 a completed V1 question
++;;; has already passed through yes-no-q-rule and carries V2 v2.
++q-tag-rule-decl-imp := confirmation-tag-rule &
++  [ ARGS < head-filler-rule-type &
++             [ SYNSEM [ LOC [ CAT.HEAD initial_+_fin-verb-head,
++                              CONT.HOOK.INDEX.SF prop-or-comm ], V2 v2 ] ], [] > ].
+ 
+-basic-q-tag-rule-decl-imp := q-tag-rule & 		
+-		       [ SYNSEM.LOC.CONT [ hook [ltop #h0,
+-						 INDEX #qi],
+-					   KEY #key,
+-					   MODCONT #modcont ],
+-			 NON-HEAD-DTR.SYNSEM.LOC.CONT 
+-					 [hook [ltop #h0,
+-						index #qi],
+-					  KEY.ARG1 #i 
+-					      ],
+-			 HEAD-DTR [c-cont [MESSAGE #subm,
+-					   RELS.list <#subm, ...>],  
+-				   SYNSEM.LOC.CONT 
+-					  [hook [ltop #h2],
+-					   MESSAGE #subm & 
+-						[pred prop_imp_m_rel,
+-						 arg0 #i,
+-						 LBL #h2],
+-					   KEY #key,
+-					   MODCONT #modcont ]],
+-			 C-CONT [RELS <! #m & [PRED int_m_rel,
+-					       LBL #h0,
+-					       arg0 #i,
+-					       marg #h2]!>,
+-				 HCONS <! !>],
+-			 args <[synsem [loc.cat.head initial_+_fin-verb-head,
+-					v2 v2
+-						     ]
+-				       ] , []> ].
++q-tag-rule-quest := confirmation-tag-rule &
++  [ ARGS < yes-no-q-rule, [ SYNSEM.LOC.CONT.KEY.CARG "oder_nicht" ] > ].
+ 
+-q-tag-rule-decl-imp := basic-q-tag-rule-decl-imp &
+-		       get-rpunct-msgpred-rule-type &
+-		       attach-left-comma-rule-type.
+-
+-basic_q-tag-rule-quest := q-tag-rule & 
+-		    [ SYNSEM.LOC.CONT [ hook[ltop #h0,
+-					     INDEX #tagi],
+-					KEY #key,
+-					MODCONT #modcont ],
+-		      NON-HEAD-DTR.SYNSEM.LOC.CONT 
+-				      [hook [index #tagi,
+-					     ltop #h2],
+-				       key.arg1 #i],
+-		      HEAD-DTR.SYNSEM.LOC.CONT 
+-				      [hook [ltop #h2,
+-					     INDEX #i & [e imp+prs-ind+pst]],
+-				       KEY #key,
+-				       MODCONT #modcont ],
+-		      C-CONT [RELS <! #m & [pred  int_m_rel,
+-					    LBL #h0,
+-					    ARG0 event & #i,
+-					    marg #h2]!>,
+-			      HCONS <!  !>],
+-		      args <[synsem [
+-	loc.cat.head initial_+_fin-verb-head,
+-				     v2 non_v2
+-	]
+-				    ] , []> ].
+-
++q-tag-rule-non-v := confirmation-tag-rule &
++  [ ARGS < [ VF -, SYNSEM.LOC.CAT [ HEAD prd-adj-head & non-verbal-root-head,
++                                    SUBCAT <! !> & [ LAST *null* ], VCOMP <> ] ], [] > ].
+ 
+-q-tag-rule-quest := basic_q-tag-rule-quest &
+-		    get-rpunct-msgpred-rule-type &
+-		    attach-left-comma-rule-type.
+-
+-basic-q-tag-rule-non-v := q-tag-rule & [C-CONT [RELS <! !>,
+-					   HCONS <! !>],
+-				  ARGS < [
+-  synsem.loc [ cat.head non-verbal-root-head,
+-            ]
+- ], [] > ].
+-
+-
+-q-tag-rule-non-v := basic-q-tag-rule-non-v &
+-		    get-rpunct-msgpred-rule-type &
+-		    attach-left-comma-rule-type.
+-
+-basic-q-tag-rule-coord := q-tag-rule & [
+-  C-CONT [RELS <! !>,
+-	  HCONS <! !> ], 
+-  ARGS < [
+-  synsem.loc [ cat.head basic-coord-head & [ 
+-                        spec complete-synsem,
+-                        coordform normal-coord
+-                        ],
+-            ]
+- ], [] > ].
+-
+-q-tag-rule-coord := basic-q-tag-rule-coord &
+-		    get-rpunct-msgpred-rule-type &
+-		    attach-left-comma-rule-type.
+-|#
++q-tag-rule-coord := confirmation-tag-rule &
++  [ ARGS < basic-coordination-rule-type &
++             [ SYNSEM [ LOC [ CAT.HEAD initial_+_fin-verb-head,
++                              CONT.HOOK.INDEX.SF prop-or-comm ], V2 v2 ] ], [] > ].
+ 
+ extraposition-rule-type :=
+--- a/interj-q-tag-schemata.tdl
++++ b/interj-q-tag-schemata.tdl
+@@ -17,4 +17,6 @@
+ interjection-rule-coord := interjection-rule-coord.
+ 
++|#
++
+ q-tag-rule  := q-tag-rule-decl-imp.
+ 
+@@ -24,4 +26,2 @@
+ 
+ q-tag-rule-coord := q-tag-rule-coord.
+-
+-|#
+\ No newline at end of file

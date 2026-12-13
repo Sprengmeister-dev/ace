@@ -11,6 +11,9 @@ for(const file of ['language.js','glossary.js']){
 for(const language of ['de','en']){
  vm.runInContext('language="'+language+'"',context);
  const en=language==='en';
+ assert.match(context.feature('+TAG-ONSET'),en?/comma/:/Komma/);
+ assert.match(context.typeHint('q-tag-rule-coord'),en?/tag question/:/Rückfrage/);
+ assert.match(context.predicate('q-tag'),en?/confirmation/:/Bestätigung/);
  assert.match(context.feature('synsem'),en?/syntax and meaning/:/Satzbau und Bedeutung/);
  assert.match(context.feature('SYNSEM.LOC.CAT.HEAD.SP-FORM'),en?/Separable/:/Abtrennbarer/);
  assert.match(context.feature('--SUBJAGR'),en?/Subject/:/Subjekt/);

@@ -194,6 +194,7 @@ ONSET|Erster Laut eines Wortes.|Initial sound of a word.
 +TAGS|Liste der vorgeschlagenen Wortarten.|List of proposed part-of-speech tags.
 +PRBS|Geschätzte Wahrscheinlichkeiten der vorgeschlagenen Wortarten.|Estimated probabilities of the proposed tags.
 +INITIAL|Steht das Wort am Anfang der Eingabe?|Is this word at the start of the input?
++TAG-ONSET|Steht dieses kleingeschriebene Wort direkt nach einem Komma? Dann kann hier eine Rückfrage beginnen.|Does this lowercase word immediately follow a comma? A tag question can begin here.
 +LEMMA|Wörterbuchform, etwa „gehen“ für „ging“.|Dictionary form, such as “gehen” for “ging”.
 +HEAD-LEMMA|Grundform des bestimmenden Wortteils.|Dictionary form of the head component.
 +MCAT +FEATURES|Grammatische Angaben aus der Wortformerkennung.|Properties supplied by the word form analyzer.
@@ -289,7 +290,7 @@ XP|Wortgruppe, deren genaue Kategorie diese Beschriftung offenlässt.|Phrase who
 DUMMY|Platzhalter, den die Grammatik für den Aufbau des Satzes verwendet.|Placeholder used by the grammar to build the sentence.
 INTERJ|Ausruf wie „ach“ oder „oh“.|Interjection such as “ach” or “oh”.
 Q-TAG|Angehängte Rückfrage, etwa „oder?“ am Satzende.|Tag question, as in “isn’t it?” at the end of a sentence.
-TURN|Gesprächsbeitrag eines Sprechers.|One speaker’s turn in a conversation.
+TURN|Gesprächsbeitrag eines Sprechers, hier mit einer Rückfrage zum gesamten ersten Teil.|One speaker’s turn with a tag question about the entire preceding part.
 ?|Für diesen Knoten ist keine genauere Kurzbezeichnung festgelegt.|No more specific short label is defined for this node.
 `);
 // Follow only the GG subject extraction chain. A compatible nominative
@@ -474,6 +475,7 @@ function agreement(t){
 }
 
 const relations=glossary(`
+q-tag|Die Rückfrage bittet um Bestätigung. ARG1 verweist auf den gesamten Inhalt, auf den sie sich bezieht.|The tag asks for confirmation. ARG1 refers to the entire content being confirmed.
 _def_q_rel|Bestimmter Artikel. Es geht um etwas Identifizierbares wie „der Hund“.|Definite article. Refers to something identifiable, as in “the dog”.
 _ein_q_rel udef_q_rel|Unbestimmter Bezug, etwa „ein Hund“.|Indefinite reference, as in “a dog”.
 pronoun_q_rel pron_rel _pron_n_ppro_rel pron_n_rel _pron_n_rel|Bezug durch ein Pronomen wie „ich“ oder „sie“.|Reference through a pronoun such as “ich” (I) or “sie” (she).
@@ -496,6 +498,7 @@ function predicate(t){
 }
 
 function typeHint(t){
+ if(t.startsWith('q-tag-rule')||t==='confirmation-tag-rule')return ruleHint(t);
  const name=t.replace(/_min\d*$/,'');
  if(atomic(t)||atomic(name))return atomic(t)||atomic(name);
  if(t.endsWith('_rel'))return predicate(t);
@@ -534,6 +537,7 @@ function unitsFor(t){
  return t.replace('non-fin','nonfin').replace('non-prd','').split(/[-_]/).map(k=>names[k]).filter(Boolean).join(' · ');
 }
 function ruleHint(t){
+ if(/^(q-tag-rule|confirmation-tag-rule)/.test(t))return L('Verbindet eine vollständige Äußerung mit einer kurzen Rückfrage wie „nicht wahr?“.','Combines a complete utterance with a short tag question such as “isn’t it?”.');
  if(/get-rpunct/.test(t))return L('Übernimmt die Satzart vom letzten Satzzeichen.','Reads the clause type from the final punctuation mark.');
  if(/punct/.test(t))return L('Regel zur Einbindung von Satzzeichen.','Rule attaching punctuation.');
  if(/infl|lrule/.test(t))return L('Eine Wortregel bildet eine neue Form oder legt die grammatischen Merkmale des Wortes fest.','A lexical rule derives a word form or specifies its grammatical properties.');
@@ -563,7 +567,7 @@ function valueHint(n,resolve,parents){
  const quoted=t.startsWith('"');
  const plain=quoted?t.slice(1,-1):t;
  const pred=v.fields.find(c=>c.key.toUpperCase()==='PRED');
- if(quoted)return plain.endsWith('_rel')?predicate(plain):L('Wörtlich gespeicherter Text.','Literal text.')+' '+(context||feature('FORM'));
+ if(quoted)return plain.endsWith('_rel')||plain==='q-tag'?predicate(plain):L('Wörtlich gespeicherter Text.','Literal text.')+' '+(context||feature('FORM'));
  const meaning=typeHint(t);
  if(meaning)return meaning+(context&&['+','-','na','bool','*null*','*list*','*top*','*undef*','luk'].includes(t)?' '+context:'');
  if(/^g\(/.test(t)){

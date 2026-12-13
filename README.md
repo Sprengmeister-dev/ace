@@ -11,6 +11,7 @@ brew install gcc@14 boost
 ./apple-silicon/build.sh
 # GG 1311 only, once per fresh checkout
 patch -p1 -d /path/to/gg < apple-silicon/gg-labels.patch
+patch -p1 -d /path/to/gg < apple-silicon/gg-question-tags.patch
 build/ace -g /path/to/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
 python3 apple-silicon/test.py --benchmark
@@ -54,6 +55,14 @@ On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Expl
 - Click the plus or minus below a phrase to expand or fold it. Click a word at the bottom of the tree to open its lexical entry for the selected reading. Click a node to inspect its ACE feature structure. Compact nodes group unary chains. Use the inspector menu to choose the exact rule in the chain. Coindex numbers are local to one structure.
 - Compare two ranks and jump between differences. Colors identify differences in local rule name, category, token span, daughter boundaries or lexical form. This comparison does not test equality of every feature value.
 - Export the visible tree as SVG, the selected MRS strings as text or the complete result set as JSON. On-demand feature structures are available separately via the copy button.
+
+### German question tags
+
+The [GG 1311 patch](apple-silicon/gg-question-tags.patch) updates the four dormant question-tag schemata for GG's current MRS representation. On an existing GG installation with the label patch, apply only the question-tag patch and rebuild the grammar image. Run `python3 explorer/test_question_tags.py` after rebuilding.
+
+Try *Der Mann sieht die Frau mit dem Fernglas, nicht wahr?* The tree groups the host and Q-TAG under TURN. The tag's ARG1 scopes over the host through a qeq constraint. The question has its own index, so the assertion retains its original sentence force.
+
+The rules require a literal comma, a lowercase tag and one final question mark. They support *nicht wahr*, *oder*, *oder nicht* and *stimmt’s* (either apostrophe) after a complete verb-second clause, coordinated clauses or a predicative adjective such as *Schön, oder?* A verb-first yes/no question accepts only *oder nicht?* The geographical name *Oder* requires capitalization. Existing independent analyses, for example of *nicht wahr* as a negated adjective, remain available.
 
 ### Filtering spurious ambiguity
 
