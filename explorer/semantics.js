@@ -243,10 +243,12 @@ function meaningMap(m,{withLedger=true}={}){
    }
   }
   const features=[];
-  if(passive&&attr(v.ARG0,'--PSV')==='apsv')features.push(L('Passiv','Passive'));
-  if(attr(v.ARG0,'PERF')==='+')features.push(L('Perfekt','Perfect'));
-  else if(attr(v.ARG0,'TENSE')==='pres')features.push(L('Gegenwart','Present'));
-  else if(['past','pst'].includes(attr(v.ARG0,'TENSE')))features.push(L('Vergangenheit','Past'));
+  if(passive&&attr(v.ARG0,'--PSV')==='apsv')features.push('passive');
+  const tense=attr(v.ARG0,'TENSE'), perfect=attr(v.ARG0,'PERF')==='+';
+  if(tense==='fut')features.push(perfect?'futurePerfect':'future');
+  else if(perfect)features.push('perfect');
+  else if(tense==='pres')features.push('present');
+  else if(['past','pst'].includes(tense))features.push('past');
   const clause=m.clauses?.find(s=>s.a<=v.a&&v.b<=s.b);
   cards.push({v,action,cols,features,clause,links:[]});
  }
@@ -449,7 +451,9 @@ function meaningMap(m,{withLedger=true}={}){
  const confirmation=tag&&item('question',L('Rückfrage','Tag question'),tag.word||tag.CARG,
   L('Die Rückfrage bittet um Bestätigung für die gesamte vorangehende Äußerung.',
     'The speaker asks for confirmation of the entire preceding statement.'),[tag,...roots.flatMap(x=>[...x.path,x.v])],tag.ARG1);
- const force=conjunction?L('Verknüpfung','Coordination') : tag?L('Rückfrage','Tag question'):({ques:L('Frage','Question'),prop:L('Aussage','Statement'),comm:L('Aufforderung','Command')})[attr(index,'SF')];
+ const sf=attr(index,'SF');
+ const forceKind=conjunction?'coord':tag?'tag':['ques','prop','comm'].includes(sf)?sf:null;
+ const force=forceKind?meaningBadgeLabel(forceKind):undefined;
  if(!cards.length){
   for(const r of rels){
    if(!r.word||r===tag||r.pos==='q'||r.name.endsWith('_d_rel'))continue;
@@ -461,7 +465,7 @@ function meaningMap(m,{withLedger=true}={}){
  // structure and quantifier restrictions. It does not depend on verb frames.
  const ledger=[];
  const heading=meaningHeading(m,cards,items,tag,attr);
- if(!withLedger)return {items,cards,force,confirmation,ledger,heading};
+ if(!withLedger)return {items,cards,force,forceKind,confirmation,ledger,heading};
  const titles={q:L('Bestimmung','Determiner'),v:L('Vorgang','Event'),n:L('Person oder Sache','Referent'),
   a:L('Eigenschaft oder Angabe','Property or modifier'),p:L('Bezug','Link'),x:L('Satzverbindung','Clause link')};
  const special={
@@ -519,12 +523,42 @@ function meaningMap(m,{withLedger=true}={}){
   ledger.push(item('scope',quantifier?L('Einschränkung','Restriction'):L('Reichweite','Scope'),
     context+'  →  '+child.text,description,[parent,...child.refs],hole));
  }
- return {items,cards,force,confirmation,ledger,heading};
+ return {items,cards,force,forceKind,confirmation,ledger,heading};
 
 }
 
 let semanticMode='simple';
 const selectedMeaning=new WeakMap();
+// Keep the artwork independent of language. Each path uses a 24-unit grid.
+const meaningBadges={
+ ques:['Frage','Question','M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1.3-4.5A9 9 0 1 1 21 11.5ZM9.4 8.9a2.7 2.7 0 1 1 4.1 2.3c-1 .6-1.5 1-1.5 2M12 16.3h.01'],
+ prop:['Aussage','Statement','M7 3.5h10a4.5 4.5 0 0 1 4.5 4.5v6a4.5 4.5 0 0 1-4.5 4.5H9L4 22v-4.6A4.5 4.5 0 0 1 2.5 14V8A4.5 4.5 0 0 1 7 3.5ZM7.5 9h9m-9 4h6'],
+ comm:['Aufforderung','Command','M3 9l6-1 9-5v16l-9-5-6-1ZM6 14l2 7h4l-2-6M21 9v4'],
+ tag:['Rückfrage','Tag question','M10 4 3 10l7 6v-4h3c4 0 6 2 8 7 0-8-3-12-10-12h-1Z'],
+ coord:['Verknüpfung','Coordination','M9 15l6-6m-5.5-.5 3-3a4.6 4.6 0 1 1 6.5 6.5l-3 3m-1.5.5-3 3A4.6 4.6 0 1 1 5 12l3-3'],
+ present:['Gegenwart','Present','M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM12 6.5V12l4 2.5'],
+ past:['Vergangenheit','Past','M3 5v5h5M3.4 10A9 9 0 1 1 4 16m8-9v5l-3 2'],
+ future:['Zukunft','Future','M21 5v5h-5m4.6 0A9 9 0 1 0 20 16M12 7v5l3 2'],
+ futurePerfect:['Futur II','Future perfect','M21 5v5h-5m4.6 0A9 9 0 1 0 20 16M8 12l3 3 5-6'],
+ perfect:['Perfekt','Perfect','M5 5.5h14a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2ZM7.5 3v5m9-5v5M8 14.5l2.8 2.8 5.5-5.5'],
+ passive:['Passiv','Passive','M3 8h17l-4-4m5 12H4l4 4']
+};
+function meaningBadgeLabel(kind){
+ const [de,en]=meaningBadges[kind];
+ return L(de,en);
+}
+function meaningBadge(kind){
+ return '<span class="meaning-badge" data-badge="'+kind+'">'+
+   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">'+
+   '<path d="'+meaningBadges[kind][2]+'"/></svg>'+esc(meaningBadgeLabel(kind))+'</span>';
+}
+function meaningTitle({heading,forceKind,cards}){
+ const badges=forceKind?[forceKind]:[];
+ // For multiple clauses keep tense and voice next to their own predicate.
+ if(cards.length===1)badges.push(...cards[0].features);
+ return '<div class="meaning-title"><h2>'+esc(heading)+'</h2>'+
+   (badges.length?'<div class="meaning-badges">'+badges.map(meaningBadge).join('')+'</div>':'')+'</div>';
+}
 function semanticButton(n){
  return '<button type="button" class="meaning-node '+n.kind+'" data-item="'+n.n+'" aria-pressed="false">'+
    '<small>'+esc(n.label)+'</small><strong lang="de">'+esc(n.text)+'</strong></button>';
@@ -534,13 +568,13 @@ function meaningDiagram(map){
  const branch=n=>semanticButton(n)+n.children.map(child=>
    '<div class="meaning-twig">'+branch(child)+'</div>').join('');
  const statements=cards.map(({cols,features,links,clause,number,parent,quoted})=>{
-  const title=cards.length>1?L('Teil ','Part ')+number:'';
-  const caption=[title,...features].filter(Boolean).join(' · ');
+  const caption=cards.length>1?'<span class="meaning-part">'+L('Teil ','Part ')+number+'</span>'+
+    features.map(meaningBadge).join(''):'';
   const context=links.map(n=>'<button class="meaning-context" data-item="'+n.n+'" aria-pressed="false">'+
     esc(n.label)+' <b>'+esc(n.text)+'</b>'+(n.to?L(' · Teil ',' · Part ')+n.to.number:'')+'</button>').join('');
   const phrase=clause&&clause!==parent?.clause&&!quoted?'<div class="meaning-quote" lang="de">'+esc(clause.text)+'</div>':'';
   return '<section class="meaning-frame" data-frame="'+number+'">'+
-    (caption||context?'<div class="meaning-caption">'+esc(caption)+context+'</div>':'')+phrase+
+    (caption||context?'<div class="meaning-caption">'+caption+context+'</div>':'')+phrase+
     '<div class="meaning-chain" data-size="'+cols.length+'">'+cols.map(n=>
      '<div class="meaning-col">'+branch(n)+'</div>').join('')+'</div></section>';
  }).join('');
@@ -633,7 +667,7 @@ function showSemantics(area,row){
   showRelations(details,row,m,saved!==undefined?first?.id:null);
   return;
  }
- body.innerHTML='<div class="meaning-title"><h2>'+esc(map.heading)+'</h2>'+(map.force?'<span>'+esc(map.force)+'</span>':'')+'</div>'+
+ body.innerHTML=meaningTitle(map)+
    meaningDiagram(map)+'<div class="meaning-note" aria-live="polite"></div>';
  const note=body.querySelector('.meaning-note');
  function select(node){

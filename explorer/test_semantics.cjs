@@ -14,7 +14,8 @@ const fronted='Die Frau sieht der Mann.',negative='Der Mann sieht die Frau nicht
 const passive='Die Frau wird vom Mann gesehen.',dative='Die Frau gibt dem Kind das Buch.';
 const together='Der Mann und die Frau schlafen.',tag=binoculars.slice(0,-1)+', nicht wahr?';
 const aside='Peter schläft (er kommt?).',title='Kennst du den Roman „Wo warst du, Adam?“?';
-const samples=[...examples,aside,title,fronted,negative,passive,dative,together,tag];
+const future='Wird der Mann die Frau mit dem Fernglas sehen?',futurePerfect='Er wird geschlafen haben.';
+const samples=[...examples,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -54,6 +55,21 @@ assert.deepEqual(columns(passive),['Die Frau','gesehen','vom Mann']);
 assert.equal(model(dative).items.find(n=>n.text==='dem Kind').label,'Wem?');
 assert.equal(model(negative).cards[0].action.children[0].kind,'negative');
 assert.equal(model(where).force,'Frage');
+const badges=html=>Array.from(html.matchAll(/data-badge="(\w+)"[^>]*><svg aria-hidden="true".*?<\/svg>([^<]+)</g),
+  ([,kind,label])=>[kind,label]);
+assert.deepEqual(badges(app.meaningTitle(model(passive))),
+  [['prop','Aussage'],['passive','Passiv'],['present','Gegenwart']]);
+assert.equal(data.get(future).length,3);
+for(const m of data.get(future))assert.deepEqual(badges(app.meaningTitle(app.meaningMap(m))),
+  [['ques','Frage'],['future','Zukunft']]);
+assert.deepEqual(badges(app.meaningTitle(model(futurePerfect))),[['prop','Aussage'],['futurePerfect','Futur II']]);
+assert.match(app.typeHint('fut'),/Zukunft/);
+assert.deepEqual(badges(app.meaningTitle(model(where)))[0],['ques','Frage']);
+assert.deepEqual(badges(app.meaningDiagram(model(passive))),[]);
+// In a complex sentence, each predicate owns its tense.
+assert.deepEqual(badges(app.meaningTitle(model(believe))),[['prop','Aussage']]);
+assert.deepEqual(badges(app.meaningDiagram(model(believe))),
+  [['present','Gegenwart'],['present','Gegenwart']]);
 assert.equal(model(believe).cards[1].action.children[0].text,'morgen');
 assert.equal(model(tag).confirmation.text,'nicht wahr?');
 assert.equal(pp(tag).attachment.target,'sieht');
@@ -151,6 +167,9 @@ assert.match(model(tag).heading,/confirmed/);
 assert.match(model(where).heading,/location/);
 assert.match(model(nested).heading,/parts/);
 assert.equal(model(tag).force,'Tag question');
+assert.deepEqual(badges(app.meaningTitle(model(future))),[['ques','Question'],['future','Future']]);
+assert.match(app.typeHint('fut'),/Future/);
+assert.deepEqual(badges(app.meaningTitle(model(tag))),[['tag','Tag question'],['present','Present']]);
 assert.equal(model(dative).items.find(n=>n.text==='dem Kind').label,'To whom?');
 assert.match(pp(binoculars,0).tip,/instrument/);
 assert.match(app.english('Die MRS-Ausgaben unterscheiden sich. Baustein anklicken, um seine Rolle zu verstehen.'),/differ\. Select a block/);

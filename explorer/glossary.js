@@ -360,6 +360,7 @@ subjunctive|Konjunktiv, etwa „er wäre“ oder „er sei“.|Subjunctive, for 
 indicative+subjunctive|Die Form passt zu Indikativ und Konjunktiv.|The form is compatible with both indicative and subjunctive.
 present pres prs|Gegenwart, etwa „er geht“.|Present tense, as in “er geht” (he goes).
 past|Vergangenheit, etwa „er ging“.|Past tense, as in “er ging” (he went).
+fut|Zukunft, etwa „er wird gehen“. Zusammen mit PERF + steht die Form im Futur II, etwa „er wird gegangen sein“.|Future tense, as in “he will go”. With PERF + this is the future perfect, as in “he will have gone”.
 perfect|Perfekt, etwa „er ist gegangen“.|Perfect tense, as in “er ist gegangen” (he has gone).
 finite|Gebeugtes Verb mit Person und Zahl, etwa „geht“.|Finite verb marked for person and number, such as “geht”.
 no_tense|Hier ist keine Zeitform angesetzt.|No tense is assigned here.

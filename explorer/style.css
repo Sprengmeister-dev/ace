@@ -332,9 +332,27 @@ dialog::backdrop{background:#14213b38;-webkit-backdrop-filter:blur(6px);backdrop
 .meaning-modes{padding:3px}
 .meaning-modes button{font-size:12px;padding:6px 12px;color:#445976}
 .meaning-body{max-width:920px;margin:0 auto;padding:15px clamp(16px,4cqw,38px) 24px;line-height:1.55;overflow-wrap:anywhere}
-.meaning-title{justify-content:space-between;gap:10px;margin-bottom:14px}
+.meaning-title{justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-bottom:14px}
 .meaning-title h2{margin:0;font-size:20px;letter-spacing:-.5px;line-height:1.2}
-.meaning-title>span{flex:none;white-space:nowrap;font-size:12px;padding:3px 9px;color:#3b4e7c;background:#f0f4fb;border-radius:7px}
+.meaning-badges{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.meaning-badge{
+ --ink:#184f9f;--tint:85,152,255;
+ display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+ padding:6px 12px 6px 10px;border-radius:999px;
+ font-size:14px;line-height:20px;font-weight:650;letter-spacing:-.15px;
+ color:var(--ink);border:1px solid rgba(var(--tint),.32);
+ background:linear-gradient(160deg,#ffffffa6,transparent 60%),rgba(var(--tint),.18);
+ box-shadow:inset 0 1px 0 #ffffffcf,0 2px 5px rgba(var(--tint),.09);
+}
+.meaning-badge svg{width:19px;height:19px;flex:none}
+.meaning-badge[data-badge=ques],.meaning-badge[data-badge=tag]{--ink:#6330ab;--tint:159,102,248}
+.meaning-badge[data-badge=comm]{--ink:#a12f4e;--tint:246,99,137}
+.meaning-badge[data-badge=present]{--ink:#00695e;--tint:28,194,166}
+.meaning-badge[data-badge=past]{--ink:#4541a6;--tint:114,111,241}
+.meaning-badge[data-badge=future],.meaning-badge[data-badge=futurePerfect]{--ink:#075d99;--tint:51,166,255}
+.meaning-badge[data-badge=perfect]{--ink:#126584;--tint:41,171,221}
+.meaning-badge[data-badge=passive]{--ink:#8a5006;--tint:241,159,43}
+.meaning-part{font-size:14px;font-weight:650;color:#354868;margin-right:3px}
 .meaning-map{background:radial-gradient(#dee3ed .7px,transparent .9px) 0 0 / 14px 14px,#ffffff82;border:1px solid var(--edge);border-radius:22px;box-shadow:var(--shine)}
 .meaning-frame{padding:14px 24px 20px}
 .meaning-frame+.meaning-frame{border-top:1px dashed #ccd5e3}
@@ -410,7 +428,9 @@ dialog::backdrop{background:#14213b38;-webkit-backdrop-filter:blur(6px);backdrop
 @container (max-width:405px){
  .meaning-bar>span{display:none}
  .meaning-frame{padding:12px}
- .meaning-title{flex-direction:column-reverse;align-items:start;gap:6px}
+ .meaning-title{flex-direction:column;align-items:start;gap:9px}
+ .meaning-badge{font-size:13px;gap:5px;padding:5px 10px 5px 8px}
+ .meaning-badge svg{width:18px;height:18px}
  .meaning-entry{grid-template-columns:1fr;gap:1px}
  .meaning-ledger{padding:0 9px}
  .meaning-chain,.meaning-chain[data-size="4"]{display:flex;flex-direction:column;gap:10px}
