@@ -21,6 +21,7 @@ Rohdaten|Raw data
 Vergleichen|Compare
 Baumdarstellung|Tree layout
 Kompakt|Compact
+Didaktisch|Teaching view
 Alle Regeln|All rules
 Alle Phrasen ausklappen|Expand all phrases
 Alle öffnen|Expand all

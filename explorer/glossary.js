@@ -292,7 +292,26 @@ Q-TAG|Angehängte Rückfrage, etwa „oder?“ am Satzende.|Tag question, as in 
 TURN|Gesprächsbeitrag eines Sprechers.|One speaker’s turn in a conversation.
 ?|Für diesen Knoten ist keine genauere Kurzbezeichnung festgelegt.|No more specific short label is defined for this node.
 `);
-function treeHint(label){
+// Follow only the GG subject extraction chain. A compatible nominative
+// label alone is insufficient: e.g. a case-ambiguous object may share it.
+// Work on the full derivation, independent of collapsed nodes or unary chains.
+function teachingLabels(root){
+ const labels=new Map();
+ function visit(node){
+  node.children.forEach(visit);
+  const match=/^([SV])\/(NP(?:-nom-(?:sg|pl))?)$/.exec(node.label);
+  if(!match)return;
+  const inherited=node.children.filter(c=>labels.has(c)&&c.label.endsWith('/'+match[2]));
+  if(node.rule==='subj-slash-intro'||(inherited.length===1&&!node.rule.includes('slash-intro'))){
+   labels.set(node,match[1]==='S'?'VP':'V');
+  }
+ }
+ visit(root);
+ return labels;
+}
+function treeHint(label,display){
+ if(display==='VP')return L('Verbalphrase. Das Verb und seine Ergänzungen bilden hier die Aussage über das vorangestellte Subjekt. Die GG markiert dessen offene Stelle hinter dem Schrägstrich.','Verb phrase. The verb and its complements say something about the fronted subject. GG marks the subject gap after the slash.');
+ if(display==='V')return L('Das Verb gehört zum vorangestellten Subjekt. Hinter dem Schrägstrich steht in der GG die Kategorie dieses Subjekts.','The verb goes with the fronted subject. The original GG label gives the subject category after the slash.');
  const [main,gap]=label.split('/');
  const base=treeLabel(main)||L('Grammatischer Baustein. Ein Klick öffnet seine Merkmale.','Grammatical unit. Select it to see its features.');
  return gap===undefined?base:base+' '+L('Der Schrägstrich markiert eine offene Stelle im Satz.','The slash marks a gap in the clause.')+(gap&&gap!=='?'?' '+(treeLabel(gap)||gap):'');
@@ -594,9 +613,9 @@ function initDefinitions(){
   if(el===active)return;
   hide();
   if(!el)return;
-  const {label,rules,term}=el.dataset;
+  const {label,display,rules,term}=el.dataset;
   const full=el.classList.contains('node')&&document.getElementById('mode').value==='full';
-  const [title,body,extra]=label!==undefined?[label,treeHint(label)+(full?' '+ruleHint(rules):''),rules]:
+  const [title,body,extra]=label!==undefined?[display?display+' · GG '+label:label,treeHint(label,display)+(full?' '+ruleHint(rules):''),rules]:
    term?semanticHint(el):el.closest('.matrix-reader').explain(el);
   active=el;
   tip.replaceChildren();

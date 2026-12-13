@@ -363,15 +363,15 @@ static void write_intersection(struct type *t, unsigned char *seen)
 
 // One LUI-style feature structure per derivation node, in preorder.
 // Shared values retain ACE's local coindex tags within each structure.
-static void write_features(struct hypothesis *h, unsigned char *seen)
+static void write_features(struct hypothesis *h, unsigned char *seen, struct dg *dg)
 {
 	extern int dag_print_style;
 	int old_style = dag_print_style;
 	dag_print_style = 0;
-	int size = snprint_dg(NULL, 0, h->dg);
+	int size = snprint_dg(NULL, 0, dg);
 	char *buf = malloc(size + 1);
 	if(!buf)exit(EXIT_FAILURE);
-	snprint_dg(buf, size + 1, h->dg);
+	snprint_dg(buf, size + 1, dg);
 	printf("AVM %d %s\n", h->eid, buf);
 	for(char *p = buf; (p = strstr(p, "#D[g(")); )
 	{
@@ -385,8 +385,15 @@ static void write_features(struct hypothesis *h, unsigned char *seen)
 	}
 	free(buf);
 	dag_print_style = old_style;
+	struct slab_state before;
+	get_slabstate(&before);
+	struct dg *parent = contextual_daughters(h, dg);
 	for(int i = 0; i < h->edge->have; i++)
-		write_features(h->rhslist[i], seen);
+	{
+		struct hypothesis *child = h->rhslist[i];
+		write_features(child, seen, parent ? daughter_position(parent, i) : child->dg);
+	}
+	set_slabstate(&before);
 }
 int	show_probability = 0;
 
@@ -472,7 +479,7 @@ int parse_show_result(struct hypothesis	*hyp, struct mrs	*mrs, double	prob)
 		free(check);
 		unsigned char *seen = calloc(default_type_hierarchy()->ntypes, 1);
 		if(!seen)exit(EXIT_FAILURE);
-		write_features(hyp, seen);
+		write_features(hyp, seen, hyp->dg);
 		free(seen);
 	}
 	if(parse_callback)

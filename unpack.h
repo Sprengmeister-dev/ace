@@ -68,5 +68,6 @@ int iterate_cell_root_hypotheses(struct chart_cell *cell, int (*process)(struct 
 struct hypothesis *hypothesize_edge(struct edge *e, int rank, struct scoring_ancestry	ancestry, struct hypagenda_item	**customAgenda);
 char	*hypothesis_to_dstring(struct hypothesis	*h);
 char	*hypothesis_to_dstring_from(struct hypothesis	*h, int	_from);
+struct dg *contextual_daughters(struct hypothesis *h, struct dg *context);
 char	*hypothesis_to_labelled_tree_string(struct hypothesis	*h);
 struct hypothesis	*cheap_hypothesis(struct edge	*e, int	with_dg);

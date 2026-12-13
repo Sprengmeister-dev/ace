@@ -9,6 +9,8 @@ Use a native arm64 shell with Xcode Command Line Tools, Homebrew and Python 3. R
 ```sh
 brew install gcc@14 boost
 ./apple-silicon/build.sh
+# GG 1311 only, once per fresh checkout
+patch -p1 -d /path/to/gg < apple-silicon/gg-labels.patch
 build/ace -g /path/to/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
 python3 apple-silicon/test.py --benchmark
@@ -17,6 +19,8 @@ python3 apple-silicon/test.py --benchmark
 The build downloads REPP 0.2.2 over HTTPS and checks its SHA-256 digest. To build offline, place the archive at `build/repp.tgz` first. The legacy C sources require permissive GNU C flags and emit warnings. The build uses a fresh copy of the source for each run. Temporary sources and binaries stay under `build/`.
 
 Obtain [GG](http://svn.delph-in.net/trunk/dfki/gg/) separately. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
+
+The GG patch sets `recursive-label-path-in-label := SYNSEM LOC.` in `ace/config.tdl`. ACE otherwise looks under `SYNSEM LOCAL` when labeling the gap after the slash. Skip the patch if the setting already exists. Recompile the image after changing the configuration.
 
 The four variadic calls to walk_dg in transfer.c now use pointer-sized null terminators. An integer zero caused an invalid pointer read when compiling GG trigger rules on ARM64. Upstream also has a [separate fix for this issue](https://github.com/delph-in/ace/commit/d8022f6).
 
@@ -45,10 +49,13 @@ python3 explorer/server.py --open
 On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Explorer** on the Desktop. Keep this checkout at its current path. The launcher starts the local Python service and opens the default browser. The service listens on 127.0.0.1:8765, runs ACE on demand and exits after 30 minutes without requests. Open tabs send a heartbeat. No external services, JavaScript packages or Python packages are required at runtime.
 
 - Choose a German example or enter one sentence (up to 320 characters). The UI shows up to 500 analyses. Each parser request has a 45-second timeout.
+- The tree menu offers Compact, Teaching view and All rules. Teaching view follows the GG subject extraction rule through the original tree. For a fronted subject, it shows the verb phrase as VP and the verb as V. Other gaps, such as a fronted object, keep their GG labels. Hover over VP to see its original label. The browser remembers the chosen view. SVG exports reflect the displayed labels, while the feature inspector and JSON retain the grammar's analysis.
 - Use the horizontal scrollbar or trackpad for wide trees. Drag the canvas to pan, use Ctrl + wheel to zoom, or use the frame button to fit the entire tree.
 - Click the plus or minus below a phrase to expand or fold it. Click a word at the bottom of the tree to open its lexical entry for the selected reading. Click a node to inspect its ACE feature structure. Compact nodes group unary chains. Use the inspector menu to choose the exact rule in the chain. Coindex numbers are local to one structure.
 - Compare two ranks and jump between differences. Colors identify differences in local rule name, category, token span, daughter boundaries or lexical form. This comparison does not test equality of every feature value. MRS groups reflect identical serialized MRS strings.
 - Export the visible tree as SVG, the selected MRS strings as text or the complete result set as JSON. On-demand feature structures are available separately via the copy button.
+
+When ACE reports tree labels or on-demand matrices, it reapplies syntactic rules to propagate the selected reading’s constraints to the daughters. This resolves locally ambiguous forms such as *die Frau* in *Der Mann sieht die Frau*. The shared parse hypotheses remain unchanged. Context reconstruction takes extra time for labeled output, especially with hundreds of readings.
 
 The CLI flag `--report-both` appends a tab and the labeled tree to the usual derivation. For the inspector, `-R -n N --feature-rank N` returns the selected derivation and one LUI-style AVM per node. The UI verifies the derivation before displaying the reloaded features. Run `python3 explorer/test_explorer.py` for the GG integration checks.
 

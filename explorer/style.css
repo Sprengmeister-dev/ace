@@ -107,7 +107,7 @@ dialog::backdrop{background:#14213b45;backdrop-filter:blur(3px)}
 #toolbar #jump{border:1px solid #d7d9ff;color:var(--blue);background:#f6f6ff}
 @media(max-width:1200px){#diff{display:none}}
 @media(max-width:890px){#toolbar #expand{font-size:0;gap:0}}
-@media(max-width:510px){#toolbar:has(#jump:not([hidden])) #expand,#toolbar:has(#jump:not([hidden])) #zoom{display:none}#toolbar #jump{font-size:11px;padding:7px 4px}#toolbar select{max-width:95px}}
+@media(max-width:510px){#toolbar:has(#jump:not([hidden])) #expand,#toolbar:has(#jump:not([hidden])) #zoom{display:none}#toolbar #jump{font-size:11px;padding:7px 4px}#toolbar select{max-width:clamp(95px,31vw,122px)}#toolbar:has(#jump:not([hidden])) select{max-width:95px}}
 .panel{position:relative}
 .stage{overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#adb9cc transparent}
 .stage>svg{position:static;display:block;overflow:hidden}

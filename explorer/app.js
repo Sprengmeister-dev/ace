@@ -176,15 +176,17 @@ function category(s){
 }
 function wrapTree(root,side){
  const full=$('mode').value==='full', other=comparing&&structure(rows[ranks[1-side]]);
+ const teaching=$('mode').value==='teaching'?teachingLabels(root):null;
  function wrap(node,depth){
    const chain=[node];
    let last=node;
    while(!full&&last.children.length===1){last=last.children[0];chain.push(last)}
    const branch=last.children.length>0, folded=branch&&folds[side].has(node.id);
    const delta=comparing&&chain.some(x=>!other.has(signature(x)));
-   const title=full?node.rule:node.label;
+   const display=teaching?.get(node);
+   const title=full?node.rule:display||node.label;
    const caption=folded?words(node):last.word;
-   return {node,chain,depth,branch,folded,delta,title,caption,children:folded?[]:last.children.map(c=>wrap(c,depth+1))};
+   return {node,chain,depth,branch,folded,delta,title,display,caption,children:folded?[]:last.children.map(c=>wrap(c,depth+1))};
  }
  return wrap(root,0);
 }
@@ -227,8 +229,8 @@ function createPane(panel,r,side){
    return '<path d="M'+a.x+' '+(a.y+15)+' C'+a.x+' '+middle+' '+b.x+' '+middle+' '+b.x+' '+(b.y-15)+'" stroke="'+color+'" stroke-width="1.7" fill="none"/>';
  }
  const content=edges.map(([a,b])=>link(a,b)).join('')+nodes.map((t,i)=>{
-   const {x,y,w,delta,title,node,chain}=t;
-   const [,fg,bg,line]=!comparing?palette[category(node.label)]:!delta?palette.X:side?palette.P:palette.S;
+   const {x,y,w,delta,title,display,node,chain}=t;
+   const [,fg,bg,line]=!comparing?palette[category(display||node.label)]:!delta?palette.X:side?palette.P:palette.S;
    const changed=chain.filter(n=>comparing&&!structure(rows[ranks[1-side]]).has(signature(n)));
    const caption=t.caption||'';
    const word=caption.length>21?caption.slice(0,19)+'…':caption;
@@ -243,7 +245,7 @@ function createPane(panel,r,side){
    return `<g transform="translate(${x} ${y})">
    ${caption?`<path d="M0 17V${baseline-y-21}" stroke="#a6b6cf" stroke-width="1.5" stroke-dasharray="4 4"/>
    ${captionSVG}`:''}
-   <g class="node" data-rules="${esc(chain.map(n=>n.rule).join(' → '))}" data-label="${esc(node.label)}" data-n="${i}" tabindex="0" role="button" aria-label="${esc(title+' '+words(node)+' – Merkmale')}">
+   <g class="node"${display?' data-display="'+display+'"':''} data-rules="${esc(chain.map(n=>n.rule).join(' → '))}" data-label="${esc(node.label)}" data-n="${i}" tabindex="0" role="button" aria-label="${esc(title+' '+words(node)+' – Merkmale')}">
    <rect x="${-w/2}" y="-17" width="${w}" height="34" rx="9" fill="${bg}" stroke="${delta?fg:line}" stroke-width="${delta?2:1.25}"/>
    <text y="5" fill="${fg}" font-weight="600">${esc(title)}</text>
    ${changed.length?`<circle cx="${w/2-1}" cy="-15" r="5" fill="${fg}" stroke="white" stroke-width="1.5"/>`:''}
@@ -689,6 +691,7 @@ function dialog(title,body){
 $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Gib einen deutschen Satz ein und drücke <b>Enter</b>. ACE läuft auf diesem Mac. Ein neuer Satz ersetzt das aktuelle Ergebnis.</p>
 <p><b>Syntaxbaum</b> · Mit − und + klappst du Phrasen zu und auf. Ein Klick auf eine Wortform öffnet direkt den Lexikoneintrag dieser Analyse. Ein Klick auf den Knoten zeigt seine Merkmale. „Kompakt“ fasst Regeln mit nur einer Tochter zusammen. Im Merkmalsfenster kannst du jede dieser Regeln einzeln wählen.</p>
+<p><b>Didaktisch</b> · Wähle im Baummenü „Didaktisch“. In „Der Mann sieht die Frau“ erscheint „sieht die Frau“ als Verbalphrase (VP). Das Subjekt „Der Mann“ steht davor. Der Tooltip zeigt auch die GG-Bezeichnung S/NP-nom-sg. Bei einem vorangestellten Objekt wie in „Den Hund sieht der Mann“ bleibt die Lücke sichtbar.</p>
 <p><b>Begriffshilfe</b> · Zeige mit der Maus auf ein Kürzel im Baum, in der Matrix oder in der Semantik. Mit Tab oder durch Antippen erhältst du dieselbe Erklärung. Escape schließt sie. DE und EN ändern die Sprache der Oberfläche. Die Grammatik analysiert deutsche Sätze.</p>
 <p><b>Merkmalsmatrix</b> · „Kern“ zeigt eine Auswahl. +N blendet weitere Attribute ein. Kursive Typen öffnen Teilmatrizen. Ein Klick auf eine gerahmte Nummer zeigt alle zugehörigen Pfade. „Alle Merkmale“ zeigt auch die Listenstruktur von ACE. Suche nach Attribut, Typ, Pfad oder #Nummer.</p>
 <p><b>Navigation</b> · Ziehe den Baum zum Verschieben. Horizontal scrollst du mit dem Trackpad, der Leiste unter dem Baum oder Umschalt + Mausrad. Strg + Mausrad zoomt. Das Rahmensymbol passt den Baum ein.</p>
@@ -697,6 +700,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>ACE 0.9.34 · GG (1311) · bis 500 Analysen pro Satz</p>`,`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
 <p><b>Syntax tree</b> · Use − and + to collapse and expand phrases. Select a word to open its lexical entry, or a node to see its features. Compact mode groups rules with a single child. Choose each rule separately in the feature panel.</p>
+<p><b>Teaching view</b> · Select “Teaching view” in the tree menu. In “Der Mann sieht die Frau”, the words “sieht die Frau” appear as a verb phrase (VP). The subject “Der Mann” comes first. The tooltip also shows the GG label S/NP-nom-sg. A fronted object, as in “Den Hund sieht der Mann”, keeps its gap label.</p>
 <p><b>Definitions</b> · Hover over a label in the tree, matrix or semantics view. You can also use Tab or tap a term. Escape dismisses the explanation. DE and EN change the interface language. The grammar analyzes German sentences.</p>
 <p><b>Feature matrix</b> · Core shows selected features. +N reveals more. Select an italic type to open its matrix or a boxed number to see all paths sharing that value. All features includes the internal list structure. Search by feature, type, path or #number.</p>
 <p><b>Navigation</b> · Drag the tree to move it. Scroll horizontally with the trackpad, the bar below the tree or Shift + mouse wheel. Ctrl + mouse wheel zooms. The frame icon fits the tree to the window.</p>
@@ -718,7 +722,8 @@ $('export').onclick=()=>{
    svg.querySelectorAll('.fold').forEach(el=>el.remove());
    svg.querySelectorAll('[data-label]').forEach(el=>{
     const title=document.createElementNS(svg.namespaceURI,'title');
-    title.textContent=treeHint(el.dataset.label)+' · '+el.dataset.rules;
+    const {label,display,rules}=el.dataset;
+    title.textContent=(display?display+' · GG '+label+' · ':'')+treeHint(label,display)+' · '+rules;
     el.prepend(title);el.removeAttribute('aria-describedby');
    });
    download('ACE-'+(ranks[side]+1)+'.svg',new XMLSerializer().serializeToString(svg),'image/svg+xml');
@@ -734,7 +739,14 @@ $('maximize').onclick=()=>{
  translateUI($('drawer').querySelector('.dhead'));
  $('maximize').setAttribute('aria-pressed',String(expanded));
 };
-$('mode').onchange=()=>{folds.forEach(f=>f.clear());render()};
+try{
+ const saved=localStorage.getItem('ace.treeMode');
+ if([...$('mode').options].some(o=>o.value===saved))$('mode').value=saved;
+}catch{}
+$('mode').onchange=()=>{
+ try{localStorage.setItem('ace.treeMode',$('mode').value)}catch{}
+ folds.forEach(f=>f.clear());render();
+};
 $('examples').onclick=()=>$('samples').hidden=!$('samples').hidden;
 for(const text of examples){
  const b=document.createElement('button');b.type='button';b.textContent=text;

@@ -1268,9 +1268,29 @@ struct lexeme	*get_leaf_lex(struct hypothesis	*hyp)
 	return hyp->edge->lex;
 }
 
+// A local phrase can still be underspecified (e.g. German "die Frau"
+// allows nominative and accusative). Recover the daughters in this reading
+// with their constraints from above, as in gen_extract_lexemes. Do not
+// specialize the cached hypothesis shared by different readings.
+struct dg *contextual_daughters(struct hypothesis *h, struct dg *context)
+{
+	if(g_mode != PARSING || h->edge->lex || !h->edge->rule ||
+	   !h->edge->have || (h->edge->have == 1 && context == h->dg))return NULL;
+
+	struct dg *rule = h->edge->rule->dg;
+	if(context != h->dg && unify_dg_tmp(context, rule, -1))goto failed;
+	for(int i = 0; i < h->edge->have; i++)
+		if(unify_dg_tmp(h->rhslist[i]->dg, rule, i))goto failed;
+	return finalize_tmp(rule, 0); // keep ARGS for daughter_position()
+
+failed:
+	forget_tmp();
+	return NULL; // fall back to the local structures for robust parses
+}
+
 void print_hypothesis_from(struct hypothesis *hyp, int (*print)(const char *fmt,...), int	labelled, int	_from)
 {
-	void	print_tree0(struct hypothesis *hyp, int from, char	**genwordforms)
+	void	print_tree0(struct hypothesis *hyp, int from, char **genwordforms, struct dg *context)
 	{
 		int i;
 		struct edge *e = hyp->edge;
@@ -1285,7 +1305,7 @@ void print_hypothesis_from(struct hypothesis *hyp, int (*print)(const char *fmt,
 				for(i=0;i<nforms;i++)
 					forms[i] = type_to_string(l->stem[i]);
 				inflect_mwe_chain(nforms, forms, hyp);
-				print_tree0(hyp, from, forms);
+				print_tree0(hyp, from, forms, context);
 				return;
 			}
 		}
@@ -1314,14 +1334,20 @@ void print_hypothesis_from(struct hypothesis *hyp, int (*print)(const char *fmt,
 		if(!labelled)
 			print(" (%d %s%s%s %f %d %d", hyp->eid, sign, udx_at, udx_type,
 							hyp->score, from, from+hyp->toklen);
-		else print(" (\"%s\"", label_dag(hyp->dg, "?"));
+		else print(" (\"%s\"", label_dag(context, "?"));
 		if(e->have)
 		{
+			struct slab_state before;
+			if(labelled)get_slabstate(&before);
+			struct dg *parent = labelled ? contextual_daughters(hyp, context) : NULL;
 			for(i=0;i<e->have;i++)
 			{
-				print_tree0(hyp->rhslist[i], from, genwordforms);
-				from += hyp->rhslist[i]->toklen;
+				struct hypothesis *child = hyp->rhslist[i];
+				struct dg *dg = parent ? daughter_position(parent, i) : child->dg;
+				print_tree0(child, from, genwordforms, dg);
+				from += child->toklen;
 			}
+			if(labelled)set_slabstate(&before);
 		}
 		else if(e->lex)
 		{
@@ -1387,7 +1413,7 @@ void print_hypothesis_from(struct hypothesis *hyp, int (*print)(const char *fmt,
 		assert(root != NULL);
 		print(" (%s", root);
 	}
-	print_tree0(hyp, _from, NULL);
+	print_tree0(hyp, _from, NULL, hyp->dg);
 	if(derivations_include_roots)print(")");
 	//set_slabstate(&st);
 	stop_timer(timer, 1);

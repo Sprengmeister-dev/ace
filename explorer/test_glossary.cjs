@@ -15,6 +15,8 @@ for(const language of ['de','en']){
  assert.match(context.feature('SYNSEM.LOC.CAT.HEAD.SP-FORM'),en?/Separable/:/Abtrennbarer/);
  assert.match(context.feature('--SUBJAGR'),en?/Subject/:/Subjekt/);
  assert.match(context.treeHint('NP-nom-sg'),en?/nominative singular/:/Nominativ, Einzahl/);
+ assert.match(context.treeHint('S/NP-nom-sg','VP'),en?/Verb phrase/:/Verbalphrase/);
+ assert.match(context.treeHint('S/NP-nom-sg'),en?/nominative singular/:/Nominativ, Einzahl/);
  assert.match(context.treeHint('EPS/?'),en?/gap/:/offene Stelle/);
  assert.match(context.typeHint('3-s-f'),en?/third person, singular, feminine/:/3. Person, Einzahl, weiblich/);
  assert.match(context.typeHint('na-s-f'),en?/nominative or accusative/:/Nominativ oder Akkusativ/);
@@ -26,6 +28,22 @@ for(const language of ['de','en']){
  assert.match(explanation,en?/2 participant roles/:/2 beteiligten Rollen/);
  assert.match(context.valueHint({key:'SUBJ',type:'future-type',fields:[]},x=>x,{}),en?/Subject/:/Subjekt/);
 }
+// The same surface label can result from different extraction rules.
+for(const [rule,gap,expected] of [
+ ['subj-slash-intro','NP-nom-sg',true],['subj-slash-intro','NP-nom-pl',true],
+ ['comp-slash-intro','NP-acc-sg',false],['comp-slash-intro','NP-nom-sg',false],
+ ['isect-slash-intro-vini','ADV',false],['subj-slash-intro','?',false]
+]){
+ const verb={rule,label:'V/'+gap,children:[]};
+ const phrase={rule:'h-comp',label:'S/'+gap,children:[verb]};
+ const parent={rule:'filler-h',label:'S',children:[phrase]};
+ const labels=context.teachingLabels(parent);
+ assert.equal(labels.get(phrase),expected?'VP':undefined);
+ assert.equal(labels.get(verb),expected?'V':undefined);
+ assert.equal(labels.has(parent),false);
+ assert.equal(phrase.label,'S/'+gap);
+}
+assert.equal(context.english('Didaktisch'),'Teaching view');
 assert.equal(context.english(' · Kante 57 · Score 1.000'),' · Edge 57 · Score 1.000');
 assert.equal(context.english('1 Treffer'),'1 match');
 assert.equal(context.english('2 Unterschiede →'),'2 differences →');

@@ -1,0 +1,6 @@
+--- a/ace/config.tdl
++++ b/ace/config.tdl
+@@ -32,2 +32,3 @@
+ label-path                := LABEL-NAME.
++recursive-label-path-in-label := SYNSEM LOC.
+ recursive-label-path-in-sign := SYNSEM NONLOC SLASH LIST FIRST.
