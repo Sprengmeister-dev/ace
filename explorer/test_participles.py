@@ -22,6 +22,30 @@ class Participles(unittest.TestCase):
         self.assertTrue(result['analyses'], text)
         return result['analyses']
 
+    def test_reflexive_entertainment(self):
+        for text in ('Sie haben sich unterhalten.', 'Sie haben sich nicht unterhalten.',
+                     'Sie hatten sich unterhalten.', 'Sie werden sich unterhalten haben.',
+                     'Sie haben sich über das Buch unterhalten.'):
+            with self.subTest(text=text):
+                rows = self.readings(text)
+                self.assertTrue(all(HAVE not in relations(row) for row in rows))
+                self.assertTrue(any('unterhalten-v-6898' in row['udf'] for row in rows))
+                if 'über' in text:
+                    self.assertTrue(any('unterhalten_ueber-var' in row['udf'] for row in rows))
+
+        # Preserve the perfect with a modifier and ordinary passive inflection.
+        self.assertTrue(any('haben-aux-gen' in row['udf']
+                            for row in self.readings('Sie haben sich gut unterhalten.')))
+        self.assertTrue(any('unterhalten-v-6898' in row['udf']
+                            for row in self.readings('Die Kinder wurden unterhalten.')))
+
+    def test_independent_patient_is_sense_specific(self):
+        for text in ('Er hat die Frau unterhalten.', 'Sie haben die Kinder gut unterhalten.',
+                     'Sie hat sich gewaschen.', 'Sie hat sich geschminkt.'):
+            with self.subTest(text=text):
+                rows = self.readings(text)
+                self.assertEqual({HAVE in relations(row) for row in rows}, {False, True})
+
     def test_future_perfect_keeps_both_pp_attachments(self):
         data = parse('Wird der Mann die Frau mit dem Fernglas gesehen haben?')
         self.assertEqual((len(data['analyses']), data['groups']), (2, 2))

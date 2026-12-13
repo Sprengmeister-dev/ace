@@ -234,6 +234,8 @@ ADJ-ORTH|Groß- oder Kleinschreibung des Adjektivs. Sie hilft, „müde“ von e
 --STATE|Verbindet einen beschriebenen Zustand mit dem Satzteil, für den er gilt.|Links a state to the part of the sentence it describes.
 --STATE-HOLDER|Wer oder was ist in diesem Zustand? Bei „Er hat das Fenster geöffnet“ kann das Fenster geöffnet sein.|Who or what is in this state? In “Er hat das Fenster geöffnet”, the window can be in the open state.
 --STATE-REQ|Verlangt das Verb hier einen Zustand des Objekts? Das gilt für „haben“ in der Bedeutung „etwas in einem Zustand haben“.|Does the verb require a state of the object here? This applies when “haben” means having something in a certain state.
+--INDEPENDENT-PATIENT|Ist der Betroffene unabhängig vom Subjekt? Bei „sich“ ist das ausgeschlossen. Manche Verben brauchen diese Unabhängigkeit nur für die Zustandslesart mit „haben“.|Can the affected participant be independent of the subject? Reflexive “sich” rules this out. Some verbs require it only for a state reading with “haben”.
+independent-state-transitive-le|Bei diesem Verb kann „haben“ einen Objektzustand nur mit einem eigenständigen Betroffenen beschreiben. Das Perfekt bleibt möglich.|With this verb, “haben” can describe an object state only with an independent patient. The perfect remains possible.
 --STATE-OK|Kann das Partizip hier einen Zustand des Objekts bezeichnen? Ein Minus schließt diese Deutung aus. Die Perfektform bleibt möglich.|Can the participle describe a state of the object here? A minus rules out that reading. The perfect tense remains available.
 PUNCT SIGNPUNCT|Satzzeichen und ihre grammatische Funktion in dieser Gruppe.|Punctuation and its grammatical role in this phrase.
 LPUNCT|Satzzeichen am linken Rand.|Punctuation at the left edge.

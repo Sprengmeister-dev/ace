@@ -1,0 +1,62 @@
+GG 1314 | 11 | Reflexive patients and object states
+Modified by Nicolai Kilian on 2026-12-13.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/le-types.tdl b/le-types.tdl
+index fcc8b45..270013f 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -1007,6 +1007,13 @@ trans-nerg-str-verb-le :=
+ nonresult-transitive-le := trans-nerg-str-verb-le &
+     [ SYNSEM.LOC.CONT.HOOK.INDEX.--STATE.--STATE-OK - ].
+ 
++;;; Activity senses for which an object state with lexical haben
++;;; requires an independent patient. Only the secondary-predicate rule
++;;; transmits the host's positive state demand to --STATE-OK.
++independent-state-transitive-le := trans-nerg-str-verb-le &
++    [ SYNSEM.LOC.CONT [ HOOK.INDEX.--STATE.--STATE-OK #independent,
++                        KEY.ARG2.--INDEPENDENT-PATIENT #independent ] ].
++
+ trans-nerg-str-no-refl-verb-le :=
+ 				 trans-nerg-str-verb-le &
+ 				 [SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC.CONT.HOOK.INDEX non_refl_ind].
+diff --git a/lexicon.tdl b/lexicon.tdl
+index 5a3c3b5..d4644c5 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -438435,7 +438435,7 @@ unterhalt-n := count-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-unterhalten-v-6898 := trans-nerg-str-verb-le &
++unterhalten-v-6898 := independent-state-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "unterhalt" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+diff --git a/mrsbasic.tdl b/mrsbasic.tdl
+index c8f42b4..2314035 100644
+--- a/mrsbasic.tdl
++++ b/mrsbasic.tdl
+@@ -24,8 +24,11 @@ modal-type := *avm* &
+  [ MODAL bool ].
+ 
+ 
++;;; Keep this on individual to avoid coercing an unbound patient to
++;;; ref-ind. Only refl_ind rules out an independent patient here.
+ individual :=
+ 	     handle_or_individual &
++	     [ --INDEPENDENT-PATIENT bool ] &
+ 	     --top-type &
+ 	     --bnd-type &
+ 	     sort-type &  [--sind *sort*,
+@@ -211,7 +214,7 @@ qeq := outscopes &
+ ref-ind := index & ref-ind-or-event.
+ expl-ind := index.
+ 
+-refl_ind := ref-ind.
++refl_ind := ref-ind & [ --INDEPENDENT-PATIENT - ].
+ non_refl_ind := ref-ind.
+ 
+ ref-ind-or-event := individual. 
