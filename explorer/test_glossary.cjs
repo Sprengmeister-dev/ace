@@ -11,9 +11,12 @@ for(const file of ['language.js','glossary.js']){
 for(const language of ['de','en']){
  vm.runInContext('language="'+language+'"',context);
  const en=language==='en';
- for(const key of ['--ADDRESS','--AGR-IMP','--AGR-REF','--TIME-PRED','--TIME-FRONT','--POST-TIME','--POST-CLASS','--LOCAL-HOST','--ADJ-PRD','--VERBAL-PRD','--NONSGF-TPC']){
+ for(const key of ['--NN-SITE','--ADDRESS','--AGR-IMP','--AGR-REF','--TIME-PRED','--TIME-FRONT','--POST-TIME','--POST-CLASS','--LOCAL-HOST','--ADJ-PRD','--VERBAL-PRD','--NONSGF-TPC']){
   assert.ok(context.feature(key)?.length>30,key);
  }
+ assert.match(context.predicate('compound_rel'),en?/modifier/:/Grundwort/);
+ assert.match(context.ruleHint('nn-sprach_infl_rule'),en?/gender/:/Genus/);
+ assert.match(context.typeHint('compound-noun-synsem'),en?/gender/:/Genus/);
  assert.match(context.typeHint('surprise'),en?/surprise/:/Erstaunens/);
  assert.match(context.predicate('_an+sehen_v_surprise_rel'),en?/idiom/:/Redewendung/);
  assert.match(context.ruleHint('imp-addr-silr'),en?/command/:/Aufforderung/);

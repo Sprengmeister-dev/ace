@@ -504,6 +504,7 @@ function meaningMap(m,{withLedger=true}={}){
  const titles={q:L('Bestimmung','Determiner'),v:L('Vorgang','Event'),n:L('Person oder Sache','Referent'),
   a:L('Eigenschaft oder Angabe','Property or modifier'),p:L('Bezug','Link'),x:L('Satzverbindung','Clause link')};
  const special={
+  compound_rel:L('Wortbildung','Compound'),
   named_rel:L('Name','Name'),poss_rel:L('Zugehörigkeit','Possession'),subord_rel:L('Unterordnung','Subordination'),
   topic_d_rel:L('Thema','Topic'),focus_d_rel:L('Hervorhebung','Focus'),
   'topic-or-focus_d_rel':L('Thema oder Hervorhebung','Topic or focus'),

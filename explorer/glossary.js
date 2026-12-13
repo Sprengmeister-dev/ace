@@ -11,6 +11,7 @@ function glossary(rows){
  return key=>map.get(key)?.();
 }
 const attribute=glossary(`
+--NN-SITE|Zeigt, worauf sich ein weiterer linker Wortteil bezieht. In „Spracherkennungssoftware“ bestimmt „Sprach-“ die Erkennung näher.|Identifies the target for the next left constituent. In “Spracherkennungssoftware”, “Sprach-” specifies the kind of recognition.
 SYNSEM SYSEM|Verbindet Satzbau und Bedeutung. Bei „sieht“ steht hier, welche Ergänzungen das Verb braucht und wer wen sieht.|Links syntax and meaning. For “sieht” (sees), this tells us which phrases the verb needs and who sees whom.
 LOC LOCAL|Was die Wortgruppe selbst ausmacht, etwa ihre Wortart, ihre Ergänzungen und ihre Bedeutung.|Properties of the phrase itself, such as its category, complements and meaning.
 NONLOC|Verbindungen zu anderen Satzteilen über Wortgrenzen hinweg. In „Wen siehst du?“ gehört „wen“ zum Verb „siehst“.|Links across a distance. In “Wen siehst du?” (Who do you see?), “wen” fills the object position of “siehst”.
@@ -540,6 +541,7 @@ function agreement(t){
 }
 
 const relations=glossary(`
+compound_rel|Verknüpft die Teile eines zusammengesetzten Nomens. ARG1 bezeichnet das Grundwort, ARG2 den bestimmenden Teil. Die genaue Beziehung bleibt offen.|Links the parts of a compound noun. ARG1 identifies the head and ARG2 the modifier. The exact relation remains open.
 _an+sehen_v_surprise_rel _an+schauen_v_surprise_rel _an+gucken_v_surprise_rel|Diese Redewendung drückt Überraschung aus. Ein Akkusativobjekt ist hier nicht vorgesehen.|This idiom expresses surprise. It takes no accusative object.
 q-tag|Die Rückfrage bittet um Bestätigung. ARG1 verweist auf den gesamten Inhalt, auf den sie sich bezieht.|The tag asks for confirmation. ARG1 refers to the entire content being confirmed.
 _def_q_rel|Bestimmter Artikel. Es geht um etwas Identifizierbares wie „der Hund“.|Definite article. Refers to something identifiable, as in “the dog”.
@@ -568,6 +570,7 @@ function predicate(t){
 }
 
 function typeHint(t){
+ if(t==='compound-stem-lrule'||t==='compound-noun-synsem'||/^nn-.+_infl_rule$/.test(t))return ruleHint(t);
  if(t.startsWith('q-tag-rule')||t==='confirmation-tag-rule')return ruleHint(t);
  const name=t.replace(/_min\d*$/,'');
  if(atomic(t)||atomic(name))return atomic(t)||atomic(name);
@@ -607,6 +610,7 @@ function unitsFor(t){
  return t.replace('non-fin','nonfin').replace('non-prd','').split(/[-_]/).map(k=>names[k]).filter(Boolean).join(' · ');
 }
 function ruleHint(t){
+ if(t==='compound-stem-lrule'||t==='compound-noun-synsem'||/^nn-.+_infl_rule$/.test(t))return L('Setzt zwei Wortteile zusammen. Das rechte Nomen bestimmt Genus und Beugung, etwa „das Buch“ in „das Sprachbuch“.','Combines two word parts. The noun on the right determines gender and inflection, as in “das Buch” in “das Sprachbuch”.');
  if(/^(imp-h-subj|imp-subj-h|imp-addr-silr)$/.test(t))return L('Die Aufforderung nennt ausdrücklich, wer handeln soll, etwa „einer“ in „Hilf mir mal einer!“.','The command explicitly identifies who should act, as in “Hilf mir mal einer!”.');
  if(t==='imp-filler-h')return L('Eine Angabe wie „nun“ oder „jetzt“ steht vor dem Imperativ.','A modifier like “nun” or “jetzt” precedes the imperative.');
  if(/^imp-(object(-pl)?-h|comp-gap)$/.test(t))return L('Das Objekt steht vor dem Imperativ, etwa „das“ in „Das lies mal!“.','The object precedes the imperative, as in “Das lies mal!”.');

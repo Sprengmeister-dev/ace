@@ -13,6 +13,31 @@ def nodes(tree):
 
 
 class ExplorerTest(unittest.TestCase):
+    def test_compound_structure_and_spelling(self):
+        text = 'Die Spracherkennungssoftware funktioniert.'
+        rows = parse(text)['analyses']
+        self.assertTrue(rows)
+        for row in rows:
+            self.assertEqual(row['mrs'].count('compound_rel'), 2)
+            tree = list(nodes(row['tree']))
+            self.assertEqual([n['word'] for n in tree if 'word' in n], text.split())
+            self.assertEqual([n['rule'] for n in tree if n.get('rule', '').startswith('nn-')],
+                             ['nn-sprach_infl_rule', 'nn-erkennungs_infl_rule'])
+        # A guessed name may survive. Only a morphological analysis licenses a join.
+        for text, mode, expect in [
+                ('Der Arbeitsbericht ist gut.', 'DE', True),
+                ('Der Arbeitbericht ist gut.', 'DE', False),
+                ('Der Arbeitssbericht ist gut.', 'DE', False),
+                ('Das Strassenprojekt ist teuer.', 'DE', False),
+                ('Das Strassenprojekt ist teuer.', 'CH', True),
+                ('Das Straßenprojekt ist teuer.', 'DE', True)]:
+            rows = parse(text, spelling=mode)['analyses']
+            self.assertEqual(any('compound_rel' in r['mrs'] for r in rows), expect, (text, mode))
+            if text.startswith('Der ') and not expect:
+                self.assertFalse(rows, text)
+        for estimate in (False, True):
+            self.assertFalse(parse('Der Arbeitbericht ist gut.', estimate=estimate)['analyses'])
+
     def test_topic_and_nominal_question(self):
         for text, rule, pred in [
                 ('Ich weiss nicht, wovon sie geredet haben.', 'reden-von-v-5565', '_von_p_sel_rel'),
