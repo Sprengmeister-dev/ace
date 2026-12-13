@@ -12,6 +12,7 @@ brew install gcc@14 boost
 # GG 1311 only, once per fresh checkout
 patch -p1 -d /path/to/gg < apple-silicon/gg-labels.patch
 patch -p1 -d /path/to/gg < apple-silicon/gg-question-tags.patch
+patch -p1 -d /path/to/gg < apple-silicon/gg-punctuation.patch
 build/ace -g /path/to/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
 python3 apple-silicon/test.py --benchmark
@@ -58,11 +59,32 @@ On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Expl
 
 ### German question tags
 
-The [GG 1311 patch](apple-silicon/gg-question-tags.patch) updates the four dormant question-tag schemata for GG's current MRS representation. On an existing GG installation with the label patch, apply only the question-tag patch and rebuild the grammar image. Run `python3 explorer/test_question_tags.py` after rebuilding.
+The [GG 1311 patch](apple-silicon/gg-question-tags.patch) updates the four dormant question-tag schemata for GG's current MRS representation. Apply the patches in the order shown above, skipping any already installed. Run `python3 explorer/test_question_tags.py` after rebuilding.
 
 Try *Der Mann sieht die Frau mit dem Fernglas, nicht wahr?* The tree groups the host and Q-TAG under TURN. The tag's ARG1 scopes over the host through a qeq constraint. The question has its own index, so the assertion retains its original sentence force.
 
 The rules require a literal comma, a lowercase tag and one final question mark. They support *nicht wahr*, *oder*, *oder nicht* and *stimmt’s* (either apostrophe) after a complete verb-second clause, coordinated clauses or a predicative adjective such as *Schön, oder?* A verb-first yes/no question accepts only *oder nicht?* The geographical name *Oder* requires capitalization. Existing independent analyses, for example of *nicht wahr* as a negated adjective, remain available.
+
+### Punctuation and reported speech
+
+Apply [gg-punctuation.patch](apple-silicon/gg-punctuation.patch) after the two earlier GG 1311 patches. Rebuild the grammar for each ACE executable. Run `python3 -m unittest discover -s explorer -p 'test_*.py'` and `node explorer/test_semantics.cjs`. The patch targets parsing. Generation has not been validated.
+
+The analysis follows the open problems in [Kilian, chapter 8](https://www.grin.com/document/114333). REPP preserves word boundaries and quotation marks. Token mapping retains alternative readings for a colon and for a spaced ASCII hyphen between capitalized stems. GG checks matching delimiters through QPAIR. Clause type and valence determine whether a reporting verb can take the quoted content. The parenthesis rules keep a local sentence force on PAREN so the surrounding clause retains its own final mark. The GG switch stays at `strictpunct`.
+
+Try *Peter, wie sie meinte, schlief.*, *Er fragt: „Kommst du?“* and *Peter schläft (er kommt?).* An interrupted quotation currently needs one enclosing pair spanning the utterance and a matching internal pair with commas. Sentence titles with an internal question or exclamation mark and external punctuation have a dedicated apposition analysis. A single input can still have independent readings through GG's existing coordination and fragment rules.
+
+### Optional local retry
+
+After a failed parse the Explorer can offer a second attempt. Train the local model from [UD German GSD](https://universaldependencies.org/treebanks/de_gsd/index.html) training data ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). The second command optionally indexes the installed GG noun stems.
+
+```sh
+python3 explorer/word_classes.py /path/to/de_gsd-ud-train.conllu
+python3 explorer/word_classes.py --lexicon /path/to/gg/lexicon.tdl
+```
+
+Restart the local server after changing the model. The files stay under `build/`. The training file used here has SHA-256 `6cb1b600029292fb7bf60531a1d6d7824544791d732c0f7abae8102a2ac337bf`. The repository ships neither corpus nor weights.
+
+The retry sends the same token boundaries and punctuation to ACE in YY format. It estimates STTS tags for open-class words only. If REPP cannot be aligned to the input, the retry stops. For *Arbeits- und Freizeit*, a noun can be restored only when both compounds and a unique shared head occur in the local stem index. This is a lexical hypothesis. The tree shows the original wording and the expandable notice lists the forms and tags supplied to ACE. These hints can produce incorrect readings. They are never used automatically in regular parses.
 
 ### Exploring a reading
 

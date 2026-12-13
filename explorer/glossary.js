@@ -222,6 +222,8 @@ INFPUNCT --INF_PPAIR|Zeichensetzung rund um eine Infinitivgruppe.|Punctuation ar
 --LEFT_INFCOMMA|Komma vor der Infinitivgruppe.|Comma before the infinitive phrase.
 --RIGHT_INFCOMMA|Komma nach der Infinitivgruppe.|Comma after the infinitive phrase.
 --TRANS_INFCOMMA|Weitergabe der Kommainformation für eine Infinitivgruppe.|Passing on comma information for an infinitive phrase.
+QPAIR|Legt fest, welche öffnenden und schließenden Anführungszeichen zusammenpassen.|Specifies which opening and closing quotation marks form a pair.
+EMBEDDED-ONLY|Diese Form braucht eine übergeordnete Konstruktion, etwa ein Verb, das die Rede einleitet.|This form needs a larger construction, such as a verb introducing reported speech.
 PAREN|Einschub oder Klammerung innerhalb des Satzes.|Parenthetical expression or brackets inside the sentence.
 PAIRED --PAIRED PUNCTPAIR|Zusammengehörige Zeichen, etwa öffnende und schließende Klammer.|Matching punctuation, such as opening and closing brackets.
 --LEFT_SISTER_PAIRED|Ist die linke Nachbargruppe von zusammengehörigen Satzzeichen umgeben?|Is the adjacent phrase on the left enclosed by matching punctuation?
@@ -486,6 +488,10 @@ poss_rel|Zugehörigkeit, etwa die Beziehung zwischen „mein“ und „Hund“.|
 topic_d_rel|Markiert, worüber gesprochen wird.|Marks what the sentence is about.
 focus_d_rel|Markiert die besonders hervorgehobene Information.|Marks information in focus.
 topic-or-focus_d_rel|Dieser Teil ist Thema oder hervorgehobene Information.|Marks the topic or the information in focus.
+parenthesis_rel|Verknüpft einen selbstständigen Einschub mit der Stelle, an der er eingefügt wurde.|Links a self-contained aside to its host.
+v1-parenthesis_rel|Ein Begleitsatz gibt an, wer die Aussage macht oder einschätzt.|A reporting clause identifies the source of the statement or opinion.
+udef_communicat_rel|Eine Person oder Gruppe wird als Quelle genannt. Das Verb des Sagens bleibt unausgesprochen.|Names a source without an explicit reporting verb.
+title_rel|Der zitierte Satz ist der Titel des genannten Werks. Seine Satzart bleibt erhalten.|The quoted clause is the title of the work. It keeps its own sentence type.
 parg_d_rel|Verknüpft eine Rolle des Verbs mit einem Beteiligten in einer Passivkonstruktion.|Links a verb role with a participant in a passive construction.
 `);
 function predicate(t){
@@ -537,6 +543,13 @@ function unitsFor(t){
  return t.replace('non-fin','nonfin').replace('non-prd','').split(/[-_]/).map(k=>names[k]).filter(Boolean).join(' · ');
 }
 function ruleHint(t){
+ if(/^(direct-|colon-|report-colon)/.test(t))return L('Das Verb verlangt hier eine Aussage oder Frage als Ergänzung. Das Schlusszeichen der Rede bestimmt ihre eigene Satzart.','The verb takes a statement or question as its complement. The punctuation inside the quotation marks its own sentence type.');
+ if(/^(title-apposition|quoted-title)/.test(t))return predicate('title_rel');
+ if(/^(quoted-|quote-)/.test(t))return L('Die Anführungszeichen bilden ein Paar. Der Inhalt behält seine grammatische Funktion.','The quotation marks form a pair. The contents keep their grammatical role.');
+ if(/^(so-|wie-|nominal-)attribution|^interrupted-report|^v1-parenthesis/.test(t))return predicate('v1-parenthesis_rel');
+ if(/parenthetical-clause|^dash-(clause|parenthesis)/.test(t))return predicate('parenthesis_rel');
+ if(/^punct_(question|exclamation)_rparen/.test(t))return L('Das Satzzeichen vor der Klammer gehört nur zum Einschub.','The mark before the closing parenthesis belongs only to the aside.');
+ if(/^punct_ellipsis/.test(t))return L('Auslassungspunkte schließen hier die Aussage ab.','The ellipsis closes the statement here.');
  if(/^(q-tag-rule|confirmation-tag-rule)/.test(t))return L('Verbindet eine vollständige Äußerung mit einer kurzen Rückfrage wie „nicht wahr?“.','Combines a complete utterance with a short tag question such as “isn’t it?”.');
  if(/get-rpunct/.test(t))return L('Übernimmt die Satzart vom letzten Satzzeichen.','Reads the clause type from the final punctuation mark.');
  if(/punct/.test(t))return L('Regel zur Einbindung von Satzzeichen.','Rule attaching punctuation.');

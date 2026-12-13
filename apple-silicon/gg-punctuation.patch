@@ -1,0 +1,639 @@
+--- a/common.tdl
++++ b/common.tdl
+@@ -37,4 +37,5 @@
+ :include "pn.tdl".
+ :include "punctswitch.tdl".
++:include "quoted-types.tdl".
+ :end :type.
+ 
+@@ -99,4 +100,5 @@
+ :include "sgf-schemata.tdl".
+ :include "letter-rules.tdl".
++:include "quoted-rules.tdl".
+ :end :instance.
+ 
+@@ -109,4 +111,5 @@
+ ;:include "tiger.tdl".
+ :include "lexicon.tdl".
++:include "quoted-lex.tdl".
+ :include "GG.main.new.tdl".
+ :include "GG.main.skip.tdl".
+--- a/general-inflr.tdl
++++ b/general-inflr.tdl
+@@ -45,11 +45,11 @@
+ 
+ ; w/o .,!?;:
+-%(letter-set (!. abcdefghijklmnopqrstuvwxyzßäöüéà0123456789_]+\)"'))
++%(letter-set (!. abcdefghijklmnopqrstuvwxyzßäöüéà0123456789_]+\)"'“”»«＂))
+ 
+ ; w/o .,!?;:)
+-%(letter-set (!b abcdefghijklmnopqrstuvwxyzßäöüéà0123456789_]+"'))
++%(letter-set (!b abcdefghijklmnopqrstuvwxyzßäöüéà0123456789_]+"'“”»«＂))
+ 
+ ; w/o ,!?;:
+-%(letter-set (!, abcdefghijklmnopqrstuvwxyzßäöüéà0123456789._–]+"'))
++%(letter-set (!, abcdefghijklmnopqrstuvwxyzßäöüéà0123456789._–]+"'“”»«＂))
+ 
+ ;Alphanum 
+@@ -60,5 +60,5 @@
+ 
+ ; Alphanum + . + '")]
+-%(letter-set (!o abcdefghijklmnopqrstuvwxyzßäöüéà0123456789_]\)"'.))
++%(letter-set (!o abcdefghijklmnopqrstuvwxyzßäöüéà0123456789_]\)"'.“”»«＂))
+ 
+ ; Alphanum + .,!? + '")]
+--- a/punct-inflr.tdl
++++ b/punct-inflr.tdl
+@@ -5,4 +5,8 @@
+ 
+ ;;; Copyright: DFKI GmbH
++
++punct_ellipsis_orule :=
++%suffix (!. !.…)
++punctuation_period_rule.
+ 
+ punct_period_orule :=
+@@ -56,5 +60,13 @@
+ punct_rparen_orule :=
+ %suffix (!b !b\))
+-punctuation_rparen_rule.
++punctuation_rparen_rule & [ SIGNPUNCT.PAREN.MSGPRED prop ].
++
++punct_question_rparen_orule :=
++%suffix (!. !.\?\))
++gg-inner-rparen & [ SIGNPUNCT.PAREN.MSGPRED punct-ques ].
++
++punct_exclamation_rparen_orule :=
++%suffix (!. !.\!\))
++gg-inner-rparen & [ SIGNPUNCT.PAREN.MSGPRED punct-prop-comm ].
+ 
+ ; word_dot_to_period_punct_orule :=  
+--- /dev/null
++++ b/quoted-lex.tdl
+@@ -0,0 +1,107 @@
++quote-de-open := gg-open-le &
++ [ MORPH.LIST.FIRST.STEM < "„" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "de",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-de-close := gg-close-le &
++ [ MORPH.LIST.FIRST.STEM < "“" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "de",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-de-speech-open := gg-speech-open-le &
++ [ MORPH.LIST.FIRST.STEM < ":„" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "de",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-de-suspend := gg-suspend-le &
++ [ MORPH.LIST.FIRST.STEM < "_suspend_“" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "de",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-en-open := gg-open-le &
++ [ MORPH.LIST.FIRST.STEM < "“" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "en",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-en-close := gg-close-le &
++ [ MORPH.LIST.FIRST.STEM < "”" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "en",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-en-speech-open := gg-speech-open-le &
++ [ MORPH.LIST.FIRST.STEM < ":“" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "en",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-en-suspend := gg-suspend-le &
++ [ MORPH.LIST.FIRST.STEM < "_suspend_”" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "en",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-book-open := gg-open-le &
++ [ MORPH.LIST.FIRST.STEM < "»" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "book",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-book-close := gg-close-le &
++ [ MORPH.LIST.FIRST.STEM < "«" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "book",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-book-speech-open := gg-speech-open-le &
++ [ MORPH.LIST.FIRST.STEM < ":»" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "book",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-book-suspend := gg-suspend-le &
++ [ MORPH.LIST.FIRST.STEM < "_suspend_«" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "book",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-ch-open := gg-open-le &
++ [ MORPH.LIST.FIRST.STEM < "«" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "ch",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-ch-close := gg-close-le &
++ [ MORPH.LIST.FIRST.STEM < "»" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "ch",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-ch-speech-open := gg-speech-open-le &
++ [ MORPH.LIST.FIRST.STEM < ":«" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "ch",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-ch-suspend := gg-suspend-le &
++ [ MORPH.LIST.FIRST.STEM < "_suspend_»" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "ch",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-ascii-open := gg-open-le &
++ [ MORPH.LIST.FIRST.STEM < "＂" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "ascii",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-ascii-close := gg-close-le &
++ [ MORPH.LIST.FIRST.STEM < "＂" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "ascii",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-ascii-speech-open := gg-speech-open-le &
++ [ MORPH.LIST.FIRST.STEM < ":＂" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "ascii",
++   TOKENS.+LIST *native-trait-list* ].
++
++quote-ascii-suspend := gg-suspend-le &
++ [ MORPH.LIST.FIRST.STEM < "_suspend_＂" >,
++   SYNSEM.LOC.CAT.HEAD.QPAIR "ascii",
++   TOKENS.+LIST *native-trait-list* ].
++
++wie-attribution-marker := *dummy* &
++ [ SYNSEM.LKEYS.MCLASS pclass, MORPH.LIST.FIRST.STEM < "wie" >,
++   SYNSEM.LOC.CAT.HEAD gg-as-head, TOKENS.+LIST *native-trait-list* ].
++
++report-colon := gg-delimiter-le &
++ [ MORPH.LIST.FIRST.STEM < "_report_colon_" >, SYNSEM.LOC.CAT.HEAD gg-colon-head,
++   TOKENS.+LIST *native-trait-list* ].
+--- /dev/null
++++ b/quoted-rules.tdl
+@@ -0,0 +1,47 @@
++quoted-constituent := gg-basic-quote.
++quoted-before-punct := gg-plain-quote &
++ [ SIGNPUNCT #p,
++   ARGS < [], [ SIGNPUNCT.RPUNCT no_punct_min ],
++          [ SIGNPUNCT #p & [ RPUNCT comma_or_clause_or_semicol_min ] ] > ].
++quoted-sentence := basic-additional-get-rpunct-msgpred-rule-type &
++ [ SYNSEM.V2 v2, ARGS < gg-plain-quote &
++   [ SYNSEM.V2 v2, SIGNPUNCT.RPUNCT clause_or_no_punct_min ] > ].
++direct-speech := gg-report-complement &
++ [ ARGS < [], head-filler-rule-type, [] >,
++   SYNSEM complete-v2-comp-synsem & [ LOC.CONT.HOOK.INDEX.SF prop ] ].
++direct-question := gg-report-complement &
++ [ SYNSEM complete-int-clause-synsem & [ LOC.CONT.HOOK.INDEX.SF ques ] ].
++
++so-attribution := gg-attribution &
++ [ ARGS < [ SYNSEM.LOC.CAT.HEAD so-dummy-head ],
++          [ SYNSEM.LOC.CAT.HEAD initial_+_fin-verb-head ] > ].
++wie-attribution := gg-attribution &
++ [ ARGS < [ SYNSEM.LOC.CAT.HEAD gg-as-head ],
++          [ SYNSEM.LOC.CAT.HEAD initial_-_fin-verb-head ] > ].
++
++parenthetical-clause := gg-bracketed-clause &
++ [ SIGNPUNCT [ RPUNCT #right, PAIRED #pp, PUNCTPAIR #pair ],
++   ARGS < [], [ SIGNPUNCT [ RPUNCT #right & clause_punct_min, PAIRED #pp, PUNCTPAIR #pair ] ] > ].
++
++medial-parenthetical-clause := gg-bracketed-clause &
++ [ SIGNPUNCT #host,
++   ARGS < [ SIGNPUNCT #host ], [ SIGNPUNCT.RPUNCT paren_punct_min ] > ].
++
++quoted-title := gg-title.
++title-apposition := gg-supplement &
++ [ SIGNPUNCT #p, C-CONT.RELS.LIST.FIRST.PRED "title_rel",
++   ARGS < [ SYNSEM saturated-ref-noun-synsem ], gg-title & [ SIGNPUNCT #p ] > ].
++
++interrupted-report := gg-interruption.
++dash-clause := gg-dash-aside.
++dash-parenthesis := gg-supplement &
++ [ SIGNPUNCT #host, C-CONT.RELS.LIST.FIRST.PRED "parenthesis_rel",
++   ARGS < [ SYNSEM [ LEX +, PHRASE - ], SIGNPUNCT #host ], gg-dash-aside > ].
++
++nominal-attribution := gg-nominal-attribution.
++
++colon-statement := gg-colon-complement &
++ [ ARGS < [], head-filler-rule-type >,
++   SYNSEM complete-v2-comp-synsem & [ LOC.CONT.HOOK.INDEX.SF prop ] ].
++colon-question := gg-colon-complement &
++ [ SYNSEM complete-int-clause-synsem & [ LOC.CONT.HOOK.INDEX.SF ques ] ].
+--- /dev/null
++++ b/quoted-types.tdl
+@@ -0,0 +1,143 @@
++;;; Balanced quotation, independent of the valence of the quoted constituent.
++gg-quote-head := dummy-head & [ QPAIR string ].
++gg-open-head := gg-quote-head.
++gg-speech-open-head := gg-quote-head.
++gg-suspend-head := gg-quote-head.
++gg-close-head := gg-quote-head & possib-sent-final-head.
++
++gg-delimiter-le := punct-dummy &
++ [ SYNSEM.LKEYS.MCLASS pclass, SIGNPUNCT no_sign_punct ].
++gg-open-le := gg-delimiter-le & [ SYNSEM.LOC.CAT.HEAD gg-open-head ].
++gg-speech-open-le := gg-delimiter-le & [ SYNSEM.LOC.CAT.HEAD gg-speech-open-head ].
++gg-suspend-le := gg-delimiter-le & [ SYNSEM.LOC.CAT.HEAD gg-suspend-head ].
++gg-close-le := gg-delimiter-le & [ SYNSEM.LOC.CAT.HEAD gg-close-head ].
++
++gg-delimited := ternary-sign &
++ [ LR lr-syntax_min,
++   ARGS < [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD gg-quote-head & [ QPAIR #pair ] ],
++          [ SYNSEM.LEX-COMPLETE +, RESTR-COLL.SPANNING-ONLY - ],
++          [ SYNSEM.LOC.CAT.HEAD gg-close-head & [ QPAIR #pair ] ] > ].
++
++gg-quoted-phrase := gg-delimited &
++ [ RESTR-COLL.GOT-RPUNCT-MSGPRED #got, SYNSEM #synsem & [ LEX-COMPLETE + ], VF #vf,
++   ARGS < [], [ SYNSEM #synsem, VF #vf, RESTR-COLL.GOT-RPUNCT-MSGPRED #got ], [] > ].
++
++gg-plain-quote := gg-quoted-phrase &
++ [ ARGS < [ SYNSEM.LOC.CAT.HEAD gg-open-head ], [], [] > ].
++
++gg-inner-punct := gg-quoted-phrase &
++ [ SIGNPUNCT #p,
++   ARGS < [], [ SIGNPUNCT #p ], [ SIGNPUNCT.RPUNCT no_punct_min ] > ].
++
++gg-basic-quote := gg-plain-quote & gg-inner-punct.
++
++;; The colon opens a complement. Only the matrix verb can license it.
++gg-colon-head := dummy-head.
++gg-report := grammar-rule &
++ [ SYNSEM [ LOC [ CAT.HEAD.EXTRA na_or_+, SGF sgf-lor-lee-,
++                  ANC anc-inher & [ SELF <! !>, ACTIVE <! !>, INERT <! !> ],
++                  CONT #cont, ADJUNCTION unmodifiable ],
++            NONLOC #nl, QUE #que, CAT-CHANGE +, LEX -, PHRASE +,
++            PUNCT.--LEFT_SISTER_RPUNCT no_punct_min ],
++   RESTR-COLL [ GOT-RPUNCT-MSGPRED -, EMBEDDED-ONLY + ],
++   SIGNPUNCT [ PUNCTPAIR #pair, PAIRED #pair, RPUNCT period_punct_min & [ MSGPRED prop ] ],
++   ARGS < [ KEY-ARG + ],
++          [ SYNSEM complete-comp-fin-verb-synsem &
++            [ V2 v2, LOC.CONT #cont & [ HOOK.INDEX.SF #force ], NONLOC #nl, QUE #que ],
++            RESTR-COLL.SPANNING-ONLY -,
++            SIGNPUNCT.RPUNCT clause_punct_min & [ MSGPRED #force ] ], ... > ].
++
++;; A regular binary rule would identify --PUNCT on both daughters.
++;; Here the complement and the host must retain independent force.
++gg-colon-complement := gg-report &
++ [ LR lr-syntax_min, ARGS < sign & [ SYNSEM.LOC.CAT.HEAD gg-colon-head ], sign > ].
++
++gg-report-complement := gg-report & gg-delimited &
++ [ ARGS < [ SYNSEM.LOC.CAT.HEAD gg-speech-open-head ], [],
++          [ SIGNPUNCT.RPUNCT no_punct_min ] > ].
++
++;; Markers select a finite projection with its clausal argument still open.
++;; Only the existing attribution schemata consume the resulting head.
++gg-as-head := dummy-head.
++gg-marked-parenth-head := gg-attribution-head.
++gg-attribution := binary-sign &
++ [ LR lr-syntax_min, SIGNPUNCT [ LPUNCT #lp, PAREN #pa, RPUNCT #rp, PUNCTPAIR #pp, PAIRED #pd ],
++   SYNSEM [ LOC [ CAT [ HEAD gg-marked-parenth-head, SUBCAT #val, SUBJ <> ], CONT #cont ],
++            NONLOC #nl, V2 non_v2, LEX -, PHRASE +, LEX-COMPLETE + ],
++   ARGS < [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD dummy-head, SIGNPUNCT.LPUNCT #lp ],
++          [ SYNSEM [ LOC [ CAT [ SUBJ <>, SUBCAT #val & <! v2-comp-or-comp-synsem !> ],
++                           CONT #cont ], NONLOC #nl & [ SLASH <! !> ], V2 non_v2 ],
++            SIGNPUNCT [ LPUNCT advers_comma_punct_min, PAREN #pa, RPUNCT #rp, PUNCTPAIR #pp, PAIRED #pd ] ] > ].
++
++;; Inside a parenthesis the terminal mark belongs to the embedded clause.
++;; A single suffix consumes the adjacent pair so --PUNCT stays available
++;; to the host, even when its verb and the aside have different forces.
++gg-inner-rparen := punctuation_rparen_rule & punctuation_possib_sent_fin_rule &
++ [ ARGS < [ SIGNPUNCT.RPUNCT no_punct_min ] > ].
++
++;; Preserve host valence and connect the two semantic indices. The
++;; construction determines the predicate and the punctuation boundary.
++gg-supplement := head-first-rule & head-constr-2-rule &
++ inher-left-sister-pnctpr-binary-rule-type &
++ [ SYNSEM [ LOC [ CAT #cat, UNIAGR #agr, ANC #anc, CONT.HOOK #hook ],
++            NONLOC #nl, LEX #lex, PHRASE #ph, LEX-COMPLETE +, QUE #que ],
++   C-CONT [ RELS <! [ LBL #lbl, ARG0 event,
++                      ARG1 #ref, ARG2 #embedded ] !>, HCONS <! !> ],
++   ARGS < [ SYNSEM [ LOC [ CAT #cat, UNIAGR #agr, ANC #anc,
++                           CONT.HOOK #hook & [ INDEX #ref, LTOP #lbl ] ],
++                     NONLOC #nl, LEX #lex, PHRASE #ph, LEX-COMPLETE +, QUE #que ],
++            SIGNPUNCT.RPUNCT no_punct_min ],
++          [ SYNSEM complete-comp-fin-verb-synsem &
++            [ V2 v2, LOC.CONT.HOOK.INDEX #embedded ],
++            KEY-ARG +, RESTR-COLL.SPANNING-ONLY - ] > ].
++
++gg-bracketed-clause := gg-supplement &
++ [ SIGNPUNCT [ LPUNCT #left, PAREN #outer ],
++   C-CONT.RELS.LIST.FIRST.PRED "parenthesis_rel",
++   ARGS < [ SYNSEM [ LEX +, PHRASE - ], SIGNPUNCT [ LPUNCT #left, PAREN #outer ] ],
++          [ SIGNPUNCT [ LPUNCT paren_punct_min, PAREN paren_punct_min & [ MSGPRED #inner ] ],
++            SYNSEM.LOC.CONT.HOOK.INDEX.SF #inner ] > ].
++
++gg-title := gg-plain-quote &
++ [ RESTR-COLL.EMBEDDED-ONLY +,
++   SIGNPUNCT #p,
++   ARGS < [], [ SYNSEM complete-comp-fin-verb-synsem & [ V2 v2, LOC.CONT.HOOK.INDEX.SF #sf ],
++                SIGNPUNCT.RPUNCT qmark_or_excl_mark_min & [ MSGPRED #sf ] ],
++          [ SIGNPUNCT #p & [ RPUNCT comma_or_clause_or_semicol_min ] ] > ].
++
++;; The interrupted material need not itself form a constituent. The
++;; surrounding quotation spans the whole utterance including this aside.
++gg-interruption := ternary-sign &
++ [ LR lr-syntax_min & [ LR_INFLECTED + ],
++   SIGNPUNCT [ LPUNCT no_punct_min, PAREN no_punct_min, PUNCTPAIR ppair_min ],
++   SYNSEM [ LOC [ CAT [ HEAD gg-marked-parenth-head, SUBJ <>, SUBCAT #val ], CONT #cont ],
++            NONLOC #nl, V2 non_v2, LEX -, PHRASE +, LEX-COMPLETE + ],
++   ARGS < [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD gg-suspend-head & [ QPAIR #pair ],
++            SIGNPUNCT.RPUNCT comma_punct_min ],
++          [ SYNSEM [ LOC [ CONT #cont, CAT [ HEAD initial_+_fin-verb-head, SUBJ <>,
++                                       SUBCAT #val & <! v2-comp-or-comp-synsem !> ] ],
++                            NONLOC #nl & [ SLASH <! !> ], V2 non_v2 ],
++            SIGNPUNCT [ LPUNCT advers_comma_punct_min, RPUNCT comma_punct_min ] ],
++          [ SYNSEM.LOC.CAT.HEAD gg-open-head & [ QPAIR #pair ] ] > ].
++
++gg-dash-aside := ternary-sign &
++ [ LR lr-syntax_min, SYNSEM #syn, RESTR-COLL [ SPANNING-ONLY -, GOT-RPUNCT-MSGPRED - ],
++   SIGNPUNCT no_sign_punct,
++   ARGS < [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD dash-head ],
++          [ SYNSEM #syn & complete-comp-fin-verb-synsem & [ V2 v2, LOC.CONT.HOOK.INDEX.SF prop ],
++            SIGNPUNCT [ LPUNCT advers_comma_punct_min, RPUNCT no_punct_min,
++                        PAREN advers_comma_punct_min ] ],
++          [ SYNSEM.LOC.CAT.HEAD dash-head, SIGNPUNCT.RPUNCT dash_punct_min ] > ].
++
++gg-nominal-attribution := binary-sign & collect-constr-1b-liszt &
++ [ LR lr-syntax_min,
++   SYNSEM [ LOC [ CAT [ HEAD gg-marked-parenth-head, SUBJ <>, SUBCAT <! v2-comp-or-comp-synsem !> ],
++                  CONT.HOOK [ INDEX #ev, LTOP #h ] ],
++            NONLOC.SLASH <! !>, V2 non_v2, LEX -, PHRASE +, LEX-COMPLETE + ],
++   C-CONT [ RELS <! [ PRED "udef_communicat_rel", LBL #h, ARG0 #ev & event, ARG1 #source ] !>,
++            HCONS <! !> ],
++   SIGNPUNCT #p,
++   ARGS < [ SYNSEM.LOC.CAT.HEAD so-dummy-head, KEY-ARG + ],
++          [ SYNSEM saturated-ref-noun-synsem &
++            [ LOC [ CAT.HEAD.CAS struc-nom & [ MORPH-CASE nom-val ], CONT.HOOK.INDEX #source ] ],
++            SIGNPUNCT #p ] > ].
+--- a/roots.tdl
++++ b/roots.tdl
+@@ -35,4 +35,5 @@
+ 
+ utterance-non-v :=
++                  [ RESTR-COLL.EMBEDDED-ONLY - ] &
+ 		  sign & 
+ 		  [signpunct.rpunct  clause_or_no_punct_min,
+--- a/rpp/tokenizer.rpp
++++ b/rpp/tokenizer.rpp
+@@ -64,6 +64,6 @@
+ ;;
+ !^(.+)$			\1
+-!  +			
+-!\t			
++!( ) +			\1
++!\t()			 \1
+ 
+ ;;
+@@ -82,97 +82,23 @@
+ 
+ ;;
+-;; two special cases involving periods: map ASCII ellipsis (|...|) to a single
+-;; UniCode character (|…|), and convert |..| between numbers into an n-dash,
+-;; i.e. a numeric range (typically tokenized off, i.e. |42| |–| |43|).  maybe
+-;; the latter can also occur between non-numbers?  we could also just preserve
+-;; it, but always make it a token in its own right?
+-;;
+-;; _fix_me_
+-;; what about a sentence-final period following the ellipsis (as in cb/7060)?;;                                                              (24-sep-08; oe)
+-;;
+-!([^.])\.\.\.+([^.])			\1 … \2
+-!\[\.\.\.\]			…
++;; Final ellipses stay distinct from the full stop and from numeric ranges.
++!([^.])(\.\.\.)$			\1 \2
+ !([0-9]) *\.\. *([0-9])			\1 – \2
++!([—–…])()			 \1 \2
++!([^.])([.,?!])$			\1 \2
++!([,;:])([„“"«»])			 \1 \2
++!([[:alpha:]]),([[:alpha:]])			\1 , \2
+ 
+-!(^| )-( |$)			–
+-;;
+-;; some UniCode characters force token boundaries: m-dash, n-dash, ellipsis.
+-;;
+-!([—–…])			\1
+-
+-;; FIXME: For now tokenize punctuation marks off (for TnT and Negra compatibility)
+-
+-!(.*)([\.,?!])			\1 \2
+-!(.*)([\.,?!])$			\1 \2
++;; Keep paired delimiters separate until syntax. Straight quotes have
++;; their own neutral form so they cannot close a directional pair.
++!``			“
++!''			”
++!"			＂
++!([„“”«»＂])([^ ])			\1 \2
++!([„“”«»＂])()			 \1 \2
++!([.,?!]) +([„“”«»＂])			 \1 \2
++!([„“”«»＂]) ([.,?!])()			\1 \2 \3
+ 
+ 
+-;;
+-;; deviating from the PTB conventions, we use one-character double quote marks
+-;; (i.e. |“| and |"| instead of |``| and |''|); much like the PTB, however, we
+-;; aim to disambiguate neutral quotes (|"| and |''|) at the string level, i.e.
+-;; opening quotes are preceded by a token boundary (white space), with a small
+-;; number of additional, token-initial characters than can intervene.  anything
+-;; else, we assume, is a closing quote.  rather than the proper UniCode closing
+-;; quote (|”|), however, use a straight double quote (|"|), which can double as
+-;; a unit of measure (feet).  do the same for single quotes, using apostrophes
+-;; (|'|) rather than proper closing quotes (|’|), to allow ambiguity with the
+-;; possessive maker, specifically when following |s|.  to not create spurious
+-;; ambiguity, preserve UniCode closing quotes, if used in the input.
+-;;
+-;; convert quotes to single characters prior to tokenizing off other characters
+-;; (group #1 below) to make adjacent whitespace detection easier, as e.g. in
+-;; |``$20!''|.
+-;;
+-;; _fix_me_
+-;; in principle, i just discovered, there are separate prime and double prime
+-;; UniCode characters, intended for the units of measure.  i doubt we see them
+-;; in any of the existing data sets, but in carefully edited documents, they
+-;; may show up eventually.  assuming these are never used as quotes, we should
+-;; probably preserve them here.  but as for the distinction between straight
+-;; and closing quotes, i now suspect we might see the closing quotes as a unit
+-;; of measure too.  hence, consider ditching straight quotes altogether.
+-;;                                                              (23-jan-09; oe)
+-;;
+-!``			“
+-!(^| [[({]*)("|\'\')			\1 “ 
+-
+-!\'\'			”
+-!`			‘
+-!(^| [[({]*)\'			\1 ‘
+-
+-;;
+-;; normalize stylistic variance in (directional) quote marks.  once these rules
+-;; are complete, we are down to only six quote marks: |“|, |”|, |"|, |‘|, |’|,
+-;; and |'|.  of these, the straight ones (the traditional ASCII characters) are
+-;; ambiguous between being a closing quote and something else.
+-;;
+-![„«]			“
+-![»]			”
+-![‚‹]			‘
+-![›]			’
+-
+-
+-;;; FIXME: Tokenise  quotes off for now: 
+-
+-!([^ ]+) *["“”‘’] *([.,!?:;])			\1 \2
+-
+-!( ["“”‘’])([^ ]+)			\1 \2
+-!([^ ]+)(["“”‘’])			\1 \2
+-
+-;;;!([^ ]+)_\+\+\+			\1
+-
+-;;
+-;; remove space after initial |O'| and |L'|, i.e. irish and romance names, to
+-;; avoid stripping off their apostrophes.
+-;;
+-! ([OlL]) ['’]			\1'
+-
+-
+-;;; FIXME: Remove quotes for now: 
+-
+-!(["“””‘’])			
+-!((``|\'\'))			
+-
+-;;
+ ;; a new REPP facility: named groups and iterative group calls.  there are a
+ ;; number of characters that PTB tokenizes off (unconditionally, it seems, in
+@@ -204,5 +130,5 @@
+ ;; final position, maybe followed only by closing quote marks or parentheses.
+ ;;
+-!  +			
++!( ) +			\1
+ #1
+ !([^ ])([][(){}?!,;:@#$€¢£¥%&“”"‘’']) ([^ ]|$)			\1 \2 \3
+@@ -213,4 +139,8 @@
+ >1
+ 
++;; End the final token even without punctuation. The empty capture
++;; keeps the separator independent of trailing whitespace in this file.
++!(.+)()$			\1 \2
++
+ ;;
+ ;; to allow parsing (of inputs involving basic punctuation) in the LKB, there 
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -91,5 +91,5 @@
+ 							 NONLOC #nonloc ],
+ 						MALRULE.MAL-COMMA-INFL - ],
+-					      [ SYNSEM [ LOC [ CAT [ HEAD initial_+_fin-verb-head,
++					      [ SYNSEM [ LOC [ CAT [ HEAD gg-attribution-head,
+ 								     SUBCAT <! v2-comp-or-comp-synsem !>,
+ 								     SUBJ < > ]],
+@@ -149,5 +149,5 @@
+ 				  ARGS [ FIRST dash-le & [ SIGNPUNCT.LPUNCT #lpunct ],
+ 					 REST.FIRST [ 
+-						 SYNSEM [ LOC [ CAT #cat & [ HEAD initial_+_fin-verb-head,
++						 SYNSEM [ LOC [ CAT #cat & [ HEAD gg-attribution-head,
+ 									     SUBCAT <! v2-comp-or-comp-synsem !>,
+ 									     SUBJ < > ],
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -255,5 +255,5 @@
+ 		 poss-aff bool].
+ 
+-restr-coll_min := *avm*.
++restr-coll_min := *avm* & [ EMBEDDED-ONLY bool ].
+ 
+ restr-coll_min1 := restr-coll_min &
+--- a/tmr/ptb.tdl
++++ b/tmr/ptb.tdl
+@@ -123,4 +123,15 @@
+ 
+ 
++;; A spaced ASCII hyphen between capitalized stems may be a tokenized
++;; compound. Keep a second path with a free dash for true parentheticals.
++spaced_compound_tmr := token_mapping_rule &
++ [ +INPUT < #l & [ +FORM ^([[:upper:]][[:alpha:]-]+)$, +FROM #a, +ID [ LIST #i, LAST #j ] ],
++            [ +FORM "-", +FROM #b, +TO #c, +ID #id & [ LIST #j, LAST #k ] ],
++            #r & [ +FORM ^([[:upper:]][[:alpha:]-]+)$, +TO #d, +ID [ LIST #k, LAST #m ] ] >,
++   +OUTPUT < #l, [ +FORM "–", +FROM #b, +TO #c, +ID #id ], #r,
++             [ +FORM "${I1:+FORM:1}-${I3:+FORM:1}", +FROM #a, +TO #d,
++               +ID [ LIST #i, LAST #m ], +TNT null_tnt, +STAG null_tnt ] >,
++   +POSITION "I1<I2<I3, O1@I1, O2@I2, O3@I3, O4@I1, O4@I2, O4@I3" ].
++
+ tiger_ndash_tmr := one_one_form_tmt &
+ [ +INPUT < [ +FORM "-" ] >,
+--- a/tmr/punctuation.tdl
++++ b/tmr/punctuation.tdl
+@@ -78,6 +78,50 @@
+ ;; marks).                                                      (26-sep-08; oe)
+ ;;
++;; The ordinary ellipsis lexeme remains available inside a clause.
++final_ellipsis_tmr := token_mapping_rule &
++ [ +INPUT < [ +FORM ^(.+)$, +FROM #from, +ID [ LIST #a, LAST #b ],
++              +CLASS #c, +TRAIT #t, +PRED #p, +CARG #v, +TNT #tags, +STAG #st ],
++            [ +FORM "…", +TO #to, +ID [ LIST #b, LAST #d ] ] >,
++   +OUTPUT < [ +FORM "${I1:+FORM:1}…", +FROM #from, +TO #to, +ID [ LIST #a, LAST #d ],
++               +CLASS #c, +TRAIT #t, +PRED #p, +CARG #v, +TNT #tags, +STAG #st ] >,
++   +POSITION "I1<I2<$, O1@I1, O1@I2" ].
++
++;; A medial closing mark can suspend speech only inside a matching
++;; outer pair. Keep the two commas for the syntactic attribution rule.
++suspended_quote_tmr := token_mapping_rule &
++ [ +CONTEXT < [ +FORM #open ], [ +FORM "," ], [ +FORM "," ], [ +FORM #open ], [ +FORM #close ] >,
++   +INPUT < [ +FORM ^([“”«»＂])$, +CARG #close, +FROM #from, +TO #to, +ID #id,
++              +CLASS #c, +TRAIT #t, +PRED #p, +TNT #tags, +STAG #st ] >,
++   +OUTPUT < [ +FORM "_suspend_${I1:+FORM:1}", +CARG #close, +FROM #from, +TO #to, +ID #id,
++               +CLASS #c, +TRAIT #t, +PRED #p, +TNT #tags, +STAG #st ] >,
++   +POSITION "^<C1, C1<<I1, I1<C2, C2<<C3, C3<C4, C4<<C5, C5<$, O1@I1" ].
++
++;; A terminal report cannot be followed by additional matrix material.
++speech_open_tmr := token_mapping_rule &
++ [ +CONTEXT < [ +FORM ^[“”«»＂]$ ] >,
++   +POSITION "I1<I2, I2<<C1, C1<$, O1@I1, O1@I2",
++   +INPUT < [ +FORM ":", +ID [ LIST #a, LAST #b ], +FROM #start ],
++            [ +FORM ^([„“»«＂])$, +ID [ LIST #b, LAST #d ], +TO #end, +TRAIT #t, +CLASS #c,
++              +PRED #p, +CARG #v, +TNT #tags, +STAG #st ] >,
++   +OUTPUT < [ +FORM ":${I2:+FORM:1}", +ID [ LIST #a, LAST #d ], +FROM #start, +TO #end,
++               +TRAIT #t, +CLASS #c, +PRED #p, +CARG #v, +TNT #tags, +STAG #st ] > ].
++
++;; Retain the ordinary punctuation path for coordination and explanation.
++;; The alternative colon can only introduce a finite verbal complement.
++report_colon_tmr := token_mapping_rule &
++ [ +CONTEXT < [ +FORM ^[[:upper:]].*$ ] >,
++   +INPUT < #left & [ +FORM ^([[:alpha:]]+)$, +FROM #a, +ID [ LIST #i, LAST #j ],
++                      +CLASS #c, +TRAIT #t, +PRED #p, +CARG #v, +TNT #tags, +STAG #st ],
++            [ +FORM ":", +FROM #b, +TO #end, +ID #id & [ LIST #j, LAST #k ],
++              +CLASS #class, +TRAIT #trait, +PRED #pred, +CARG #carg, +TNT #tnt, +STAG #stag ] >,
++   +OUTPUT < #left,
++             [ +FORM "_report_colon_", +FROM #b, +TO #end, +ID #id,
++               +CLASS #class, +TRAIT #trait, +PRED #pred, +CARG #carg, +TNT #tnt, +STAG #stag ],
++             [ +FORM "${I1:+FORM:1}:", +FROM #a, +TO #end, +ID [ LIST #i, LAST #k ],
++               +CLASS #c, +TRAIT #t, +PRED #p, +CARG #v, +TNT #tags, +STAG #st ] >,
++   +POSITION "I1<I2<C1, O1@I1, O2@I2, O3@I1, O3@I2" ].
++
+ prefix_punctuation_tmr := two_one_final_form_tmt &
+-[ +INPUT < [ +FORM ^([[({“‘]+)$ ], 
++[ +INPUT < [ +FORM ^([[({‘]+)$ ],
+            [ +FORM ^(.+)$ ] >,
+   +OUTPUT < [ +FORM "${I1:+FORM:1}${I2:+FORM:1}" ] > ].
+@@ -98,5 +142,5 @@
+ suffix_punctuation_tmr := two_one_initial_form_tmt &
+ [ +INPUT < [ +FORM ^(.+)$ ],
+-           [ +FORM ^([])}”",:;.!?]+)$ ] >,
++           [ +FORM ^([])}",:;.!?]+)$ ] >,
+   +OUTPUT < [ +FORM "${I1:+FORM:1}${I2:+FORM:1}" ] > ].
+ 
+--- a/types.tdl
++++ b/types.tdl
+@@ -4036,5 +4036,7 @@
+ root-head := head.
+ 
+-initial_+_fin-verb-head :=
++gg-attribution-head := head.
++
++initial_+_fin-verb-head := gg-attribution-head &
+ 			  initial_+-or-eps-verb-head &
+ 			  v1-head &

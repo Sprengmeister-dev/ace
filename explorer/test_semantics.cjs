@@ -13,7 +13,8 @@ const [sleep,garden,binoculars,believe,where,long]=examples;
 const fronted='Die Frau sieht der Mann.',negative='Der Mann sieht die Frau nicht.';
 const passive='Die Frau wird vom Mann gesehen.',dative='Die Frau gibt dem Kind das Buch.';
 const together='Der Mann und die Frau schlafen.',tag=binoculars.slice(0,-1)+', nicht wahr?';
-const samples=[...examples,fronted,negative,passive,dative,together,tag];
+const aside='Peter schläft (er kommt?).',title='Kennst du den Roman „Wo warst du, Adam?“?';
+const samples=[...examples,aside,title,fronted,negative,passive,dative,together,tag];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -35,6 +36,9 @@ const out=parseBatch(samples);
 const model=(s,i=0)=>app.meaningMap(data.get(s)[i]);
 const columns=s=>Array.from(model(s).cards[0].cols,n=>n.text);
 const pp=(s,i)=>model(s,i).items.find(n=>n.attachment);
+assert.ok(model(aside).items.some(n=>n.label==='Eingeschobene Frage zu'));
+assert.equal(model(aside).cards[1].action.text,'kommt');
+assert.ok(model(title).items.some(n=>n.label==='Titel von'));
 assert.equal(data.get(long).length,264);
 assert.equal(data.get(binoculars).length,3);
 assert.equal(pp(binoculars,0).attachment.target,'sieht');
@@ -136,6 +140,8 @@ changed.rels.reverse();
 verifyCoverage(changed);
 assert.deepEqual(Array.from(app.meaningMap(changed).cards[0].cols,n=>n.text),columns(sleep));
 const strange=app.readMeaning('[ LTOP: h0 INDEX: e31 [ e SF: prop ] RELS: < [ "_mond_n_rel"<0:4> LBL: h4 ARG0: x23 ] [ "unknown_relation"<5:12> LBL: h42 ARG0: e31 ARG1: x23 ] > HCONS: < h0 qeq h42 > ]','Mond glitzert');
+const estimated=app.readMeaning(first.replace(/"_schlafen_v_[^"]+"/,'"_schläft/VVFIN_u_unknown_rel"'),sleep);
+assert.ok(app.meaningMap(estimated).cards[0].action.tip.includes('geschätzt'));
 verifyCoverage(strange);
 assert.ok(app.meaningMap(strange).ledger[1].text.includes('Mond'));
 assert.equal(app.meaningMap(strange).heading,'Bedeutung und Bezüge');

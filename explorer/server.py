@@ -13,8 +13,10 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 if __package__:
+    from . import word_classes
     from .mrs_groups import group_readings
 else:
+    import word_classes
     from mrs_groups import group_readings
 
 HERE = Path(__file__).resolve().parent
@@ -68,17 +70,34 @@ def tree(d, labels, sentence):
     return node
 
 
-def parse(sentence, rank=None):
+def parse(sentence, rank=None, estimate=False):
     cmd = [str(BUILD / 'ace'), '-g', str(BUILD / 'gg.dat'), '--report-both',
            '-n', str(LIMIT + 1), '--max-chart-megabytes', '900',
            '--max-unpack-megabytes', '900']
     if rank:
         cmd[3:6] = ['-R', '-n', str(rank), '--feature-rank', str(rank)]
     start = time.monotonic()
-    proc = subprocess.run(cmd, input=sentence+'\n', capture_output=True, timeout=45,
-                          encoding='utf8', env=dict(os.environ, LC_ALL='en_US.UTF-8'))
+    hints = []
+    text = sentence
+    env = dict(os.environ, LC_ALL='en_US.UTF-8')
+    if estimate:
+        # Use the same grammar tokenizer as the first attempt, including
+        # punctuation and original character offsets. ACE -E exits 255 even
+        # when successful because this mode produces no readings.
+        tokens = subprocess.run(cmd[:3] + ['-E', '-v'], input=sentence+'\n',
+                                capture_output=True, encoding='utf8', timeout=8, env=env)
+        seq = word_classes.aligned(sentence, tokens.stdout)
+        text, hints = word_classes.tagged_input(seq)
+        if not text or tokens.returncode not in (0, 255):
+            raise RuntimeError("Keine sichere Zuordnung der Wortarten möglich.")
+        cmd.append('-y')
+    proc = subprocess.run(cmd, input=text+'\n', capture_output=True,
+                          timeout=max(1, 45 - (time.monotonic() - start)),
+                          encoding='utf8', env=env)
     elapsed = round((time.monotonic() - start) * 1000)
-    if proc.returncode or re.search('memory limit|out of memory|exhausted', proc.stderr, re.I):
+    skipped = proc.returncode == 255 and proc.stdout.startswith('SKIP: ')
+    if ((proc.returncode and not skipped) or
+            re.search('memory limit|out of memory|exhausted|RAM limit|taking too long', proc.stderr, re.I)):
         raise RuntimeError("ACE konnte den Satz nicht abschließen. Bitte kürze ihn.")
     if rank:
         lines = proc.stdout.splitlines()
@@ -99,6 +118,7 @@ def parse(sentence, rank=None):
                              tree=tree(sexpr(udf), sexpr(labels), sentence), udf=udf))
     stats = re.search(r'added (\d+) / \d+ edges.*RAM:\s*(\d+)k', proc.stderr)
     return dict(sentence=sentence, analyses=analyses, groups=group_readings(analyses), ms=elapsed,
+                estimates=hints, canEstimate=not analyses and not estimate and word_classes.MODEL.is_file(),
                 truncated=len(rows) > LIMIT, edges=int(stats[1]) if stats else None,
                 ram=int(stats[2]) if stats else None)
 
@@ -148,6 +168,9 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(size))
             sentence = body['sentence']
             rank = body.get('rank')
+            estimate = body.get('estimate', False)
+            if type(estimate) is not bool:
+                raise ValueError
             if rank is not None and (type(rank) != int or not 1 <= rank <= LIMIT):
                 raise ValueError
             if not isinstance(sentence, str) or not 0 < len(sentence.strip()) <= 320 or any(ord(c)<32 for c in sentence):
@@ -157,7 +180,7 @@ class Handler(BaseHTTPRequestHandler):
         if not LOCK.acquire(False):
             return self.reply(dict(error='ACE bearbeitet gerade einen anderen Satz.'), status=409)
         try:
-            result = parse(sentence.strip(), rank)
+            result = parse(sentence.strip(), rank, estimate)
         except subprocess.TimeoutExpired:
             return self.reply(dict(error='Zeitlimit von 45 Sekunden erreicht. Bitte kürze den Satz.'), status=422)
         except RuntimeError as e:

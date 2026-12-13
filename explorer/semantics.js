@@ -14,9 +14,14 @@ function readMeaning(mrs,sentence){
   const args=Array.from(raw.matchAll(/([\w-]+):\s*("(?:\\.|[^"\\])*"|\S+)/g),m=>[m[1],m[2]]);
   const a=Number(start??-1),b=Number(end??-1),name=predicate.replace(/^"|"$/g,'').trim();
   const role=Object.fromEntries(args.map(([k,v])=>[k.toUpperCase(),v]));
-  const [,lemma,pos,frame='']=name.match(/^_?(.+?)_(n|v|a|p|q|coord|x)(?:_(.+))?_rel$/)||[];
+  let [,lemma,pos,frame='']=name.match(/^_?(.+?)_(n|v|a|p|q|coord|x)(?:_(.+))?_rel$/)||[];
+  const guessed=name.match(/^_(.+)\/(NN|NE|ADJA|ADJD|ADV|VVFIN|VVPP|VVINF|VVIZU)_u_unknown_rel$/);
+  if(guessed){
+   lemma=guessed[1];
+   pos=guessed[2].startsWith('V')?'v':guessed[2].startsWith('N')?'n':'a';
+  }
   const word=a>=0&&b>a&&b<=chars.length?chars.slice(a,b).join(''):'';
-  rels.push({name,a,b,word,lemma,pos,frame,args,...role});
+  rels.push({name,a,b,word,lemma,pos,frame,estimated:guessed?.[2],args,...role});
  }
  return {header:header.slice(1),index:header.match(/INDEX:\s*(\w+)/)?.[1],props,rels,scope,hcons,chars};
 }
@@ -114,7 +119,7 @@ function meaningMap(m,{withLedger=true}={}){
  const {neg,coord,tag,events,resolve,main,roots}=semanticGraph(m);
  const at=id=>id&&(rels.find(r=>r.ARG0===id&&(r.pos==='n'||coord(r)||/^(named|abstr_nom|person|place|thing|time)_rel$/.test(r.name)))||
               rels.find(r=>r.ARG0===id&&r.pos!=='q'&&r.word));
- const clean=s=>s.replace(/[,.;:!?]+$/u,'').trim();
+ const clean=s=>s.replace(/^[(]+|[),.;:!?…]+$/gu,'').trim();
  const span=(a,b)=>clean(chars.slice(a,b).join(''));
  const sentencePart=r=>clean(r.word)||r.CARG?.replace(/^"|"$/g,'')||r.lemma||'';
  const entity=(r,seen=new Set())=>{
@@ -211,6 +216,8 @@ function meaningMap(m,{withLedger=true}={}){
   const action=item('event',loc?L('Gesucht','Requested'):adj?L('Wie ist es?','What is it like?'):L('Was passiert?','What happens?'),
    loc?L('Ort','Location'):name,
    loc?L('Die Frage sucht den Ort des genannten Gegenstands.','The question asks for the location of the named item.'):
+   v.estimated?L('Die Wortart ist geschätzt. ACE nutzt dafür einen allgemeinen Lexikoneintrag.',
+     'The part of speech is predicted. ACE uses a generic lexical entry here.'):
    adj?L('Dieses Wort beschreibt eine Eigenschaft.','This word describes a property.'):
    L('Das Verb '+quote(name)+' verbindet die Beteiligten. Seine Grundform ist '+quote(v.lemma)+'.',
      'The verb '+quote(name)+' connects the participants. Its dictionary form is '+quote(v.lemma)+'.'),[v],v.ARG0);
@@ -391,6 +398,17 @@ function meaningMap(m,{withLedger=true}={}){
     L('ACE verbindet die beiden Teile ohne eigenes Bindewort.','ACE connects the two parts without an explicit conjunction.');
    connect(cardOf(other),cardOf(right[0].v),label,tip,[r,other,right[0].v],r['L-INDEX']);
   }
+  if(r.name==='parenthesis_rel'||r.name==='title_rel'){
+   const noun=rels.find(x=>x.ARG0===r.ARG1&&x.pos==='n');
+   const parent=cards.find(c=>c.v.ARG0===r.ARG1||c.cols.some(n=>n.id===r.ARG1));
+   const question=attr(r.ARG2,'SF')?.endsWith('ques');
+   const label=r.name==='title_rel'?L('Titel von','Title of'):
+    question?L('Eingeschobene Frage zu','Parenthetical question about'):L('Einschub zu','Aside about');
+   for(const {v} of resolve(r.ARG2)){
+    const link=connect(parent,cardOf(v),label,predicate(r.name),[r,v,...(noun?[noun]:[])],r.ARG2);
+    if(link&&noun)link.text=entity(noun);
+   }
+  }
   if(r.pos!=='x'&&r.name!=='subord_rel')continue;
   const parents=resolve(r.ARG1),children=resolve(r.ARG2);
   for(const {v:father} of parents)for(const {v:child,path} of children){
@@ -452,6 +470,8 @@ function meaningMap(m,{withLedger=true}={}){
   'topic-or-focus_d_rel':L('Thema oder Hervorhebung','Topic or focus'),
   parg_d_rel:L('Beteiligte Rolle','Participant role'),abstr_nom_rel:L('Indirekter Bezug','Abstract referent'),
   person_rel:L('Person','Person'),place_rel:L('Ort','Place'),unspec_loc_rel:L('Ort gesucht','Location sought'),
+  parenthesis_rel:L('Einschub','Aside'),title_rel:L('Titel','Title'),
+  'v1-parenthesis_rel':L('Begleitsatz','Reporting clause'),udef_communicat_rel:L('Quelle','Source'),
   'q-tag':L('Rückfrage','Tag question')
  };
  const title=r=>r.lemma==='pronoun'||r.lemma==='pron'?L('Pronomen','Pronoun'):

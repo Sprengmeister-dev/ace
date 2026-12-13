@@ -60,7 +60,7 @@ function resizeInput(){
 function message(text=''){
  $('notice').hidden=!text;$('notice').textContent=text;
 }
-async function analyze(){
+async function analyze(estimate=false){
  if(busy||!input.value.trim())return;
  busy=true;$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
  $('samples').hidden=true;closeDetail();message();
@@ -74,10 +74,16 @@ async function analyze(){
  panes=[];features.clear();rows=[];result=null;
  comparing=false;$('compare').classList.remove('active');
  try{
-  result=await api({sentence:input.value.trim()});rows=result.analyses;
+  result=await api({sentence:input.value.trim(),estimate});rows=result.analyses;
   $('count').textContent=rows.length+(result.truncated?'+':'');
   if(!rows.length){
-    $('panels').innerHTML='<div class="empty">Keine vollständige Analyse gefunden.<br>Versuche eine andere Formulierung.</div>';return;
+    const prompt=result.canEstimate
+      ? '<button class="primary" id="estimate" type="button">Mit Wortarten und Wortergänzungen erneut versuchen</button>'
+      : 'Versuche eine andere Formulierung.';
+    $('panels').innerHTML='<div class="empty">Keine vollständige Analyse gefunden.<br>'+prompt+'</div>';
+    if(result.canEstimate)$('estimate').onclick=()=>analyze(input.value.trim()===result.sentence);
+    if(estimate)message('Auch der zweite Versuch ergab keine Analyse.');
+    return;
   }
   rows.forEach((r,i)=>{
    if(!groups.has(r.group))groups.set(r.group,{members:[],open:false});
@@ -94,6 +100,15 @@ async function analyze(){
    ['ACE inkl. Start',counter(result.ms)+' ms','time']
   ].map(([k,v,term])=>'<div data-term="'+term+'" tabindex="0">'+k+'<b>'+v+'</b></div>').join('');
   if(result.truncated)message('Die ersten 500 Analysen werden angezeigt. Die MRS-Gruppen beziehen sich auf diese Auswahl.');
+  if(result.estimates?.length){
+   const notice=$('notice');
+   notice.hidden=false;
+   const details=document.createElement('details');
+   const summary=document.createElement('summary');
+   summary.textContent='Zweiter Versuch · Geschätzte Wortarten und ergänzte Wörter anzeigen';
+   details.append(summary,result.estimates.map(h=>h.expansion?h.word+' → '+h.expansion:h.word+' ('+h.tag+')').join(' · '));
+   notice.append(details);
+  }
   applyReadingMode();
  }catch(e){
    $('panels').innerHTML='<div class="empty">'+esc(e instanceof TypeError?'Server nicht erreichbar. Öffne ACE Explorer erneut.':e.message)+'</div>';
@@ -812,7 +827,7 @@ async function inspect(side,t,pos=0){
  if(t.branch)$('foldDetail').onclick=()=>toggle(side,t);
  try{
   if(!features.has(rank)){
-   const promise=api({sentence:result.sentence,rank});
+   const promise=api({sentence:result.sentence,rank,estimate:!!result.estimates?.length});
    features.set(rank,promise);
    promise.catch(()=>{if(features.get(rank)===promise)features.delete(rank)});
   }

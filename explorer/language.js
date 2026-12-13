@@ -35,6 +35,10 @@ Schließen|Close
 Merkmalsmatrix|Feature matrix
 Vollbild|Full screen
 Fensteransicht|Exit full screen
+Mit Wortarten und Wortergänzungen erneut versuchen|Retry with predicted parts of speech and restored compounds
+Auch der zweite Versuch ergab keine Analyse.|No analysis found on the second attempt.
+Zweiter Versuch · Geschätzte Wortarten und ergänzte Wörter anzeigen|Second attempt · Show predicted parts of speech and restored compounds
+Keine sichere Zuordnung der Wortarten möglich.|Could not reliably align the predicted parts of speech.
 Keine vollständige Analyse gefunden.|No complete analysis found.
 Versuche eine andere Formulierung.|Try rephrasing your sentence.
 Analysen filtern|Filter analyses
@@ -122,7 +126,7 @@ function translate(node,attr){
   if(attr)node.setAttribute(attr,output);else node.nodeValue=output;
 }
 function translateUI(root=document){
- const labels='head title,header strong,header .meta,#status,button:not(.arg,[data-go],.av-toggle,.av-more,.av-tag,#samples button),.sidehead strong,#mode option,#readingMode option,.group-head small,#list,.rank strong,#stats div,#notice,.empty,.panelhead option,#diff,#foot,#foot span,.fold title,.lexeme title,.textview h3,.textview .meta,.dhead strong,.detail-intro .meta,[data-term=edge],#detail>p,.av-footer span,.av-results strong,[data-go] span:first-child';
+ const labels='head title,header strong,header .meta,#status,button:not(.arg,[data-go],.av-toggle,.av-more,.av-tag,#samples button),.sidehead strong,#mode option,#readingMode option,.group-head small,#list,.rank strong,#stats div,#notice,#notice summary,.empty,.panelhead option,#diff,#foot,#foot span,.fold title,.lexeme title,.textview h3,.textview .meta,.dhead strong,.detail-intro .meta,[data-term=edge],#detail>p,.av-footer span,.av-results strong,[data-go] span:first-child';
  root.querySelectorAll(labels).forEach(el=>{
   for(const n of el.childNodes)if(n.nodeType===3)translate(n,'');
  });
