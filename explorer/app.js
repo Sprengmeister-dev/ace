@@ -252,9 +252,9 @@ function render(){
 
 }
 const palette={
- S:['Satz','#3854cc','#e9efff','#acbff8'],N:['Nominal','#087b69','#e0f7ee','#90d7c4'],
- V:['Verb','#8146be','#f4eaff','#d2aff6'],P:['Präposition','#af590e','#fff1d9','#eac080'],
- X:['Sonstige','#465670','#f1f4fa','#c0cbdf']
+ S:['Satz','#254297','#c2d8ff','#a6c3f5'],N:['Nominal','#085f50','#acf0d7','#8bdac0'],
+ V:['Verb','#6931a5','#e4caff','#cfafef'],P:['Präposition','#8b430c','#ffdb9a','#f3bf79'],
+ X:['Sonstige','#455570','#e0e9f6','#cbd8eb']
 };
 function category(s){
  if(/^(S|RC|CP)/.test(s))return 'S';
@@ -280,6 +280,9 @@ function wrapTree(root,side){
  }
  return wrap(root,0,true);
 }
+const nodeFont='700 15px ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif';
+const nodeMeasure=document.createElement('canvas').getContext('2d');
+nodeMeasure.font=nodeFont;
 const captionFont='600 16px -apple-system,BlinkMacSystemFont,sans-serif';
 const captionMeasure=document.createElement('canvas').getContext('2d');
 captionMeasure.font=captionFont;
@@ -323,7 +326,7 @@ function layout(root,available){
  let cursor=0, maxDepth=0, maxLines=1;
  function place(t){
    nodes.push(t);
-   t.w=Math.max(50,t.title.length*8.35+26);
+   t.w=Math.max(46,Math.ceil(nodeMeasure.measureText(t.title).width)+30);
    maxDepth=Math.max(maxDepth,t.depth);
    if(t.children.length){
      const start=cursor;
@@ -345,7 +348,7 @@ function layout(root,available){
  }
  place(root);
  const step=maxDepth>5?62:84;
- const baseline=maxDepth*step+(nodes.some(n=>n.folded&&n.depth===maxDepth)?100:80);
+ const baseline=maxDepth*step+(nodes.some(n=>n.folded&&n.depth===maxDepth)?100:84);
  const height=baseline+32+lineHeight*(maxLines-1);
  nodes.forEach(t=>t.y=t.branch?32+t.depth*step:32+maxDepth*step);
  return {nodes,edges,width:cursor,height,baseline};
@@ -376,7 +379,7 @@ function createPane(panel,r,side){
  const {nodes,edges,height,width,baseline}=geo;
  function link(a,b){
    const middle=a.y+Math.min(48,(b.y-a.y)*.6), color=comparing&&b.delta?(side?'#e9974c':'#7b82ed'):'#acbad1';
-   return '<path d="M'+a.x+' '+(a.y+15)+' C'+a.x+' '+middle+' '+b.x+' '+middle+' '+b.x+' '+(b.y-15)+'" stroke="'+color+'" stroke-width="1.7" fill="none"/>';
+   return '<path d="M'+a.x+' '+(a.y+15)+' C'+a.x+' '+middle+' '+b.x+' '+middle+' '+b.x+' '+(b.y-15)+'" stroke="'+color+'" stroke-width="2" fill="none"/>';
  }
  const content=edges.map(([a,b])=>link(a,b)).join('')+nodes.map((t,i)=>{
    const {x,y,w,delta,title,display,node,chain}=t;
@@ -391,20 +394,21 @@ function createPane(panel,r,side){
      <rect x="-${Math.max(24,t.textWidth/2+6)}" y="${baseline-y-22}" width="${Math.max(48,t.textWidth+12)}" height="${34+lineHeight*(t.lines.length-1)}" rx="7" fill="transparent"/>
      ${label}</g>` : `<g><title>${esc(caption)}</title>${label}</g>`;
    return `<g transform="translate(${x} ${y})">
-   ${caption?`<path d="M0 17V${baseline-y-21}" stroke="#a6b6cf" stroke-width="1.5" stroke-dasharray="4 4"/>
+   ${caption?`<path d="M0 20V${baseline-y-21}" stroke="#a6b6cf" stroke-width="1.5" stroke-dasharray="4 4"/>
    ${captionSVG}`:''}
    <g class="node"${display?' data-display="'+display+'"':''} data-rules="${esc(chain.map(n=>n.rule).join(' → '))}" data-label="${esc(node.label)}" data-n="${i}" tabindex="0" role="button" aria-label="${esc(title+' '+words(node)+' – Merkmale')}">
-   <rect x="${-w/2}" y="-17" width="${w}" height="34" rx="9" fill="${bg}" stroke="${delta?fg:line}" stroke-width="${delta?2:1.25}"/>
-   <text y="5" fill="${fg}" font-weight="600">${esc(title)}</text>
+   <rect x="${-w/2}" y="-16" width="${w}" height="37" rx="15" fill="${line}"/>
+   <rect class="face" x="${-w/2}" y="-19" width="${w}" height="37" rx="15" fill="${bg}" stroke="${delta?fg:'none'}" stroke-width="2"/>
+   <text y="5" fill="${fg}" style='font:${nodeFont}'>${esc(title)}</text>
    ${changed.length?`<circle cx="${w/2-1}" cy="-15" r="5" fill="${fg}" stroke="white" stroke-width="1.5"/>`:''}
    </g>
-   ${t.branch?`<g class="fold" tabindex="0" role="button" aria-expanded="${!t.folded}" aria-label="${esc(words(node))} ${t.folded?'aufklappen':'zuklappen'}" data-fold="${i}" transform="translate(0 26)">
-   <title>${t.folded?'Phrase ausklappen':'Phrase einklappen'}</title><circle r="9" fill="white" stroke="${line}" stroke-width="1.5"/>
-   <path stroke="${fg}" stroke-width="1.6" d="M-4 0h8${t.folded?'M0 -4v8':''}"/></g>`:''}</g>`;
+   ${t.branch?`<g class="fold" tabindex="0" role="button" aria-expanded="${!t.folded}" aria-label="${esc(words(node))} ${t.folded?'aufklappen':'zuklappen'}" data-fold="${i}" transform="translate(0 22)">
+   <title>${t.folded?'Phrase ausklappen':'Phrase einklappen'}</title><circle r="10" fill="white" stroke="${line}" stroke-width="2"/>
+   <path stroke="${fg}" stroke-width="2.4" stroke-linecap="round" d="M-4 0h8${t.folded?'M0 -4v8':''}"/></g>`:''}</g>`;
  }).join('');
  const leaf=nodes.at(-1);
  const drawing=leaf.whole?'<g>'+content+'</g>':content;
- stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" text-anchor="middle" font-family="Menlo,monospace" font-size="13"><g>'+drawing+'</g></svg>';
+ stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" text-anchor="middle"><g>'+drawing+'</g></svg>';
  const svg=stage.firstChild;
  const pane={stage,svg,width,height,nodes,scale:1,x:0,y:0};
  if(leaf.whole){

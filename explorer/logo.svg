@@ -1,4 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-<rect width="40" height="40" rx="11" fill="#4b52df"/>
-<path d="M10 28V24Q10 20 14 20H26Q30 20 30 24V28M20 12V28" stroke="#fff" stroke-width="2.3" fill="none"/>
-<g fill="#fff"><circle cx="20" cy="11" r="4"/><circle cx="10" cy="29" r="3"/><circle cx="20" cy="29" r="3"/><circle cx="30" cy="29" r="3"/></g></svg>
+ <defs>
+  <linearGradient id="blue" x1=".2" x2=".75" y2="1">
+   <stop stop-color="#04bdff"/><stop offset=".55" stop-color="#0878fb"/><stop offset="1" stop-color="#1846e6"/>
+  </linearGradient>
+  <linearGradient id="light" x2=".2" y2="1">
+   <stop stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/>
+  </linearGradient>
+ </defs>
+ <rect x=".5" y=".5" width="39" height="39" rx="11" fill="url(#blue)" stroke="#fff" stroke-opacity=".6"/>
+ <path d="M2 21V12Q2 2 12 2H28Q38 2 38 12V14Q27 24 2 21" fill="url(#light)"/>
+ <path d="M10 28V24Q10 20 14 20H26Q30 20 30 24V28M20 12V28" stroke="#fff" stroke-width="2.3" fill="none"/>
+ <g fill="#fff"><circle cx="20" cy="11" r="4"/><circle cx="10" cy="29" r="3"/><circle cx="20" cy="29" r="3"/><circle cx="30" cy="29" r="3"/></g>
+</svg>
