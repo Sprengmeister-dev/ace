@@ -5,7 +5,7 @@ the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1313)
 identify the authors and rights holders. The original grammar was developed
 at DFKI and the University of Bonn. This is an independent adaptation.
 
-The eleven grammar patches in this directory contain portions of GG. They
+The twelve grammar patches in this directory contain portions of GG. They
 and the grammar are distributed under the **Lesser General Public License
 for Linguistic Resources (LGPLLR)** without warranty. A complete copy,
 including the disclaimer of warranty, is in [LICENSE.GG](LICENSE.GG).
@@ -31,6 +31,7 @@ in the order shown in the [build instructions](../README.md#alternative-build-fr
 | [9](gg-case.patch) | Capitalization, spelling of modifiers and particles, word-class guesses and nominal entries |
 | [10](gg-swiss.patch) | Swiss spelling alternatives, legacy forms, strong verb classes, participles and auxiliary selection |
 | [11](gg-reflexive-state.patch) | Reflexive patient constraint on object states of transitive *unterhalten* |
+| [12](gg-topics.patch) | PP selection, speech topics, wh questions and participial host sharing |
 
 The Explorer reads the user-supplied grammar through ACE. Rebuild the
 image and the optional human-sense index to substitute a compatible

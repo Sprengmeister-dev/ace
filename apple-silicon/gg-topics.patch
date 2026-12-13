@@ -1,0 +1,360 @@
+GG 1314 | 12 | PP valence, speech topics and nominal wh questions
+Modified by Nicolai Kilian on 2026-12-13.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/lexicon.tdl b/lexicon.tdl
+index d4644c5..fc16c92 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -3101,20 +3101,6 @@ abkommen_von-i-v-84 := np-pp-particle-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-abkommen_von-i-v13 := np-pp-particle-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "komm" >,
+-   SYNSEM.LKEYS [ --COMPAGR d-n-g,
+-                    --COMPFORM von-pform,
+-                    --COMPOPT -,
+-                    --SUBJOPT -,
+-                    --VCOMPFORM ab-sp-form,
+-                    --VCOMPKEY "_ab_x_sel_rel",
+-                    KEYFORM sein-auxf,
+-                    KEYREL "_ab+kommen_v_n-von-sein_rel",
+-                    KEYSORT ment_communicat_poly,
+-                    MCLASS vclass-irr ],
+-   TOKENS.+LIST *native-trait-list* ].
+-
+ abkommensgegner-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Abkommensgegner" >,
+    SYNSEM.LKEYS [ --SUBJOPT +,
+@@ -6301,20 +6287,6 @@ abweichen_von-i-v-273 := np-pp-particle-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-abweichen_von-i-v13 := np-pp-particle-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "weich" >,
+-   SYNSEM.LKEYS [ --COMPAGR d-n-g,
+-                    --COMPFORM von-pform,
+-                    --COMPOPT -,
+-                    --SUBJOPT -,
+-                    --VCOMPFORM ab-sp-form,
+-                    --VCOMPKEY "_ab_x_sel_rel",
+-                    KEYFORM sein-auxf,
+-                    KEYREL "_ab+weichen_v_n-von-sein_rel",
+-                    KEYSORT ment_communicat_poly,
+-                    MCLASS vclass-irr ],
+-   TOKENS.+LIST *native-trait-list* ].
+-
+ abweichend-isect-att := adj-non-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "abweichend" >,
+    SYNSEM.LKEYS [ KEYREL "_abweichend_a_rel",
+@@ -86646,6 +86618,7 @@ dartmouth-ne := proper-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ darueber-pav-mod := pron-mod-pp-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--FRAME-OK - ] &
+  [ MORPH.LIST.FIRST.STEM < "darüber" >,
+    SYNSEM.LKEYS [ KEYREL ueber_rel,
+                     KEYSORT any-adj,
+@@ -87598,6 +87571,7 @@ daviscupkollege-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ davon-pav-mod := pron-mod-pp-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--FRAME-OK - ] &
+  [ MORPH.LIST.FIRST.STEM < "davon" >,
+    SYNSEM.LKEYS [ KEYREL von_rel,
+                     KEYSORT any-adj,
+@@ -338883,7 +338857,10 @@ redefreiheit-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;;; Bare reden and reden mit compete with the selected von / über frames.
++;;; Keep the latter distinct: dative von and accusative über.
+ reden-itr := intrans-nerg-verb-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--TOPIC-FRAME + ] &
+  [ MORPH.LIST.FIRST.STEM < "red" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYFORM haben-auxf,
+@@ -338893,6 +338870,7 @@ reden-itr := intrans-nerg-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ reden-mit-v-5561 := np-pp-verb-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--TOPIC-FRAME + ] &
+  [ MORPH.LIST.FIRST.STEM < "red" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     --COMPFORM mit-pform,
+@@ -338928,19 +338906,6 @@ reden-von-v-5565 := np-pp-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-reden_about-var := np-pp-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "red" >,
+-   SYNSEM.LKEYS [ --COMPAGR da-n-g,
+-                    --COMPFORM ueber-von-pform,
+-                    --COMPKEY _ueber-von_p_sel_rel,
+-                    --COMPOPT -,
+-                    --SUBJOPT -,
+-                    KEYFORM haben-auxf,
+-                    KEYREL "_reden_v_n-über-haben_rel",
+-                    KEYSORT communicat_sit,
+-                    MCLASS vclass-reg_+g ],
+-   TOKENS.+LIST *native-trait-list* ].
+-
+ redencao-ne := proper-noun-name-le &
+  [ MORPH.LIST.FIRST.STEM < "Redencao" >,
+    SYNSEM.LKEYS [ KEYAGR c-s-n,
+@@ -355723,7 +355688,10 @@ sagen-dat-var := np-scomp-v2-np-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;;; Saying something does not by itself establish an object state.
++;;; Apply the same condition when an addressee is expressed.
+ sagen-ditr-var := ditrans-nerg-verb-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--STATE.--STATE-OK - ] &
+  [ MORPH.LIST.FIRST.STEM < "sag" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --OCOMPAGR d-n-g,
+@@ -355743,7 +355711,7 @@ sagen-int := np-int-clause-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-sagen-tr-var := trans-nerg-str-verb-le &
++sagen-tr-var := nonresult-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "sag" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -398336,19 +398304,6 @@ stimmen-vvfin := intrans-theme-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-stimmen_think_about-var := np-pp-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "stimm" >,
+-   SYNSEM.LKEYS [ --COMPAGR a-n-g,
+-                    --COMPFORM fuer-gegen-pform,
+-                    --COMPKEY _fuer-gegen_p_sel_rel,
+-                    --COMPOPT -,
+-                    --SUBJOPT -,
+-                    KEYFORM haben-auxf,
+-                    KEYREL "_stimmen_v_n-für-gegen-haben_rel",
+-                    KEYSORT situation,
+-                    MCLASS vclass-reg_+g ],
+-   TOKENS.+LIST *native-trait-list* ].
+-
+ stimmenanteil-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Stimmenanteil" >,
+    SYNSEM.LKEYS [ --SUBJOPT +,
+@@ -411073,20 +411028,6 @@ teilnahmevoraussetzung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-teilnehmen-an-i-v-6516 := np-pp-particle-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "nehm" >,
+-   SYNSEM.LKEYS [ --COMPAGR d-n-g,
+-                    --COMPFORM an-pform,
+-                    --COMPOPT -,
+-                    --SUBJOPT -,
+-                    --VCOMPFORM teil-sp-form,
+-                    --VCOMPKEY "_teil_x_sel_rel",
+-                    KEYFORM haben-auxf,
+-                    KEYREL "_teil+nehmen_v_n-an-haben_rel",
+-                    KEYSORT meeting_sit,
+-                    MCLASS vclass-irr ],
+-   TOKENS.+LIST *native-trait-list* ].
+-
+ teilnehmen_an-i-var := np-pp-particle-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "nehm" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+@@ -424003,6 +423944,7 @@ ueber-appr := comp-prep-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ueber-appr-dir-mod := wechsel-prep-le &
++ [ SYNSEM.LOC.CONT [ HOOK.INDEX.--FRAME-OK #frame, KEY.ARG2.SORT.--FRAME-GROUND #frame ] ] &
+  [ MORPH.LIST.FIRST.STEM < "über" >,
+    SYNSEM.LKEYS [ --COMPAGR a-n-g,
+                     KEYREL "_ueber_p_dir_rel",
+@@ -464822,6 +464764,7 @@ volvo-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vom-apprart := mod-def-prep-le &
++ [ SYNSEM.LOC.CONT [ HOOK.INDEX.--FRAME-OK #frame, KEY.ARG2.SORT.--FRAME-GROUND #frame ] ] &
+  [ MORPH.LIST.FIRST.STEM < "vom" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-mn,
+                     KEYREL "_von_p_rel",
+@@ -464910,6 +464853,7 @@ von_sdepr-appr-mod-n := noun-mod-prep-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ von_sdepr-appr-mod-v := verb-mod-prep-le &
++ [ SYNSEM.LOC.CONT [ HOOK.INDEX.--FRAME-OK #frame, KEY.ARG2.SORT.--FRAME-GROUND #frame ] ] &
+  [ MORPH.LIST.FIRST.STEM < "von" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     KEYREL von_rel,
+@@ -487848,6 +487792,7 @@ worueber-rp-pp := relpron-pron-pp-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ worueber_dra-pwav := q-pron-adv-sym-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--FRAME-OK - ] &
+  [ MORPH.LIST.FIRST.STEM < "worüber" >,
+    SYNSEM.LKEYS [ ALTKEYREL "thing_rel",
+                     KEYREL "_ueber_a_rel",
+@@ -487894,6 +487839,7 @@ wovon-rp-pp := relpron-pron-pp-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ wovon_dra-pwav := q-pron-adv-sym-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--FRAME-OK - ] &
+  [ MORPH.LIST.FIRST.STEM < "wovon" >,
+    SYNSEM.LKEYS [ ALTKEYREL "thing_rel",
+                     KEYREL "_von_a_rel",
+diff --git a/lexsem-types.tdl b/lexsem-types.tdl
+index 84060e1..f6f2ac1 100644
+--- a/lexsem-types.tdl
++++ b/lexsem-types.tdl
+@@ -1,5 +1,8 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+ 
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
++
+ ;;; Authors: 
+ ;;; 1997-2000 Walter Kasper & Stefan Müller
+ ;;; 2000-2002 Stefan Müller
+@@ -1559,7 +1562,10 @@ d-pron-comp-pp-sem-type :=
+ 	   [pred "abstr_nom_rel"], [] !>].
+ 
+ 
++;;; Link the questioned referent to the selected preposition, as in
++;;; an overt PP. The PP event remains available for focus and SF.
+ wh-pron-comp-pp-sem-type :=
++                           [ KEY.ARG2 #ind, ALTKEY.ARG0 #ind ] &
+ 			   pron-comp-pp-sem-type &
+ 			   wh-all-sem-temp &
+ 			   [ RELS <! [], [ PRED "thing_rel" ], [] !>].
+diff --git a/mrsbasic.tdl b/mrsbasic.tdl
+index 2314035..6c0ac5c 100644
+--- a/mrsbasic.tdl
++++ b/mrsbasic.tdl
+@@ -28,7 +28,7 @@ modal-type := *avm* &
+ ;;; ref-ind. Only refl_ind rules out an independent patient here.
+ individual :=
+ 	     handle_or_individual &
+-	     [ --INDEPENDENT-PATIENT bool ] &
++	     [ --INDEPENDENT-PATIENT bool, --TOPIC-FRAME bool, --FRAME-OK bool ] &
+ 	     --top-type &
+ 	     --bnd-type &
+ 	     sort-type &  [--sind *sort*,
+diff --git a/ont.tdl b/ont.tdl
+index a9840f2..4af7042 100644
+--- a/ont.tdl
++++ b/ont.tdl
+@@ -1,5 +1,8 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+ 
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
++
+ ;;; Authors: 
+ ;;; 1997-2000 Walter Kasper & Stefan Müller
+ ;;; 2000-2002 Stefan Müller
+@@ -11,7 +14,10 @@
+ sem-sort := *sort*.
+ 
+ relsort := sem-sort.
+-ontology := relsort.
++;;; In the narrowly marked speech frames, people, information and fields
++;;; default to topics. Other sorts allow a source, path or channel reading.
++;;; Leave this open on the supertype. The test runs at adjunct attachment.
++ontology := relsort & [ --FRAME-GROUND bool ].
+ 
+ 
+ anything := ontology.
+@@ -95,7 +101,7 @@ meet_infoc_poly := non-agentive.
+ 
+ info_thing_poly := non-agentive.
+ 
+-information_poly := act_info_poly & human_info_poly & field_info_poly & info_thing_poly &
++information_poly := [ --FRAME-GROUND - ] & act_info_poly & human_info_poly & field_info_poly & info_thing_poly &
+                     inst_human_info_poly.
+ 
+ 
+@@ -109,7 +115,7 @@ mass-property := mass-abstract & property.
+ non-mass-property := non-mass-abstract & property.
+ 
+ 
+-field := non-mass-abstract & field_sit_poly & field_info_poly & prop_field_poly.
++field := [ --FRAME-GROUND - ] & non-mass-abstract & field_sit_poly & field_info_poly & prop_field_poly.
+ symbol_infoc_poly := abstract.
+ info_content := symbol_infoc_poly & information_poly & communicat_result_poly &
+                 meet_infoc_poly & inst_human_infoc_poly.
+@@ -208,7 +214,7 @@ non-mass-food := food & count-thing & non-mass-food_meet_poly.
+ 
+ vehicle := count-thing & vehicle_ngloc_poly &
+            inst_human_vehicle_poly. ;;; name clash
+-human := inst_human_poly & abstr_human_poly & human_ngloc_poly & 
++human := [ --FRAME-GROUND - ] & inst_human_poly & abstr_human_poly & human_ngloc_poly &
+          ilcp_human_poly & human_instr_poly & human_meet_poly & 
+          human_info_poly & human_sit_poly.
+ 
+diff --git a/rule-types.tdl b/rule-types.tdl
+index 4f4f2a2..2cce8e7 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -1387,6 +1387,10 @@ headed-unary-non-valence-rule-type :=
+ 
+ 
+ c-h-rule-type :=
++                ;; A participle can retain a dative complement. Saturating
++                ;; it preserves the secondary predicate's host.
++                [ SYNSEM.LOC.CAT.--SEC-HOST #host,
++                  HEAD-DTR.SYNSEM.LOC.CAT.--SEC-HOST #host ] &
+                 general-h-c-rule-type &
+                 head-last-rule & 
+                 strict-non-extraposed-rule-type &
+@@ -1457,6 +1461,8 @@ general-h-a-rule-type :=
+ ;; Only a locally combined modifier receives this host. A filler
+ ;; linked through SLASH has a MOD target but no local sister here.
+ general-h-isect-rule-type :=
++    [ NON-HEAD-DTR.SYNSEM.LOC.CONT.HOOK.INDEX.--FRAME-OK #frame,
++      HEAD-DTR.SYNSEM.LOC.CONT.HOOK.INDEX.--TOPIC-FRAME #frame ] &
+     [ NON-HEAD-DTR.SYNSEM.LOC.--LOCAL-HOST #local,
+       HEAD-DTR.SYNSEM.LOC.CAT.HEAD #local ] &
+     [ NON-HEAD-DTR.SYNSEM.LOC.CAT.--SEC-HOST #ev,
+@@ -1859,8 +1865,6 @@ wh-h-rule-type := wh-no-nonloc-headed-binary-rule-type &
+ 			   synsem 
+ 				   [loc #filler-local & 
+ 					[cat.head  no-eps-head,
+-					 CONT [HOOK.INDEX.SF  #sf ,
+-					       --MSGPRED #sf],
+ 					 anc anc-inher ],
+ 				    nonloc undef-nonlocs & 
+ 					[_slash <! !> & [last *null*]]   
+@@ -3009,6 +3013,8 @@ v-extra-a-rule-type :=
+ 
+ 
+ super-adj-slash-intro-rule :=
++    [ SYNSEM [ NONLOC.SLASH.LIST.FIRST.CONT.HOOK.INDEX.--FRAME-OK #frame,
++               LOC.CONT.HOOK.INDEX.--TOPIC-FRAME #frame ] ] &
+     [ SYNSEM [ NONLOC.SLASH.LIST.FIRST.CAT.--SEC-HOST #e,
+                LOC.CONT.HOOK.INDEX #e ] ] &
+ 			     cle-unary-rule &
+diff --git a/schemata.tdl b/schemata.tdl
+index 50e9671..e51b43f 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -392,7 +392,15 @@ imp-object-pl-h := imp-object-filler-rule &
+     [ SYNSEM.LOC.CONT.HOOK.INDEX.--SIND 2p,
+       SIGNPUNCT.RPUNCT qmark_or_excl_mark_min ].
+ 
+-wh-h := wh-h-rule-type.
++;; Both rules inherit QUE, SLASH, question force and punctuation.
++;; Only an event-valued filler can itself bear SF. A fronted nominal
++;; supplies the referent queried by the clause.
++wh-h := wh-h-rule-type &
++    [ NON-HEAD-DTR.SYNSEM.LOC.CONT [ HOOK.INDEX.SF #sf, --MSGPRED #sf ] ].
++
++wh-np-h := wh-h-rule-type &
++    [ NON-HEAD-DTR.SYNSEM ref-noun-synsem &
++          [ LOC.CONT.HOOK.INDEX ref-ind ] ].
+ 
+ rel-clause := extraction-rel-clause-rule-type.
+ 

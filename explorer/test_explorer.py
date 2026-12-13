@@ -13,6 +13,20 @@ def nodes(tree):
 
 
 class ExplorerTest(unittest.TestCase):
+    def test_topic_and_nominal_question(self):
+        for text, rule, pred in [
+                ('Ich weiss nicht, wovon sie geredet haben.', 'reden-von-v-5565', '_von_p_sel_rel'),
+                ('Ich weiß nicht, worüber sie geredet haben.', 'reden-ueber-v-5563', '_ueber_p_sel_rel'),
+                ('Was hast du gesagt?', 'wh-np-h', '_sagen_v_n-a-haben_rel')]:
+            with self.subTest(text=text):
+                data = parse(text)
+                self.assertEqual((len(data['analyses']), data['groups']), (1, 1))
+                row = data['analyses'][0]
+                self.assertIn(pred, row['mrs'])
+                self.assertIn(rule, row['udf'])
+                self.assertEqual(parse(text, 1)['udf'], row['udf'])
+                self.assertEqual(' '.join(n['word'] for n in nodes(row['tree']) if 'word' in n), text)
+
     def test_swiss_offsets(self):
         for word in ('weiss', 'weiß'):
             sentence = f'Ich {word} nicht, worüber sie sich unterhalten haben.'
