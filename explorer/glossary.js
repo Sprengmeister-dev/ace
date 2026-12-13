@@ -13,6 +13,17 @@ function glossary(rows){
 const attribute=glossary(`
 --ADJ-N-GENDER|Fehlt das Nomen, lässt die Endung des Adjektivs Rückschlüsse auf sein grammatisches Geschlecht zu.|When the noun is omitted, the adjective ending gives clues about its grammatical gender.
 --BARE-SG-GENDER|Zeigt bei einem Adjektiv im Singular ohne Artikel und Nomen, zu welchem Genus seine Endung passt. Das beeinflusst, welche Rolle es übernehmen kann.|For a singular adjective without an article or a noun, this records the gender its ending allows. It helps determine the roles it can fill.
+--SOURCE|Das einmal genannte Verb legt die Bedeutung und die Anforderungen an beide Paare fest.|The single overt verb determines the meaning and requirements for both pairs.
+--PARALLEL|Ordnet jedem Satzteil ein Subjekt, ein Objekt und einen eigenen Vorgang zu.|Pairs each clause with its subject, object and separate event.
+--SUBJ-L|Das Subjekt des ersten Satzteils, etwa „er“ in „Er trinkt Tee und sie Kaffee“.|Subject of the first clause, like “er” in “Er trinkt Tee und sie Kaffee”.
+--SUBJ-R --SECOND-ACTOR|Das Subjekt im zweiten Teil. Es kann sich in Person und Zahl vom ersten unterscheiden.|Subject of the second clause. It can differ from the first in person and number.
+--OBJ-L|Das Objekt im ersten Teil. Das Verb bestimmt seinen Fall.|Object in the first clause. Its case depends on the verb.
+--OBJ-R --SECOND-THEME|Das Objekt im zweiten Teil muss zum mitverstandenen oder ausgesprochenen Verb passen.|The second object must fit the verb, whether understood or expressed.
+--VERB-L|Erster Vorgang mit den zugehörigen Beteiligten.|First event and the participants linked to it.
+--VERB-R|Zweiter Vorgang mit eigenen Beteiligten, auch wenn das Verb nur einmal dasteht.|Second event with its own participants even when the verb appears only once.
+--CONNECTIVE|Das Bindewort verbindet die Bedeutungen der beiden Teilsätze.|The conjunction links the meanings of both clauses.
+--TOPICS|Die beiden Ausdrücke, über die jeweils etwas ausgesagt wird.|The two expressions that the clauses make statements about.
+--BINDER-PNG|Bei „sich“ müssen Person und Zahl zum Subjekt im selben Satzteil passen.|For “sich”, person and number must agree with the local subject.
 --COURSE|Kann der Ausdruck eine Strecke oder Leistung bezeichnen, etwa „einen Marathon“ oder „Bestzeit“ bei „laufen“?|Can the expression denote a route or performance, as in running a marathon or a personal best?
 --MOTION-RESULT|Kann diese Eigenschaft durch Bewegung entstehen? Bei „Sie läuft sich warm“ ist „warm“ das Ergebnis.|Can motion bring about this state? In “Sie läuft sich warm”, being warm is the result.
 --COMPARISON|Verbindet die Steigerungsform mit der Bedeutung des Vergleichs. Bei „schneller als du“ ist „du“ der Vergleichsmaßstab.|Links the comparative form to the comparison. In “schneller als du” (faster than you), “du” is the standard.
@@ -328,6 +339,7 @@ CP-MOD|Nebensatz als nähere Bestimmung, etwa „weil es regnet“.|Modifying cl
 W-C|Fragesatz mit Fragewort, etwa „wo er wohnt“.|Question clause with a question word, as in “wo er wohnt” (where he lives).
 RC|Relativsatz, der ein Bezugswort beschreibt, etwa „der bellt“ in „der Hund, der bellt“.|Relative clause describing an antecedent, as in “the dog that barks”.
 COORD|Bindewort wie „und“ oder „oder“.|Coordinating conjunction such as “and” or “or”.
+COORD-ELL|Teil einer verkürzten Verbindung. Ein Verb oder ein Objekt gilt für beide Satzteile.|Part of a reduced coordination. A verb or object applies to both clauses.
 COORD-P|Durch ein Bindewort verknüpfte Gruppe.|Phrase formed using a coordinating conjunction.
 PART|Partikel, etwa ein abtrennbarer Verbteil.|Particle, for instance a separable verb component.
 RP|Pronominaler Teil einer Verbindung mit einer Präposition, wie bei „da…mit“.|Pronominal component linked with a preposition, as in “da…mit” (with that).
@@ -645,6 +657,8 @@ function predicate(t){
 }
 
 function typeHint(t){
+ if(t==='cc-selection')return feature('--SECOND-THEME');
+ if(t.startsWith('cc-'))return feature('--PARALLEL');
  if(t==='compound-stem-lrule'||t==='compound-noun-synsem'||/^nn-.+_infl_rule$/.test(t))return ruleHint(t);
  if(t.startsWith('q-tag-rule')||t==='confirmation-tag-rule')return ruleHint(t);
  const name=t.replace(/_min\d*$/,'');
@@ -685,6 +699,11 @@ function unitsFor(t){
  return t.replace('non-fin','nonfin').replace('non-prd','').split(/[-_]/).map(k=>names[k]).filter(Boolean).join(' · ');
 }
 function ruleHint(t){
+ if(t==='coord-ellipsis'||t==='coord-shared-object')return feature('--PARALLEL');
+ if(t==='right-node-sharing')return L('Das Partizip am Ende beschreibt beide Vorgänge.','The final participle describes both events.');
+ if(t.startsWith('sharing-'))return L('Beide Verben verlangen dasselbe Objekt im passenden Fall.','The same object must satisfy both verbs’ case requirements.');
+ if(t.startsWith('remnant-'))return L('Verbindet das Bindewort mit den ausgesprochenen Teilen des zweiten Satzes.','Combines the conjunction with the overt material in the second clause.');
+ if(/^(gapping-|gap-objects|parallel-perfect|perfect-objects)/.test(t))return L('Zwei Subjekt-Objekt-Paare werden mit den passenden Verbformen verbunden. Eine fehlende Verbform wird mitverstanden.','Each subject and object is matched to its verb. A missing verb form is understood.');
  if(t==='comparative-standard'||t==='als_sprep-kokom')return predicate('_als_p_sel_rel');
  if(t==='compound-stem-lrule'||t==='compound-noun-synsem'||/^nn-.+_infl_rule$/.test(t))return L('Setzt zwei Wortteile zusammen. Das rechte Nomen bestimmt Genus und Beugung, etwa „das Buch“ in „das Sprachbuch“.','Combines two word parts. The noun on the right determines gender and inflection, as in “das Buch” in “das Sprachbuch”.');
  if(/^(imp-h-subj|imp-subj-h|imp-addr-silr)$/.test(t))return L('Die Aufforderung nennt ausdrücklich, wer handeln soll, etwa „einer“ in „Hilf mir mal einer!“.','The command explicitly identifies who should act, as in “Hilf mir mal einer!”.');
@@ -752,6 +771,11 @@ function semanticHint(el){
   const {kind,pair,evidence}=el.dataset;
   const info={
    particle:L('Die Verbpartikel gehört zum Verb links. Zusammen bilden sie „'+el.querySelector('text').textContent+'“.','The particle belongs to the verb on the left. Together they form “'+el.querySelector('text').textContent+'”.'),
+   auxGap:L('Nach dem zweiten Subjekt wird eine passende Form des Hilfsverbs mitverstanden. Der offene Kreis zeigt die Stelle.','A matching auxiliary is understood after the second subject. The open circle marks its position.'),
+   perfectGap:L('Im zweiten Teil sind Hilfsverb und Partizip mitgemeint. Die Linie zeigt, wo das gebeugte Hilfsverb stünde.','The auxiliary and participle are both understood in the second clause. The line marks where the finite auxiliary would appear.'),
+   verbGap:L('Das Verb gilt auch für das zweite Paar. Der Kreis zeigt, wo die passende Verbform stünde.','The verb also applies to the second pair. The circle marks where the appropriate verb form would appear.'),
+   sharedVerb:L('Das Partizip am Satzende beschreibt beide Vorgänge. Jeder hat eigene Beteiligte.','The final participle describes both events. Each has its own participants.'),
+   sharedObject:L('Beide Verben beziehen sich auf dasselbe Objekt am Ende. Sein Fall passt zu beiden Verben.','Both verbs take the same final object. Its case is compatible with both verbs.'),
    bracket:L('Das gebeugte Verb und der rechte Verbteil bilden die Satzklammer. Dazwischen können weitere Satzteile stehen.','The finite verb and the verb form on the right form a bracket around intervening words.'),
    fronting:L('Der vorangestellte Ausdruck gehört als Ergänzung zu diesem Verb. Die gestrichelte Linie zeigt den Bezug über die dazwischenliegenden Wörter hinweg.','The fronted expression is an argument of this verb. The dashed line shows their link across the intervening words.')
   };

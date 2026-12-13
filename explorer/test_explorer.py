@@ -1,4 +1,4 @@
-"""Integration tests with a locally built ACE and the German GG 1316 image."""
+"""Integration tests with a locally built ACE and the German GG 1317 image."""
 import re
 import unittest
 from server import HERE, parse
@@ -13,6 +13,25 @@ def nodes(tree):
 
 
 class ExplorerTest(unittest.TestCase):
+    def test_parallel_clause_ellipsis(self):
+        for spelling, color in [('DE', 'weißen'), ('CH', 'weissen')]:
+            text = f'Er hat roten und sie {color} getrunken.'
+            for estimate in [False, True]:
+                rows = parse(text, estimate=estimate, spelling=spelling)['analyses']
+                # The optional tagger already hypothesized an adverb in GG 1316.
+                # Only the lexical analyses may instantiate the new construction.
+                parallel = [row for row in rows if ' coord-ellipsis ' in row['udf']]
+                self.assertEqual(len(parallel), 2)
+                if not estimate:
+                    self.assertEqual(rows, parallel)
+                for row in parallel:
+                    self.assertNotIn('generic_', row['udf'])
+                    self.assertEqual(row['mrs'].count('_trinken_v_n-a-haben_rel'), 2)
+                    words = [n['word'] for n in nodes(row['tree']) if 'word' in n]
+                    self.assertEqual(words, text.split())
+                self.assertTrue(parse(text, spelling=spelling, estimate=estimate, rank=rows.index(parallel[0])+1)['avms'])
+        self.assertFalse(parse('Er hat roten und sie weissen getrunken.', spelling='DE')['analyses'])
+
     def test_nominal_ellipsis_and_comparative(self):
         for spelling, end in [('DE', 'weißen'), ('CH', 'weissen')]:
             for estimate in [False, True]:

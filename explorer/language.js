@@ -3,7 +3,7 @@ let language='de';
 try{if(localStorage.getItem('ace.language')==='en')language='en'}catch{}
 const L=(de,en)=>language==='en'?en:de;
 const uiStrings=new Map(`ACE Explorer · Deutsche Grammatik|ACE Explorer · German grammar
-GG 1316 · Deutsch|GG 1316 · German
+GG 1317 · Deutsch|GG 1317 · German
 Reihenfolge der Lesarten|Reading order
 Passiv-Ranking|Passive ranking
 ACE-Reihenfolge|ACE order
@@ -37,6 +37,11 @@ Alle öffnen|Expand all
 Bezüge|Links
 Abhängigkeiten im Baum anzeigen|Show dependencies in the tree
 Verbklammer|Verb bracket
+Hilfsverb mitgedacht|Understood auxiliary
+Verbgruppe mitgedacht|Understood verb group
+Verb mitgedacht|Understood verb
+Gemeinsames Verb|Shared verb
+Gemeinsames Objekt|Shared object
 Voranstellung|Fronting
 Zur nächsten abweichenden Phrase springen|Jump to the next differing phrase
 Abweichung →|Difference →

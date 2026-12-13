@@ -34,6 +34,18 @@ function selectedParticle(rels,v){
    r.lemma===v.lemma.split('+')[0]&&r.a>=v.b&&r.b>r.a);
 }
 
+// A parallel clause has two distinct events. Require both handles and
+// both indices, even when the events have the same predicate.
+function parallelEvents(rels,c){
+ if(!c?.['L-INDEX']||!c['R-INDEX']||c['L-INDEX']===c['R-INDEX'])return;
+ const side=k=>rels.find(r=>r.pos==='v'&&r.ARG0===c[k+'-INDEX']&&r.LBL===c[k+'-HNDL']);
+ const left=side('L'),right=side('R');
+ if(!left?.word||!right)return;
+ const copy=!right.word&&left.name===right.name;
+ const common=right.word&&left.ARG2&&left.ARG2===right.ARG2;
+ if(copy||common)return {left,right,copy,common,sharedTail:copy&&left.a>c.b};
+}
+
 // Use original derivation nodes, not rendered columns or token positions.
 // A single ACE leaf can span several words, or include punctuation.
 function treeDependencies(tree,{rels}){
@@ -72,8 +84,47 @@ function treeDependencies(tree,{rels}){
   if(/^eps-vcomp-\d+$/.test(n.rule))return [n];
   return n.children.flatMap(clusters);
  }
+ // Follow only the intermediate signs for this coordination. A nested
+ // clause in one of the NPs must never supply a verb or a gap.
+ function parallelLinks(body){
+  const parts=new Map();
+  for(let n=body;n?.label==='COORD-ELL';n=n.children.find(c=>c.label==='COORD-ELL'))parts.set(n.rule,n.children);
+  const open=parts.get('remnant-und')||parts.get('remnant-oder');
+  if(!open)return;
+  const [join,subject]=open;
+  const c=rels.find(r=>r['L-INDEX']&&byNode.get(join).includes(byRelation.get(r)));
+  const ev=parallelEvents(rels,c);
+  if(!ev)return;
+  const {left,right,common}=ev;
+  const main=byRelation.get(left),finite=byNode.get(body.children[0])?.[0];
+  const proof=left.ARG0+' · '+c.name+' · '+right.ARG0;
+  if(common&&parts.has('sharing-object')){
+   const object=byNode.get(parts.get('sharing-object')[1]);
+   const head=rels.find(r=>r.ARG0===left.ARG2&&r.pos!=='q'&&object.includes(byRelation.get(r)));
+   const target=byRelation.get(head)||object.at(-1);
+   for(const v of [left,right])add('sharedObject',byRelation.get(v),target,'Gemeinsames Objekt',proof+' · ARG2 = '+left.ARG2);
+   return;
+  }
+  if(!ev.copy||!main||!finite)return;
+  const shared=parts.get('right-node-sharing'),aux=parts.get('remnant-aux');
+  if(shared){
+   if(!byNode.get(shared[1]).includes(main))return;
+   add('sharedVerb',finite,main,'Gemeinsames Verb',proof+' · '+left.name);
+   if(aux)add('sharedVerb',byNode.get(aux[1])[0],main,'Gemeinsames Verb',proof+' · '+left.name);
+  }else if(parts.has('gapping-perfect'))add('bracket',finite,main,'Verbklammer',body.rule+' · '+left.name);
+  if(aux)return;
+  // The hollow endpoint is the position *between* the two remnants.
+  const after=byNode.get(subject).at(-1),before=byNode.get(parts.get('remnant-pair')?.[1])?.[0];
+  if(!after||!before||leaves.indexOf(before)!==leaves.indexOf(after)+1)return;
+  const kind=shared?'auxGap':parts.has('gapping-perfect')?'perfectGap':'verbGap';
+  const label={auxGap:'Hilfsverb mitgedacht',perfectGap:'Verbgruppe mitgedacht',verbGap:'Verb mitgedacht'}[kind];
+  const source=shared?finite:main;
+  links.push({kind,left:source,right:after,before,label,evidence:proof+' · '+left.name,
+   pair:clean(source)+' … '+clean(after)+' ∅ '+clean(before)});
+ }
  function scan(n){
   const [front,body]=n.children;
+  if(n.rule==='coord-ellipsis'||n.rule==='coord-shared-object')parallelLinks(body);
   if(n.children.length===2&&bracket.test(n.rule)){
    const [finite,...rest]=byNode.get(front),vc=clusters(body);
    if(!rest.length&&['V','EPS'].includes(finite?.label)&&vc.length===1){
@@ -250,7 +301,12 @@ function meaningMap(m,{withLedger=true}={}){
  }
  const quote=s=>L('„'+s+'“','“'+s+'”');
  const particle=v=>selectedParticle(rels,v);
+ const parallel=parallelEvents(rels,rels.find(c=>coord(c)&&c.ARG0===index));
+ const recovered=v=>parallel?.copy&&parallel.right===v;
+ const shared=v=>parallel?.sharedTail&&(parallel.left===v||parallel.right===v);
  const eventName=r=>{
+  if(shared(r))return sentencePart(parallel.left);
+  if(recovered(r))return senseGlosses.get(r.name)?.lemma||r.lemma.split('-')[0].replaceAll('+','');
   const part=particle(r);
   return part?sentencePart(r)+' … '+sentencePart(part):sentencePart(r)||L('Vorgang','Event');
  };
@@ -307,7 +363,9 @@ function meaningMap(m,{withLedger=true}={}){
    const modifiers=silentHeads.get(arg)||[];
    const explanation=modifiers.length?L('Hier steht ein Adjektiv für die ganze Nominalgruppe. Ein eigenes Nomen ist nicht ausgesprochen.',
      'An adjective stands for the whole noun phrase here. There is no overt noun.'):null;
-   return item('person',label,text,[info,explanation,detail].filter(Boolean).join(' '),[arg,v,determiner,prep,...modifiers],id);
+   const number=parallel&&n===1&&arg.lemma==='pron'&&text.toLowerCase()==='sie'&&attr(id,'PERS')==='3'?
+    {sg:L('Einzahl','Singular'),pl:L('Mehrzahl','Plural')}[attr(id,'NUM')]:null;
+   return item('person',number?label+' · '+number:label,text,[info,explanation,detail].filter(Boolean).join(' '),[arg,v,determiner,prep,...modifiers],id);
   }
   if(/^h/.test(id)){
    const branches=resolve(id).filter(o=>o.v!==v);
@@ -352,6 +410,14 @@ function meaningMap(m,{withLedger=true}={}){
    gloss?L('„'+lemma+'“ bedeutet hier „'+gloss.gloss()+'“.','Here “'+lemma+'” means “'+gloss.gloss()+'”.'):
    L('Das Verb '+quote(name)+' verbindet die Beteiligten. Seine Grundform ist '+quote(lemma)+'.',
      'The verb '+quote(name)+' connects the participants. Its dictionary form is '+quote(lemma)+'.'),[v,particle(v)],v.ARG0);
+  if(shared(v)||recovered(v)){
+   action.label=shared(v)?L('Gemeinsames Verb','Shared verb'):L('Mitverstanden','Understood');
+   action.tip=shared(v)?L('Das Partizip '+quote(name)+' steht einmal am Ende und beschreibt beide Vorgänge.',
+     'The participle '+quote(name)+' appears once at the end and describes both events.'):
+     L('Hier ist das Verb aus dem ersten Teil mitgemeint. Die Grundform ist '+quote(name)+'.',
+       'The verb from the first part is understood here. Its dictionary form is '+quote(name)+'.');
+   action.proof=[v,v===parallel.left?parallel.right:parallel.left,rels.find(c=>coord(c)&&c.ARG0===index)];
+  }
   cols.push(action);
   if(first?.kind==='clause')cols.push(first);
   for(const i of Object.keys(v).filter(k=>/^ARG[2-9]$/.test(k)).map(k=>+k[3]).sort()){
@@ -638,7 +704,7 @@ function meaningMap(m,{withLedger=true}={}){
   comp_rel:L('Vergleich','Comparison'),_als_p_sel_rel:L('Vergleichsmaßstab','Standard of comparison'),
   'q-tag':L('Rückfrage','Tag question')
  };
- const title=r=>silentHeads.has(r)?L('Adjektiv ohne Nomen','Adjective without a noun'):
+ const title=r=>recovered(r)?L('Mitverstandenes Verb','Understood verb'):silentHeads.has(r)?L('Adjektiv ohne Nomen','Adjective without a noun'):
   r.lemma==='pronoun'||r.lemma==='pron'?L('Pronomen','Pronoun'):
   r.lemma==='wh'?L('Fragewort','Question word'):coord(r)?L('Verknüpfung','Coordination'):neg(r)?L('Verneinung','Negation'):
   special[r.name]||titles[r.pos]||L('Weitere Beziehung','Additional relation');
@@ -659,7 +725,7 @@ function meaningMap(m,{withLedger=true}={}){
   if(r.pos==='q')keys.unshift('ARG0');
   const links=keys.map(k=>reference(r[k],r));
   const proof=[r,...(silentHeads.get(r)||[]),...links.flatMap(x=>x.refs)];
-  const literal=r.word||r.CARG?source(r):'';
+  const literal=recovered(r)?eventName(r):r.word||r.CARG?source(r):'';
   const parts=[literal,...links.map(x=>x.text)].filter(Boolean);
   const text=parts.length?parts.join('  →  '):refName(r);
   const info=relations(r.name)||({

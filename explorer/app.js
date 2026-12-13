@@ -480,9 +480,11 @@ function dependencyLayer(links,nodes,baseline,width){
  for(const link of links){
   const a=anchors.get(link.left),b=anchors.get(link.right);
   if(!a||!b||a===b)continue;
-  const arc={...link,a,b};
+  const next=anchors.get(link.before);
+  if(link.before&&(!next||next===b||next===a))continue;
+  const arc={...link,a,b,next};
   arcs.push(arc);
-  for(const endpoint of [a,b]){
+  for(const endpoint of next?[a]:[a,b]){
    if(!ends.has(endpoint))ends.set(endpoint,[]);
    ends.get(endpoint).push(arc);
   }
@@ -495,14 +497,16 @@ function dependencyLayer(links,nodes,baseline,width){
  arcs.sort((a,b)=>(a.b.x-a.a.x)-(b.b.x-b.a.x));
  for(const arc of arcs){
   const {a,b,kind,label}=arc;
-  const w=Math.min(width-12,Math.ceil(textWidth(label)) + 20);
-  const mid=Math.max(w/2+4,Math.min((a.x+b.x)/2,width-w/2-4));
-  const start=Math.min(a.x,mid-w/2),end=Math.max(b.x,mid+w/2);
+  const w=Math.min(width-12,Math.ceil(Math.max(textWidth(label),kind==='particle'?0:textWidth(english(label))))+20);
+  const stop=arc.next?(b.x+arc.next.x)/2:b.x;
+  arc.stop=stop;
+  const mid=Math.max(w/2+4,Math.min((a.x+stop)/2,width-w/2-4));
+  const start=Math.min(a.x,mid-w/2),end=Math.max(stop,mid+w/2);
   let lane=lanes.findIndex(spans=>spans.every(([x,y])=>x>end+8||y<start-8));
   if(lane<0)lane=lanes.push([])-1;
   lanes[lane].push([start,end]);
   Object.assign(arc,{lane,w,mid});
-  for(const t of [a,b])if(!t.accent)t.accent=dependencyColors[kind];
+  for(const t of arc.next?[a]:[a,b])if(!t.accent)t.accent=dependencyColors[kind];
  }
  // Fan out links which share a word, keeping inner lines on the inside.
  function port(t,arc){
@@ -512,22 +516,25 @@ function dependencyLayer(links,nodes,baseline,width){
  }
  const svg=arcs.map(arc=>{
   const {a,b,kind,label,pair,evidence,w,mid,lane}=arc;
-  const x=port(a,arc),z=port(b,arc),y=base+lane*34;
-  const left=bottom(a)+11,right=bottom(b)+11;
+  const x=port(a,arc),z=arc.next?arc.stop:port(b,arc),y=base+lane*34;
+  const left=bottom(a)+11,right=arc.next?Math.max(bottom(b),bottom(arc.next))+11:bottom(b)+11;
   const [ink,line,fill]=dependencyColors[kind];
   const path='M'+x+' '+left+' V'+(y-16)+' q0 16 16 16 H'+(z-16)+' q16 0 16 -16 V'+right;
   return `<g tabindex="0" role="img" class="dependency" data-term="dependency" data-kind="${kind}" data-pair="${esc(pair)}" data-evidence="${esc(evidence)}" aria-label="${esc(pair)}">
    <path d="${path}" fill="none" stroke="transparent" stroke-width="13"/>
-   <path d="${path}" class="thread" fill="none" stroke="${line}" stroke-width="2.5" stroke-linecap="round"${kind==='fronting'?' stroke-dasharray="5 5"':''}/>
+   <path d="${path}" class="thread" fill="none" stroke="${line}" stroke-width="2.5" stroke-linecap="round"${kind==='fronting'||arc.next?' stroke-dasharray="5 5"':''}/>
    <circle cx="${x}" cy="${left}" r="4.5" fill="${line}" stroke="white" stroke-width="1.5"/>
-   <circle cx="${z}" cy="${right}" r="4.5" fill="${line}" stroke="white" stroke-width="1.5"/>
+   <circle cx="${z}" cy="${right}" r="${arc.next?5:4.5}" fill="${arc.next?'white':line}" stroke="${arc.next?line:'white'}" stroke-width="${arc.next?2.5:1.5}"/>
    <rect x="${mid-w/2}" y="${y-12}" width="${w}" height="24" rx="12" fill="${fill}" stroke="${line}"/>
    <text x="${mid}" y="${y+4.5}" fill="${ink}" style="font:650 13px system-ui,sans-serif"${kind==='particle'?'':' class="dependency-type"'}>${esc(label)}</text>
   </g>`;
  }).join('');
  return {svg,height:lanes.length*34};
 }
+const gapColors=['#8b4600','#d6872c','#fff0d5'],sharingColors=['#993453','#d75b86','#ffebf1'];
 const dependencyColors={
+ verbGap:gapColors,auxGap:gapColors,perfectGap:gapColors,
+ sharedObject:sharingColors,sharedVerb:sharingColors,
  particle:['#6022a1','#9554d8','#f1e5ff'],
  bracket:['#1258a3','#448ae0','#e4f2ff'],
  fronting:['#006456','#169989','#dcf8f2']
@@ -1002,7 +1009,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Gib einen deutschen Satz ein und drücke <b>Enter</b>. ACE läuft auf diesem Mac. Ein neuer Satz ersetzt das aktuelle Ergebnis.</p>
 <p><b>DE / CH</b> · DE sucht „weiß“ und „Straße“ in der üblichen Schreibweise. CH sucht auch bei „weiss“ und „Strasse“ nach den Einträgen mit ß. Die Sprache der Oberfläche bleibt gleich.</p>
 <p><b>Aa</b> · Die Grammatik beachtet beim Start die Groß- und Kleinschreibung. In „Lest das mal!“ ist „mal“ eine Partikel, in „Lest das Mal!“ ein Substantiv. Mit Aa wechselst du den Modus und analysierst den Satz erneut. Die Zeichensetzung bleibt in beiden Modi verbindlich.</p>
-<p><b>Bezüge</b> · Violett verbindet die Teile eines trennbaren Verbs wie „sah … ein“. Blau markiert die Verbklammer, etwa „hast … gesagt“. Die gestrichelte grüne Linie führt von einem vorangestellten Ausdruck zu seinem Verb. Zeige auf den Bogen oder tippe ihn an, um die Begründung zu lesen. Der Schalter erscheint bei passenden Analysen.</p>
+<p><b>Bezüge</b> · Rosa verbindet gemeinsam genutzte Satzteile. Eine gestrichelte orange Linie endet dort, wo ein Verb mitverstanden wird. Violett verbindet die Teile eines trennbaren Verbs wie „sah … ein“. Blau markiert die Verbklammer, etwa „hast … gesagt“. Die gestrichelte grüne Linie führt von einem vorangestellten Ausdruck zu seinem Verb. Zeige auf den Bogen oder tippe ihn an, um die Begründung zu lesen. Der Schalter erscheint bei passenden Analysen.</p>
 <p><b>Syntaxbaum</b> · Mit − und + klappst du Phrasen zu und auf. Ein Klick auf eine Wortform öffnet direkt den Lexikoneintrag dieser Analyse. Ein Klick auf den Knoten zeigt seine Merkmale. „Kompakt“ fasst Regeln mit nur einer Tochter zusammen. Im Merkmalsfenster kannst du jede dieser Regeln einzeln wählen. Die Farbe folgt der Kategorie vor dem Schrägstrich. EPS ist eine leere Verbposition und deshalb violett.</p>
 <p><b>Didaktisch</b> · Wähle im Baummenü „Didaktisch“. In „Der Mann sieht die Frau“ erscheint „sieht die Frau“ als Verbalphrase (VP). Das Subjekt „Der Mann“ steht davor. Der Tooltip zeigt auch die GG-Bezeichnung S/NP-nom-sg. Bei einem vorangestellten Objekt wie in „Den Hund sieht der Mann“ bleibt die Lücke sichtbar.</p>
 <p><b>Begriffshilfe</b> · Zeige mit der Maus auf ein Kürzel im Baum, in der Matrix oder in der Semantik. Mit Tab oder durch Antippen erhältst du dieselbe Erklärung. Escape schließt sie. DE und EN ändern die Sprache der Oberfläche. Die Grammatik analysiert deutsche Sätze.</p>
@@ -1013,12 +1020,12 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Semantik</b> · Wähle einen Baustein im Schaubild. Unter „Blick hinter die Kulissen“ siehst du die zugehörigen ACE-Daten. Die farbigen Kennungen verbinden die Einträge. Bei längeren Sätzen verbinden nummerierte Links die Teile. „Alle Beziehungen und ihre Reichweite“ erklärt auch Bezüge ohne eigenes Wort. „Offen“ bedeutet, dass diese Lesart keinen eindeutigen Bezug liefert. „MRS im Detail“ zeigt die technische Darstellung.</p>
 <p><b>Lesarten</b> · „Alle Analysen“ zeigt sämtliche Ableitungen. „Eine je Bedeutung“ zeigt die erste Analyse jeder MRS-Gruppe mit ihrem ursprünglichen Rang. „Gruppiert“ lässt dich die Varianten aufklappen. Beim Vergleich der Strukturen bleiben Variablennummern, Reihenfolge der Relationen und Textpositionen unberücksichtigt. Rollen, Eigenschaften und Bezüge müssen übereinstimmen. Der JSON-Export enthält immer alle geladenen Analysen. Die Nummern entsprechen dem Rang bei ACE. Der ACE-Score gibt keine Wahrscheinlichkeit an.</p>
 <p><b>Passiv-Ranking</b> · Bei „von der Frau gesehen“ stehen Lesarten vorn, in denen die Frau diejenige ist, die sieht. Bei „von der Brücke aus“ erhält die zusammengehörige Ortsangabe Vorrang. Über „ACE-Reihenfolge“ siehst du die ursprüngliche Sortierung. Beide Ansichten enthalten dieselben Analysen.</p>
-<p>ACE 0.9.34 · GG (1316) · bis 500 Analysen pro Satz</p>
-<p>GG © DFKI GmbH et al. · Unabhängige Weiterentwicklung von GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · Lizenz und Gewährleistungsausschluss</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1316" target="_blank" rel="noopener noreferrer">Quelltext GG 1316</a></p>`,`
+<p>ACE 0.9.34 · GG (1317) · bis 500 Analysen pro Satz</p>
+<p>GG © DFKI GmbH et al. · Unabhängige Weiterentwicklung von GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · Lizenz und Gewährleistungsausschluss</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1317" target="_blank" rel="noopener noreferrer">Quelltext GG 1317</a></p>`,`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
 <p><b>DE / CH</b> · DE looks up “weiß” and “Straße” as written. CH also looks up the entries with ß when you enter “weiss” and “Strasse”. The interface language stays the same.</p>
 <p><b>Aa</b> · The grammar checks capitalization by default. In “Lest das mal!” the word “mal” is a particle. In “Lest das Mal!” it is a noun. Select Aa to switch modes and analyze the sentence again. Both modes enforce punctuation.</p>
-<p><b>Links</b> · Purple connects the parts of a separable verb such as “sah … ein”. Blue marks a verb bracket such as “hast … gesagt”. A dashed green line connects a fronted expression to its verb. Hover over or tap a link to see the evidence. The toggle appears for readings with links.</p>
+<p><b>Links</b> · Pink marks shared material. A dashed orange line ends where a verb is understood. Purple connects the parts of a separable verb such as “sah … ein”. Blue marks a verb bracket such as “hast … gesagt”. A dashed green line connects a fronted expression to its verb. Hover over or tap a link to see the evidence. The toggle appears for readings with links.</p>
 <p><b>Syntax tree</b> · Use − and + to collapse and expand phrases. Select a word to open its lexical entry, or a node to see its features. Compact mode groups rules with a single child. Choose each rule separately in the feature panel. Color follows the category before the slash. EPS is an empty verb position, so it is purple.</p>
 <p><b>Teaching view</b> · Select “Teaching view” in the tree menu. In “Der Mann sieht die Frau”, the words “sieht die Frau” appear as a verb phrase (VP). The subject “Der Mann” comes first. The tooltip also shows the GG label S/NP-nom-sg. A fronted object, as in “Den Hund sieht der Mann”, keeps its gap label.</p>
 <p><b>Definitions</b> · Hover over a label in the tree, matrix or semantics view. You can also use Tab or tap a term. Escape dismisses the explanation. DE and EN change the interface language. The grammar analyzes German sentences.</p>
@@ -1029,8 +1036,8 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Semantics</b> · Select a block in the diagram. Open “Behind the scenes” to see the supporting ACE data. Highlighted identifiers link the entries. Follow numbered links between parts of longer sentences. “All relations and their scope” also includes relations without a word of their own. “Unspecified” means that the reading leaves the referent open. “MRS details” shows the technical representation.</p>
 <p><b>Readings</b> · “All analyses” shows every derivation. “One per meaning” shows the first analysis of each MRS group with its original rank. “Grouped” lets you expand each group. Structural comparison ignores variable numbering, relation order and character offsets. Roles, properties and links must match. JSON always includes all loaded analyses. Numbers show the original ACE ranks. The ACE score is not a probability.</p>
 <p><b>Passive ranking</b> · For “von der Frau gesehen” (seen by the woman), readings in which the woman does the seeing come first. For “von der Brücke aus” (from the bridge), the full viewpoint expression takes priority. Choose “ACE order” to restore the original order. Both views contain the same analyses.</p>
-<p>ACE 0.9.34 · GG (1316) · up to 500 analyses per sentence</p>
-<p>GG © DFKI GmbH et al. · Independent continuation of GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · License and warranty disclaimer</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1316" target="_blank" rel="noopener noreferrer">GG 1316 source</a></p>`));
+<p>ACE 0.9.34 · GG (1317) · up to 500 analyses per sentence</p>
+<p>GG © DFKI GmbH et al. · Independent continuation of GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · License and warranty disclaimer</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1317" target="_blank" rel="noopener noreferrer">GG 1317 source</a></p>`));
 function download(name,text,type){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type}));
  link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);

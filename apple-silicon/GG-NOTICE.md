@@ -1,11 +1,11 @@
 # German grammar GG
 
 Copyright DFKI GmbH and the respective contributors. Individual notices in
-the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1316)
+the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1317)
 identify the authors and rights holders. The original grammar was developed
 at DFKI and the University of Bonn. This is an independent adaptation.
 
-The fifteen grammar patches in this directory contain portions of GG. They
+The sixteen grammar patches in this directory contain portions of GG. They
 and the grammar are distributed under the **Lesser General Public License
 for Linguistic Resources (LGPLLR)** without warranty. A complete copy,
 including the disclaimer of warranty, is in [LICENSE.GG](LICENSE.GG).
@@ -14,9 +14,10 @@ covers ACE and lists terms for included components.
 
 Nicolai Kilian changed the following aspects of GG on 2026-12-13.
 Each patch records its provenance and each affected grammar file carries
-a dated notice. Apply the patches only to a clean
+a dated notice. Apply the full series to a clean
 [GG 1311 source tree](https://github.com/Sprengmeister-dev/gg/tree/gg-1311)
 in the order shown in the [build instructions](../README.md#alternative-build-from-gg-1311).
+GG 1317 includes the complete series. For a clean GG 1316 source tree, apply only patch 16.
 
 | Patch | Change |
 | --- | --- |
@@ -35,6 +36,7 @@ in the order shown in the [build instructions](../README.md#alternative-build-fr
 | [13](gg-compounds.patch) | Nominal stem composition, inflection, spelling and semantic links |
 | [14](gg-comparatives.patch) | Local nominative standards for adverbial and predicative comparisons and version 1315 |
 | [15](gg-nominal-support.patch) | Adjectival ellipsis, lexical role constraints, motion results, *Sturm laufen* and version 1316 |
+| [16](gg-coord-ellipsis.patch) | Gapping, shared participles and shared objects in coordinated V2 clauses and version 1317 |
 
 The Explorer reads the user-supplied grammar through ACE. Rebuild the
 image and the optional human-sense index to substitute a compatible

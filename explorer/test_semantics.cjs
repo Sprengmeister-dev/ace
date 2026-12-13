@@ -22,7 +22,9 @@ const presentPerfect='Der Mann hat die Frau gesehen.',earlier='Ich glaube, dass 
 const faster='Er lief schneller als der Mann.',taller='Er ist größer als du.',bare='Er lief schneller.';
 const colors='Er trinkt roten und sie trinkt weissen.',withNoun='Er trinkt roten Wein und sie trinkt weißen.';
 const result='Peter lief den Hund müde.',runner='Peter lief schneller.',nominal='Er kauft Neues.';
-const samples=[...examples,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const mixed='Er hat roten und sie weissen getrunken.',gap='Ich trinke Bier und du Wein.';
+const sharedObj='Peter kauft und Maria liest das Buch.';
+const samples=[...examples,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -51,6 +53,21 @@ assert.equal(comparison(taller,'Vergleich')[0].text,'als du');
 assert.equal(comparison(bare,'Vergleich').length,0);
 const columns=s=>Array.from(model(s).cards[0].cols,n=>n.text);
 function checkSilentHeads(en){
+ const number=[];
+ for(const reading of data.get(mixed)){
+  const {cards}=app.meaningMap(reading);
+  assert.deepEqual(Array.from(cards,c=>Array.from(c.cols,x=>x.text)),[['Er','getrunken','roten'],['sie','getrunken','weissen']]);
+  assert.ok(cards.every(c=>c.features.includes('perfect')));
+  assert.ok(cards.every(c=>c.action.label===(en?'Shared verb':'Gemeinsames Verb')));
+  assert.notEqual(cards[0].v.ARG0,cards[1].v.ARG0);
+  number.push(cards[1].cols[0].label.split(' · ').at(-1));
+ }
+ assert.deepEqual(number.sort(),en?['Plural','Singular']:['Einzahl','Mehrzahl']);
+ const implicit=model(gap).cards[1].action;
+ assert.equal(implicit.label,en?'Understood':'Mitverstanden');
+ assert.equal(implicit.text,'trinken');
+ const pair=data.get(sharedObj).map(m=>app.meaningMap(m).cards).find(cs=>cs[0].v.ARG2&&cs[0].v.ARG2===cs[1].v.ARG2);
+ assert.deepEqual(Array.from(pair,c=>c.cols[2].text),['das Buch','das Buch']);
  const names=en?['Adjective without a noun','With what result?']:['Adjektiv ohne Nomen','Mit welchem Ergebnis?'];
  const map=model(colors);
  assert.deepEqual(Array.from(map.cards,c=>Array.from(c.cols,x=>x.text)),[['Er','trinkt','roten'],['sie','trinkt','weissen']]);
