@@ -266,7 +266,7 @@ function category(s){
 function wrapTree(root,side){
  const full=$('mode').value==='full', other=comparing&&structure(rows[ranks[1-side]]);
  const teaching=$('mode').value==='teaching'?teachingLabels(root):null;
- function wrap(node,depth){
+ function wrap(node,depth,spansSentence){
    const chain=[node];
    let last=node;
    while(!full&&last.children.length===1){last=last.children[0];chain.push(last)}
@@ -274,14 +274,53 @@ function wrapTree(root,side){
    const delta=comparing&&chain.some(x=>!other.has(signature(x)));
    const display=teaching?.get(node);
    const title=full?node.rule:display||node.label;
-   const caption=folded?words(node):last.word;
-   return {node,chain,depth,branch,folded,delta,title,display,caption,children:folded?[]:last.children.map(c=>wrap(c,depth+1))};
+   const whole=folded&&spansSentence;
+   const caption=whole?result.sentence:folded?words(node):last.word;
+   return {node,chain,depth,branch,folded,delta,title,display,caption,whole,children:folded?[]:last.children.map(c=>wrap(c,depth+1,spansSentence&&last.children.length===1))};
  }
- return wrap(root,0);
+ return wrap(root,0,true);
 }
-function layout(root){
+const captionFont='600 16px -apple-system,BlinkMacSystemFont,sans-serif';
+const captionMeasure=document.createElement('canvas').getContext('2d');
+captionMeasure.font=captionFont;
+const textWidth=text=>captionMeasure.measureText(text.trimEnd()).width;
+const lineHeight=24;
+
+// Keep the original text across line breaks, including punctuation and spaces.
+function captionLines(text,limit){
+ if(textWidth(text)<=limit)return [text];
+ const parts=text.match(/\S+\s*/g)||[];
+ function wrap(width){
+  const lines=[];
+  let line='';
+  for(const part of parts){
+   if(line&&textWidth(line+part)>width){lines.push(line);line=''}
+   if(textWidth(part)<=limit){line+=part;continue}
+   // A single compound can exceed the available width.
+   for(const ch of part){
+    if(line&&textWidth(line+ch)>limit){lines.push(line);line=''}
+    line+=ch;
+   }
+  }
+  if(line)lines.push(line);
+  return lines;
+ }
+ // Find a narrower measure that uses the same number of lines, so a
+ // short final word is less likely to sit by itself.
+ let lines=wrap(limit),lo=0,hi=limit;
+ while(hi-lo>2){
+  const width=(lo+hi)/2,trial=wrap(width);
+  if(trial.length>lines.length)lo=width;
+  else{lines=trial;hi=width}
+ }
+ return lines;
+}
+const captionMarkup=lines=>lines.map((s,i)=>`<tspan x="0" dy="${i?lineHeight:0}">${esc(s)}</tspan>`).join('');
+const captionWidth=lines=>Math.ceil(Math.max(...lines.map(textWidth)));
+
+function layout(root,available){
  const nodes=[], edges=[];
- let cursor=0, maxDepth=0;
+ let cursor=0, maxDepth=0, maxLines=1;
  function place(t){
    nodes.push(t);
    t.w=Math.max(50,t.title.length*8.35+26);
@@ -297,22 +336,44 @@ function layout(root){
      t.x=(t.children[0].x+t.children.at(-1).x)/2;
      t.x=Math.max(start+t.w/2+5,Math.min(cursor-t.w/2-5,t.x));
    }else{
-     const size=Math.max(103,t.w+21,Math.min(215,(t.caption||'').length*9+26));
+     t.lines=t.whole?['']:captionLines(t.caption||'',Math.min(260,available));
+     t.textWidth=captionWidth(t.lines);
+     maxLines=Math.max(maxLines,t.lines.length);
+     const size=Math.max(103,t.w+21,t.textWidth+26);
      t.x=cursor+size/2;cursor+=size;
    }
  }
  place(root);
  const step=maxDepth>5?62:84;
- const height=maxDepth*step+112;
+ const baseline=maxDepth*step+(nodes.some(n=>n.folded&&n.depth===maxDepth)?100:80);
+ const height=baseline+32+lineHeight*(maxLines-1);
  nodes.forEach(t=>t.y=t.branch?32+t.depth*step:32+maxDepth*step);
- return {nodes,edges,width:cursor,height};
+ return {nodes,edges,width:cursor,height,baseline};
+}
+// With the whole sentence folded, only the root (or a unary chain) remains.
+// Wrap at word boundaries in SVG units so zoom, resizing and export agree.
+function sentenceLayout(pane,leaf){
+ const text=pane.svg.querySelector('.sentence');
+ const height=pane.height, minWidth=pane.width;
+ let previous;
+ return ()=>{
+  const limit=Math.max(150,((pane.stage.clientWidth||900)-64)/pane.scale);
+  if(limit===previous)return;
+  previous=limit;
+  const lines=captionLines(leaf.caption,limit);
+  pane.width=Math.max(minWidth,captionWidth(lines)+26);
+  pane.height=height+lineHeight*(lines.length-1);
+  pane.nodes.forEach(n=>n.x=pane.width/2);
+  pane.svg.firstChild.firstChild.setAttribute('transform',`translate(${(pane.width-minWidth)/2} 0)`);
+  text.innerHTML=captionMarkup(lines);
+ };
 }
 function createPane(panel,r,side){
  const stage=document.createElement('div');stage.className='stage';stage.tabIndex=0;
  stage.setAttribute('aria-label','Syntaxbaum '+(side?'B':'A')+' – mit Pfeiltasten scrollen');
  panel.append(stage);
- const geo=layout(wrapTree(r.tree,side));
- const {nodes,edges,height,width}=geo;
+ const geo=layout(wrapTree(r.tree,side),Math.max(150,(stage.clientWidth||900)-64));
+ const {nodes,edges,height,width,baseline}=geo;
  function link(a,b){
    const middle=a.y+Math.min(48,(b.y-a.y)*.6), color=comparing&&b.delta?(side?'#e9974c':'#7b82ed'):'#acbad1';
    return '<path d="M'+a.x+' '+(a.y+15)+' C'+a.x+' '+middle+' '+b.x+' '+middle+' '+b.x+' '+(b.y-15)+'" stroke="'+color+'" stroke-width="1.7" fill="none"/>';
@@ -322,14 +383,12 @@ function createPane(panel,r,side){
    const [,fg,bg,line]=!comparing?palette[category(display||node.label)]:!delta?palette.X:side?palette.P:palette.S;
    const changed=chain.filter(n=>comparing&&!structure(rows[ranks[1-side]]).has(signature(n)));
    const caption=t.caption||'';
-   const word=caption.length>21?caption.slice(0,19)+'…':caption;
-   const baseline=height-32;
    // Only the last node of an expanded leaf chain is a lexical entry.
    const lexeme=chain.at(-1);
-   const label=`<text y="${baseline-y}" style="font:600 16px -apple-system,BlinkMacSystemFont,sans-serif" fill="#1d2d49">${esc(word)}</text>`;
+   const label=caption?`<text${t.whole?' class="sentence"':''} data-caption="${i}" y="${baseline-y}" style="font:${captionFont}" fill="#1d2d49">${captionMarkup(t.lines)}</text>`:'';
    const captionSVG=lexeme.word ? `<g class="lexeme" data-rules="${esc(lexeme.rule)}" data-label="${esc(lexeme.label)}" role="button" tabindex="0" data-lexeme="${i}"
      aria-label="${esc(caption+' – Lexikoneintrag '+lexeme.rule)}">
-     <rect x="-${Math.max(24,word.length*4.7+6)}" y="${baseline-y-22}" width="${Math.max(48,word.length*9.4+12)}" height="34" rx="7" fill="transparent"/>
+     <rect x="-${Math.max(24,t.textWidth/2+6)}" y="${baseline-y-22}" width="${Math.max(48,t.textWidth+12)}" height="${34+lineHeight*(t.lines.length-1)}" rx="7" fill="transparent"/>
      ${label}</g>` : `<g><title>${esc(caption)}</title>${label}</g>`;
    return `<g transform="translate(${x} ${y})">
    ${caption?`<path d="M0 17V${baseline-y-21}" stroke="#a6b6cf" stroke-width="1.5" stroke-dasharray="4 4"/>
@@ -343,9 +402,15 @@ function createPane(panel,r,side){
    <title>${t.folded?'Phrase ausklappen':'Phrase einklappen'}</title><circle r="9" fill="white" stroke="${line}" stroke-width="1.5"/>
    <path stroke="${fg}" stroke-width="1.6" d="M-4 0h8${t.folded?'M0 -4v8':''}"/></g>`:''}</g>`;
  }).join('');
- stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" text-anchor="middle" font-family="Menlo,monospace" font-size="13"><g>'+content+'</g></svg>';
+ const leaf=nodes.at(-1);
+ const drawing=leaf.whole?'<g>'+content+'</g>':content;
+ stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" text-anchor="middle" font-family="Menlo,monospace" font-size="13"><g>'+drawing+'</g></svg>';
  const svg=stage.firstChild;
  const pane={stage,svg,width,height,nodes,scale:1,x:0,y:0};
+ if(leaf.whole){
+  pane.reflow=sentenceLayout(pane,leaf);
+  pane.reflow();
+ }
  const track=document.createElement('div');
  track.className='scrolltrack';track.hidden=true;
  track.innerHTML='<div class="thumb"></div>';
@@ -430,10 +495,20 @@ function toggle(side,t){
   p.x=i===side&&position?x-position.x*p.scale:old[i].x;
   p.y=i===side&&position?y-position.y*p.scale:old[i].y;
   transform(p);
+  if(i===side&&position?.folded){
+   // Keep the clicked node anchored unless the caption would be clipped.
+   const region=p.stage.getBoundingClientRect();
+   const caption=p.svg.querySelector('[data-caption="'+p.nodes.indexOf(position)+'"]');
+   const box=caption.getBoundingClientRect();
+   const dx=Math.min(0,box.left-region.left-12)||Math.max(0,box.right-region.right+12);
+   const dy=Math.max(0,box.bottom-region.bottom+24);
+   p.stage.scrollBy(dx,dy);
+   p.sync();
+  }
  });
-
 }
 function transform(p){
+ p.reflow?.();
  const {stage,svg,scale}=p;
  const w=Math.ceil(p.width*scale)+32,h=Math.ceil(p.height*scale)+44;
  svg.style.width=w+'px';svg.style.height=h+'px';
