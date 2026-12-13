@@ -77,6 +77,7 @@ int	show_realization_mrses = 0;
 int	disable_subsumption_test = 0;
 int report_labels = 0;
 int ignore_case = 0;
+int no_swiss_spelling = 0;
 extern int feature_rank;
 extern int equivalence_packing_only;
 
@@ -151,6 +152,7 @@ void	parse_args(int	argc, char	*argv[])
 		{"feature-rank", 1, NULL, FEATURE_RANK_OPTION},
 		{"report-both", 0, &report_labels, 2},
 		{"ignore-case", 0, &ignore_case, 1},
+		{"no-swiss-spelling", 0, &no_swiss_spelling, 1},
 		{"input-from-lui", 0, &input_from_lui, 1},
 		{"show-gen-chart", 0, &show_gen_chart, 1},
 		{"yy-rules", 0, &yy_rule_mode, 1},

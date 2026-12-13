@@ -1,0 +1,2310 @@
+GG 1314 | 10 | Swiss spelling and strong verb inflection
+Modified by Nicolai Kilian on 2026-12-13.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/irr-spelling-verb-inflr.tdl b/irr-spelling-verb-inflr.tdl
+index 6cf4d32..7980e46 100644
+--- a/irr-spelling-verb-inflr.tdl
++++ b/irr-spelling-verb-inflr.tdl
+@@ -29,13 +29,13 @@ VX-PAST-CONJ-PL-1-3-irr_infl_rule :=
+ 							       uniagr c-p-g & [png 13-p-g ]] ] !> ]>].
+ 
+ VX-PAST-CONJ-PL-2-irr_infl_rule :=
+-%suffix  (tu tätet) (les läset) (lad lüdet) (seh sähet) (ruf riefet) (hab hättet) (geb gäbet) (ess äßet) (hau hiebet) (heb höbet) (beheb behöbet) (sei wäret) (geh ginget) (kenn kenntet) (lauf liefet) (lieg läget) (rinn rännet) (mess mäßet) (denk dächtet) (steh stündet) (zieh zöget) (bitt bätet) (sing sänget) (soll solltet) (fang finget) (sinn sännet) (biet bötet) (bieg böget) (sitz säßet) (wäg wöget) (trag trüget) (fahr führet) (back büket) (sauf söffet) (helf hälfet) (komm kämet) (gelt gältet) (werb würbet) (find fändet) (sink sänket) (fall fielet) (grab grübet) (nehm nähmet) (weis wieset) (tret trätet) (berg bärget) (ring ränget) (bind bändet) (reib riebet) (lass ließet) (melk mölket) (renn renntet) (leih liehet) (blas blieset) (werd würdet) (werf würfet) (nenn nenntet) (dring dränget) (müss müsstet) (greif griffet) (begeh beginget) (zwing zwänget) (wasch wüschet) (pfleg pflöget) (fecht föchtet) (trink tränket) (wachs wüchset) (erheb erhöbet) (brenn brenntet) (treib triebet) (steck stäket) (sterb stürbet) (könn könntet) (bleib bliebet) (gieß gösset) (frier fröret) (heiß hießet) (flieh flöhet) (stoß stießet) (kling klänget) (schling schlänget) (beweg bewöget) (brech brächet) (weich wichet) (treff träfet) (preis prieset) (pfeif pfiffet) (ergeh erginget) (quell quöllet) (fress fräßet) (reiß risset) (steig stieget) (stech stächet) (flieg flöget) (bring brächtet) (stehl stählet) (riech röchet) (beiß bisset) (dürf dürftet) (häng hinget) (stink stänket) (ersteh erstündet) (erring erränget) (schlag schlüget) (bedenk bedächtet) (erwäg erwöget) (bewerb bewürbet) (gebär gebäret) (bezieh bezöget) (benenn benenntet) (beginn begännet) (brauch bräuchtet) (schieb schöbet) (erbitt erbätet) (befind befändet) (gleich glichet) (besitz besäßet) (geling gelänget) (erwerb erwürbet) (entheb enthöbet) (besteh bestündet) (vergeh verginget) (sprech sprächet) (bewerf bewürfet) (erkenn erkenntet) (schaff schüfet) (ernenn ernenntet) (spring spränget) (erzieh erzöget) (gesteh gestündet) (gewinn gewännet) (fließ flösset) (befehl befählet) (gedeih gediehet) (erfind erfändet) (schlaf schliefet) (beweis bewieset) (gedenk gedächtet) (entgeh entginget) (benehm benähmet) (erlieg erläget) (schein schienet) (bekenn bekenntet) (erbring erbrächtet) (verberg verbärget) (entbind entbändet) (versteh verstündet) (verdenk verdächtet) (schmelz schmölzet) (empfehl empfählet) (versink versänket) (verhelf verhälfet) (betreib betriebet) (gescheh geschähet) (ersteig erstieget) (schieß schösset) (vernehm vernähmet) (entwerf entwürfet) (bezwing bezwänget) (verrenn verrenntet) (ergreif ergriffet) (verbind verbändet) (schreck schräket) (schwind schwändet) (bedürf bedürftet) (verbiet verbötet) (verleih verliehet) (erkling erklänget) (verderb verdürbet) (besteig bestieget) (verweis verwieset) (schweig schwieget) (entsteh entstündet) (streich strichet) (ertrink ertränket) (erhäng erhinget) (entnehm entnähmet) (schwing schwänget) (genieß genösset) (betreff beträfet) (begreif begriffet) (verwerf verwürfet) (betrüg betröget) (betrink betränket) (schwimm schwömmet) (bestech bestächet) (empfind empfändet) (schreib schriebet) (begieß begösset) (verlier verlöret) (vergess vergäßet) (entzieh entzöget) (erzwing erzwänget) (vertreib vertriebet) (verbleib verbliebet) (verpfleg verpflöget) (besprech besprächet) (verbrenn verbrenntet) (schleich schlichet) (verhäng verhinget) (versterb verstürbet) (verbring verbrächtet) (schließ schlösset) (begleich beglichet) (entflieh entflöhet) (vollzieh vollzöget) (verflieg verflöget) (missling misslänget) (erschein erschienet) (unterwerf unterwürfet) (übernehm übernähmet) (unterlieg unterläget) (überwind überwändet) (beschwör beschwüret) (vollbring vollbrächtet) (umschling umschlänget) (überdenk überdächtet) (beschreib beschriebet) (untersteh unterstündet) (beschieß beschösset) (erschieß erschösset) (entsprech entsprächet) (vergleich verglichet) (verschieb verschöbet) (unternehm unternähmet) (umschreib umschriebet) (überbiet überbötet) (überweis überwieset) (versprech versprächet) (überbring überbrächtet) (übertreff überträfet) (verschwind verschwändet) (erschleich erschlichet) (beschließ beschlösset) (unterbleib unterbliebet) (erschließ erschlösset) (verschweig verschwieget) (hinterzieh hinterzöget) (übertreib übertriebet) (umschließ umschlösset) (unterbrech unterbrächet) (übersteig überstieget) (verstreich verstrichet) (missversteh missverstündet) (widersprech widersprächet) (entschließ entschlösset) (verschließ verschlösset) (unterschreib unterschriebet) (unterstreich unterstrichet) 
++%suffix  (tu tätet) (les läset) (lad lüdet) (seh sähet) (ruf riefet) (hab hättet) (geb gäbet) (ess äßet) (hau hiebet) (heb höbet) (beheb behöbet) (sei wäret) (geh ginget) (kenn kenntet) (lauf liefet) (lieg läget) (rinn rännet) (mess mäßet) (denk dächtet) (steh stündet) (zieh zöget) (bitt bätet) (sing sänget) (soll solltet) (fang finget) (sinn sännet) (biet bötet) (bieg böget) (sitz säßet) (wäg wöget) (trag trüget) (fahr führet) (back büket) (sauf söffet) (helf hälfet) (komm kämet) (gelt gältet) (werb würbet) (find fändet) (sink sänket) (fall fielet) (grab grübet) (nehm nähmet) (weis wieset) (tret trätet) (berg bärget) (ring ränget) (bind bändet) (reib riebet) (lass ließet) (melk mölket) (renn renntet) (leih liehet) (blas blieset) (werd würdet) (werf würfet) (nenn nenntet) (dring dränget) (müss müsstet) (greif griffet) (begeh beginget) (zwing zwänget) (wasch wüschet) (pfleg pflöget) (fecht föchtet) (trink tränket) (wachs wüchset) (erheb erhöbet) (brenn brenntet) (treib triebet) (steck stäket) (sterb stürbet) (könn könntet) (bleib bliebet) (gieß gösset) (frier fröret) (heiß hießet) (flieh flöhet) (stoß stießet) (kling klänget) (schling schlänget) (beweg bewöget) (brech brächet) (weich wichet) (treff träfet) (preis prieset) (pfeif pfiffet) (ergeh erginget) (quell quöllet) (fress fräßet) (reiß risset) (schmeiß schmisset) (steig stieget) (stech stächet) (flieg flöget) (bring brächtet) (stehl stählet) (riech röchet) (beiß bisset) (dürf dürftet) (häng hinget) (stink stänket) (ersteh erstündet) (erring erränget) (schlag schlüget) (bedenk bedächtet) (erwäg erwöget) (bewerb bewürbet) (gebär gebäret) (bezieh bezöget) (benenn benenntet) (beginn begännet) (brauch bräuchtet) (schieb schöbet) (erbitt erbätet) (befind befändet) (gleich glichet) (besitz besäßet) (geling gelänget) (erwerb erwürbet) (entheb enthöbet) (besteh bestündet) (vergeh verginget) (sprech sprächet) (bewerf bewürfet) (erkenn erkenntet) (schaff schüfet) (ernenn ernenntet) (spring spränget) (erzieh erzöget) (gesteh gestündet) (gewinn gewännet) (fließ flösset) (befehl befählet) (gedeih gediehet) (erfind erfändet) (schlaf schliefet) (beweis bewieset) (gedenk gedächtet) (entgeh entginget) (benehm benähmet) (erlieg erläget) (schein schienet) (bekenn bekenntet) (erbring erbrächtet) (verberg verbärget) (entbind entbändet) (versteh verstündet) (verdenk verdächtet) (schmelz schmölzet) (empfehl empfählet) (versink versänket) (verhelf verhälfet) (betreib betriebet) (gescheh geschähet) (ersteig erstieget) (schieß schösset) (vernehm vernähmet) (entwerf entwürfet) (bezwing bezwänget) (verrenn verrenntet) (ergreif ergriffet) (verbind verbändet) (schreck schräket) (schwind schwändet) (bedürf bedürftet) (verbiet verbötet) (verleih verliehet) (erkling erklänget) (verderb verdürbet) (besteig bestieget) (verweis verwieset) (schweig schwieget) (entsteh entstündet) (streich strichet) (ertrink ertränket) (erhäng erhinget) (entnehm entnähmet) (schwing schwänget) (genieß genösset) (betreff beträfet) (begreif begriffet) (verwerf verwürfet) (betrüg betröget) (betrink betränket) (schwimm schwömmet) (bestech bestächet) (empfind empfändet) (schreib schriebet) (begieß begösset) (verlier verlöret) (vergess vergäßet) (entzieh entzöget) (erzwing erzwänget) (vertreib vertriebet) (verbleib verbliebet) (verpfleg verpflöget) (besprech besprächet) (verbrenn verbrenntet) (schleich schlichet) (verhäng verhinget) (versterb verstürbet) (verbring verbrächtet) (schließ schlösset) (begleich beglichet) (entflieh entflöhet) (vollzieh vollzöget) (verflieg verflöget) (missling misslänget) (erschein erschienet) (unterwerf unterwürfet) (übernehm übernähmet) (unterlieg unterläget) (überwind überwändet) (beschwör beschwüret) (vollbring vollbrächtet) (umschling umschlänget) (überdenk überdächtet) (beschreib beschriebet) (untersteh unterstündet) (beschieß beschösset) (erschieß erschösset) (entsprech entsprächet) (vergleich verglichet) (verschieb verschöbet) (unternehm unternähmet) (umschreib umschriebet) (überbiet überbötet) (überweis überwieset) (versprech versprächet) (überbring überbrächtet) (übertreff überträfet) (verschwind verschwändet) (erschleich erschlichet) (beschließ beschlösset) (unterbleib unterbliebet) (erschließ erschlösset) (verschweig verschwieget) (hinterzieh hinterzöget) (übertreib übertriebet) (umschließ umschlösset) (unterbrech unterbrächet) (übersteig überstieget) (verstreich verstrichet) (missversteh missverstündet) (widersprech widersprächet) (entschließ entschlösset) (verschließ verschlösset) (unterschreib unterschriebet) (unterstreich unterstrichet)
+ 			      vx_fin_irr_infl_lrule & 
+ 			      [ARGS < [ MORPH <! [ head.fin [e pst-sbj,
+ 							     uniagr c-p-g & [png 2-p-g ]] ] !> ]>].
+ 
+ VX-PAST-CONJ-SG-1-3-irr_infl_rule :=
+-%suffix  (tu täte) (les läse) (seh sähe) (ruf riefe) (sei wäre) (lad lüde) (rat riete) (hab hätte) (geb gäbe) (ess äße) (hau hiebe) (heb höbe) (beheb behöbe) (geh ginge) (kenn kennte) (denk dächte) (zieh zöge) (bitt bäte) (sing sänge) (sinn sänne) (bieg böge) (sitz säße) (wäg wöge) (fahr führe) (mög möchte) (back büke) (helf hälfe) (gelt gälte) (werb würbe) (sink sänke) (fall fiele) (weis wiese) (ring ränge) (lass ließe) (wiss wüsste) (melk mölke) (leih liehe) (blas bliese) (werf würfe) (leid litte) (lauf liefe) (lieg läge) (halt hielte) (rinn ränne) (mess mäße) (steh stünde) (soll sollte) (fang finge) (biet böte) (trag trüge) (sauf söffe) (komm käme) (find fände) (grab grübe) (nehm nähme) (tret träte) (berg bärge) (bind bände) (reib riebe) (renn rennte) (werd würde) (nenn nennte) (reit ritte) (dring dränge) (müss müsste) (greif griffe) (zwing zwänge) (wasch wüsche) (fecht föchte) (trink tränke) (wachs wüchse) (sterb stürbe) (bleib bliebe) (heiß hieße) (flieh flöhe) (kling klänge) (schling schlänge) (beweg bewöge) (brech bräche) (weich wiche) (preis priese) (ergeh erginge) (quell quölle) (fress fräße) (reiß risse) (riech röche) (beiß bisse) (dürf dürfte) (stink stänke) (begeh beginge) (pfleg pflöge) (brenn brennte) (erheb erhöbe) (steck stäke) (treib triebe) (könn könnte) (gieß gösse) (frier fröre) (stoß stieße) (treff träfe) (pfeif pfiffe) (steig stiege) (stech stäche) (bring brächte) (flieg flöge) (stehl stähle) (häng hinge) (erring erränge) (schlag schlüge) (bedenk bedächte) (bewerb bewürbe) (gebär gebäre) (benenn benennte) (scheid schiede) (schieb schöbe) (befind befände) (besitz besäße) (geling gelänge) (erwerb erwürbe) (vergeh verginge) (sprech spräche) (bewerf bewürfe) (schaff schüfe) (ernenn ernennte) (gesteh gestünde) (fließ flösse) (gedeih gediehe) (beweis bewiese) (gedenk gedächte) (entgeh entginge) (benehm benähme) (erlieg erläge) (schein schiene) (bekenn bekennte) (ersteh erstünde) (erleid erlitte) (erwäg erwöge) (bezieh bezöge) (streit stritte) (beginn begänne) (brauch bräuchte) (erbitt erbäte) (gleich gliche) (besteh bestünde) (entheb enthöbe) (erkenn erkennte) (erzieh erzöge) (spring spränge) (befehl befähle) (gewinn gewänne) (erfind erfände) (schlaf schliefe) (vermeid vermiede) (erbring erbrächte) (vermög vermöchte) (verberg verbärge) (entbind entbände) (versteh verstünde) (empfehl empfähle) (versink versänke) (verhelf verhälfe) (gescheh geschähe) (entwerf entwürfe) (schreit schritte) (bezwing bezwänge) (verbind verbände) (schreck schräke) (verleih verliehe) (erkling erklänge) (besteig bestiege) (schweig schwiege) (ertrink ertränke) (erhäng erhinge) (schwing schwänge) (begreif begriffe) (verwerf verwürfe) (betrüg betröge) (schwimm schwömme) (empfind empfände) (schreib schriebe) (begieß begösse) (vergess vergäße) (erzwing erzwänge) (schmelz schmölze) (verdenk verdächte) (betreib betriebe) (ersteig erstiege) (schieß schösse) (vernehm vernähme) (ergreif ergriffe) (verrenn verrennte) (bedürf bedürfte) (schwind schwände) (verbiet verböte) (verderb verdürbe) (verweis verwiese) (entsteh entstünde) (streich striche) (entnehm entnähme) (genieß genösse) (betreff beträfe) (betrink betränke) (bestech bestäche) (verlier verlöre) (entzieh entzöge) (schneid schnitte) (verpfleg verpflöge) (besprech bespräche) (versterb verstürbe) (verflieg verflöge) (erschein erschiene) (vertreib vertriebe) (bescheid beschiede) (verbleib verbliebe) (verbrenn verbrennte) (schleich schliche) (bestreit bestritte) (verhäng verhinge) (verbring verbrächte) (schließ schlösse) (begleich begliche) (entflieh entflöhe) (vollzieh vollzöge) (missling misslänge) (unterlieg unterläge) (entscheid entschiede) (überwind überwände) (vollbring vollbrächte) (umschling umschlänge) (beschreib beschriebe) (untersteh unterstünde) (beschieß beschösse) (erschieß erschösse) (verschieb verschöbe) (unternehm unternähme) (versprech verspräche) (übernehm übernähme) (unterwerf unterwürfe) (beschwör beschwüre) (überdenk überdächte) (entsprech entspräche) (vergleich vergliche) (beschneid beschnitte) (durchleid durchlitte) (umschreib umschriebe) (überbiet überböte) (überweis überwiese) (überbring überbrächte) (übertreff überträfe) (erschleich erschliche) (beschließ beschlösse) (unterbleib unterbliebe) (erschließ erschlösse) (hinterzieh hinterzöge) (übertreib übertriebe) (umschließ umschlösse) (verschwind verschwände) (verschweig verschwiege) (unterbrech unterbräche) (übersteig überstiege) (verstreich verstriche) (missversteh missverstünde) (unterscheid unterschiede) (widersprech widerspräche) (entschließ entschlösse) (verschließ verschlösse) (unterschreib unterschriebe) (überschreit überschritte) (überschneid überschnitte) (unterstreich unterstriche) 
++%suffix  (tu täte) (les läse) (seh sähe) (ruf riefe) (sei wäre) (lad lüde) (rat riete) (hab hätte) (geb gäbe) (ess äße) (hau hiebe) (heb höbe) (beheb behöbe) (geh ginge) (kenn kennte) (denk dächte) (zieh zöge) (bitt bäte) (sing sänge) (sinn sänne) (bieg böge) (sitz säße) (wäg wöge) (fahr führe) (mög möchte) (back büke) (helf hälfe) (gelt gälte) (werb würbe) (sink sänke) (fall fiele) (weis wiese) (ring ränge) (lass ließe) (wiss wüsste) (melk mölke) (leih liehe) (blas bliese) (werf würfe) (leid litte) (lauf liefe) (lieg läge) (halt hielte) (rinn ränne) (mess mäße) (steh stünde) (soll sollte) (fang finge) (biet böte) (trag trüge) (sauf söffe) (komm käme) (find fände) (grab grübe) (nehm nähme) (tret träte) (berg bärge) (bind bände) (reib riebe) (renn rennte) (werd würde) (nenn nennte) (reit ritte) (dring dränge) (müss müsste) (greif griffe) (zwing zwänge) (wasch wüsche) (fecht föchte) (trink tränke) (wachs wüchse) (sterb stürbe) (bleib bliebe) (heiß hieße) (flieh flöhe) (kling klänge) (schling schlänge) (beweg bewöge) (brech bräche) (weich wiche) (preis priese) (ergeh erginge) (quell quölle) (fress fräße) (reiß risse) (schmeiß schmisse) (riech röche) (beiß bisse) (dürf dürfte) (stink stänke) (begeh beginge) (pfleg pflöge) (brenn brennte) (erheb erhöbe) (steck stäke) (treib triebe) (könn könnte) (gieß gösse) (frier fröre) (stoß stieße) (treff träfe) (pfeif pfiffe) (steig stiege) (stech stäche) (bring brächte) (flieg flöge) (stehl stähle) (häng hinge) (erring erränge) (schlag schlüge) (bedenk bedächte) (bewerb bewürbe) (gebär gebäre) (benenn benennte) (scheid schiede) (schieb schöbe) (befind befände) (besitz besäße) (geling gelänge) (erwerb erwürbe) (vergeh verginge) (sprech spräche) (bewerf bewürfe) (schaff schüfe) (ernenn ernennte) (gesteh gestünde) (fließ flösse) (gedeih gediehe) (beweis bewiese) (gedenk gedächte) (entgeh entginge) (benehm benähme) (erlieg erläge) (schein schiene) (bekenn bekennte) (ersteh erstünde) (erleid erlitte) (erwäg erwöge) (bezieh bezöge) (streit stritte) (beginn begänne) (brauch bräuchte) (erbitt erbäte) (gleich gliche) (besteh bestünde) (entheb enthöbe) (erkenn erkennte) (erzieh erzöge) (spring spränge) (befehl befähle) (gewinn gewänne) (erfind erfände) (schlaf schliefe) (vermeid vermiede) (erbring erbrächte) (vermög vermöchte) (verberg verbärge) (entbind entbände) (versteh verstünde) (empfehl empfähle) (versink versänke) (verhelf verhälfe) (gescheh geschähe) (entwerf entwürfe) (schreit schritte) (bezwing bezwänge) (verbind verbände) (schreck schräke) (verleih verliehe) (erkling erklänge) (besteig bestiege) (schweig schwiege) (ertrink ertränke) (erhäng erhinge) (schwing schwänge) (begreif begriffe) (verwerf verwürfe) (betrüg betröge) (schwimm schwömme) (empfind empfände) (schreib schriebe) (begieß begösse) (vergess vergäße) (erzwing erzwänge) (schmelz schmölze) (verdenk verdächte) (betreib betriebe) (ersteig erstiege) (schieß schösse) (vernehm vernähme) (ergreif ergriffe) (verrenn verrennte) (bedürf bedürfte) (schwind schwände) (verbiet verböte) (verderb verdürbe) (verweis verwiese) (entsteh entstünde) (streich striche) (entnehm entnähme) (genieß genösse) (betreff beträfe) (betrink betränke) (bestech bestäche) (verlier verlöre) (entzieh entzöge) (schneid schnitte) (verpfleg verpflöge) (besprech bespräche) (versterb verstürbe) (verflieg verflöge) (erschein erschiene) (vertreib vertriebe) (bescheid beschiede) (verbleib verbliebe) (verbrenn verbrennte) (schleich schliche) (bestreit bestritte) (verhäng verhinge) (verbring verbrächte) (schließ schlösse) (begleich begliche) (entflieh entflöhe) (vollzieh vollzöge) (missling misslänge) (unterlieg unterläge) (entscheid entschiede) (überwind überwände) (vollbring vollbrächte) (umschling umschlänge) (beschreib beschriebe) (untersteh unterstünde) (beschieß beschösse) (erschieß erschösse) (verschieb verschöbe) (unternehm unternähme) (versprech verspräche) (übernehm übernähme) (unterwerf unterwürfe) (beschwör beschwüre) (überdenk überdächte) (entsprech entspräche) (vergleich vergliche) (beschneid beschnitte) (durchleid durchlitte) (umschreib umschriebe) (überbiet überböte) (überweis überwiese) (überbring überbrächte) (übertreff überträfe) (erschleich erschliche) (beschließ beschlösse) (unterbleib unterbliebe) (erschließ erschlösse) (hinterzieh hinterzöge) (übertreib übertriebe) (umschließ umschlösse) (verschwind verschwände) (verschweig verschwiege) (unterbrech unterbräche) (übersteig überstiege) (verstreich verstriche) (missversteh missverstünde) (unterscheid unterschiede) (widersprech widerspräche) (entschließ entschlösse) (verschließ verschlösse) (unterschreib unterschriebe) (überschreit überschritte) (überschneid überschnitte) (unterstreich unterstriche)
+ 			      vx_fin_irr_infl_lrule & 
+ 			      [ARGS < [ MORPH <! [ head.fin [e pst-sbj,
+ 							     uniagr c-s-g & [png 13-s-g ]] ] !> ]>].
+@@ -54,13 +54,13 @@ VX-PAST-IND-PL-1-3-irr_infl_rule :=
+ 							      uniagr c-p-g & [png 13-p-g ]] ] !> ]>].
+ 
+ VX-PAST-IND-PL-2-irr_infl_rule :=
+-%suffix  (tu tatet) (les last) (seh saht) (ruf rieft) (sei wart) (lad ludet) (hab hattet) (geb gabt) (ess aßt) (hau hiebt) (heb hobt) (beheb behobt) (geh gingt) (wend wandtet) (kenn kanntet) (denk dachtet) (zieh zogt) (bitt batet) (sing sangt) (sinn sannt) (bieg bogt) (sitz sasst) (wäg wogt) (fahr fuhrt) (mög mochtet) (back bukt) (helf halft) (gelt galtet) (werb warbt) (sink sankt) (fall fielt) (weis wiest) (ring rangt) (lass ließt) (wiss wusstet) (melk molkt) (send sandtet) (leih lieht) (blas bliest) (werf warft) (lauf lieft) (lieg lagt) (rinn rannt) (mess maßt) (steh standet) (soll solltet) (fang fingt) (biet botet) (trag trugt) (sauf sofft) (komm kamt) (find fandet) (grab grubt) (nehm nahmt) (tret tratet) (berg bargt) (bind bandet) (reib riebt) (renn ranntet) (werd wurdet) (nenn nanntet) (dring drangt) (müss musstet) (greif grifft) (zwing zwangt) (wasch wuscht) (fecht fochtet) (trink trankt) (wachs wuchst) (sterb starbt) (bleib bliebt) (heiß hießt) (flieh floht) (kling klangt) (beweg bewogt) (brech bracht) (weich wicht) (preis priest) (ergeh ergingt) (quell quollt) (fress fraßt) (reiß risst) (riech rocht) (beiß bisst) (dürf durftet) (stink stankt) (begeh begingt) (pfleg pflogt) (erheb erhobt) (brenn branntet) (treib triebt) (steck stakt) (könn konntet) (gieß gosst) (frier frort) (stoß stießt) (treff traft) (pfeif pfifft) (steig stiegt) (stech stacht) (flieg flogt) (bring brachtet) (stehl stahlt) (häng hingt) (erring errangt) (schlag schlugt) (bedenk bedachtet) (bewerb bewarbt) (gebär gebart) (benenn benanntet) (schieb schobt) (befind befandet) (besitz besasst) (geling gelangt) (erwerb erwarbt) (vergeh vergingt) (sprech spracht) (bewerf bewarft) (schaff schuft) (ernenn ernanntet) (gesteh gestandet) (fließ flosst) (gedeih gedieht) (beweis bewiest) (gedenk gedachtet) (entgeh entgingt) (benehm benahmt) (erlieg erlagt) (schein schient) (bekenn bekanntet) (ersteh erstandet) (erwäg erwogt) (bezieh bezogt) (beginn begannt) (brauch brauchtet) (erbitt erbatet) (gleich glicht) (entheb enthobt) (besteh bestandet) (erkenn erkanntet) (spring sprangt) (erzieh erzogt) (gewinn gewannt) (befehl befahlt) (erfind erfandet) (schlaf schlieft) (erbring erbrachtet) (vermög vermochtet) (verberg verbargt) (entbind entbandet) (versteh verstandet) (empfehl empfahlt) (versink versankt) (verhelf verhalft) (gescheh geschaht) (entwerf entwarft) (bezwing bezwangt) (verbind verbandet) (schreck schrakt) (verleih verlieht) (erkling erklangt) (besteig bestiegt) (schweig schwiegt) (ertrink ertrankt) (erhäng erhingt) (schwing schwangt) (begreif begrifft) (verwerf verwarft) (betrüg betrogt) (versend versandtet) (schwimm schwammt) (empfind empfandet) (schreib schriebt) (begieß begosst) (vergess vergaßt) (erzwing erzwangt) (entsend entsandtet) (verdenk verdachtet) (schmelz schmolzt) (betreib betriebt) (ersteig erstiegt) (schieß schosst) (vernehm vernahmt) (verrenn verranntet) (ergreif ergrifft) (schwind schwandet) (bedürf bedurftet) (verbiet verbotet) (verderb verdarbt) (verweis verwiest) (entsteh entstandet) (streich stricht) (entnehm entnahmt) (genieß genosst) (betreff betraft) (betrink betrankt) (bestech bestacht) (verlier verlort) (entzieh entzogt) (verpfleg verpflogt) (besprech bespracht) (versterb verstarbt) (verflieg verflogt) (erschein erschient) (vertreib vertriebt) (verbleib verbliebt) (schleich schlicht) (verhäng verhingt) (verbring verbrachtet) (schließ schlosst) (begleich beglicht) (entflieh entfloht) (vollzieh vollzogt) (missling misslangt) (unterlieg unterlagt) (überwind überwandet) (vollbring vollbrachtet) (umschling umschlangt) (beschreib beschriebt) (untersteh unterstandet) (beschieß beschosst) (erschieß erschosst) (verschieb verschobt) (unternehm unternahmt) (versprech verspracht) (unterwerf unterwarft) (übernehm übernahmt) (beschwör beschwort) (überdenk überdachtet) (entsprech entspracht) (vergleich verglicht) (umschreib umschriebt) (überbiet überbotet) (überweis überwiest) (überbring überbrachtet) (übertreff übertraft) (erschleich erschlicht) (beschließ beschlosst) (unterbleib unterbliebt) (erschließ erschlosst) (hinterzieh hinterzogt) (übertreib übertriebt) (umschließ umschlosst) (verschwind verschwandet) (verschweig verschwiegt) (unterbrech unterbracht) (übersteig überstiegt) (verstreich verstricht) (missversteh missverstandet) (widersprech widerspracht) (entschließ entschlosst) (verschließ verschlosst) (unterschreib unterschriebt) (unterstreich unterstricht) 
++%suffix  (tu tatet) (les last) (seh saht) (ruf rieft) (sei wart) (lad ludet) (hab hattet) (geb gabt) (ess aßt) (hau hiebt) (heb hobt) (beheb behobt) (geh gingt) (wend wandtet) (kenn kanntet) (denk dachtet) (zieh zogt) (bitt batet) (sing sangt) (sinn sannt) (bieg bogt) (sitz sasst) (wäg wogt) (fahr fuhrt) (mög mochtet) (back bukt) (helf halft) (gelt galtet) (werb warbt) (sink sankt) (fall fielt) (weis wiest) (ring rangt) (lass ließt) (wiss wusstet) (melk molkt) (send sandtet) (leih lieht) (blas bliest) (werf warft) (lauf lieft) (lieg lagt) (rinn rannt) (mess maßt) (steh standet) (soll solltet) (fang fingt) (biet botet) (trag trugt) (sauf sofft) (komm kamt) (find fandet) (grab grubt) (nehm nahmt) (tret tratet) (berg bargt) (bind bandet) (reib riebt) (renn ranntet) (werd wurdet) (nenn nanntet) (dring drangt) (müss musstet) (greif grifft) (zwing zwangt) (wasch wuscht) (fecht fochtet) (trink trankt) (wachs wuchst) (sterb starbt) (bleib bliebt) (heiß hießt) (flieh floht) (kling klangt) (beweg bewogt) (brech bracht) (weich wicht) (preis priest) (ergeh ergingt) (quell quollt) (fress fraßt) (reiß risst) (schmeiß schmisst) (riech rocht) (beiß bisst) (dürf durftet) (stink stankt) (begeh begingt) (pfleg pflogt) (erheb erhobt) (brenn branntet) (treib triebt) (steck stakt) (könn konntet) (gieß gosst) (frier frort) (stoß stießt) (treff traft) (pfeif pfifft) (steig stiegt) (stech stacht) (flieg flogt) (bring brachtet) (stehl stahlt) (häng hingt) (erring errangt) (schlag schlugt) (bedenk bedachtet) (bewerb bewarbt) (gebär gebart) (benenn benanntet) (schieb schobt) (befind befandet) (besitz besasst) (geling gelangt) (erwerb erwarbt) (vergeh vergingt) (sprech spracht) (bewerf bewarft) (schaff schuft) (ernenn ernanntet) (gesteh gestandet) (fließ flosst) (gedeih gedieht) (beweis bewiest) (gedenk gedachtet) (entgeh entgingt) (benehm benahmt) (erlieg erlagt) (schein schient) (bekenn bekanntet) (ersteh erstandet) (erwäg erwogt) (bezieh bezogt) (beginn begannt) (brauch brauchtet) (erbitt erbatet) (gleich glicht) (entheb enthobt) (besteh bestandet) (erkenn erkanntet) (spring sprangt) (erzieh erzogt) (gewinn gewannt) (befehl befahlt) (erfind erfandet) (schlaf schlieft) (erbring erbrachtet) (vermög vermochtet) (verberg verbargt) (entbind entbandet) (versteh verstandet) (empfehl empfahlt) (versink versankt) (verhelf verhalft) (gescheh geschaht) (entwerf entwarft) (bezwing bezwangt) (verbind verbandet) (schreck schrakt) (verleih verlieht) (erkling erklangt) (besteig bestiegt) (schweig schwiegt) (ertrink ertrankt) (erhäng erhingt) (schwing schwangt) (begreif begrifft) (verwerf verwarft) (betrüg betrogt) (versend versandtet) (schwimm schwammt) (empfind empfandet) (schreib schriebt) (begieß begosst) (vergess vergaßt) (erzwing erzwangt) (entsend entsandtet) (verdenk verdachtet) (schmelz schmolzt) (betreib betriebt) (ersteig erstiegt) (schieß schosst) (vernehm vernahmt) (verrenn verranntet) (ergreif ergrifft) (schwind schwandet) (bedürf bedurftet) (verbiet verbotet) (verderb verdarbt) (verweis verwiest) (entsteh entstandet) (streich stricht) (entnehm entnahmt) (genieß genosst) (betreff betraft) (betrink betrankt) (bestech bestacht) (verlier verlort) (entzieh entzogt) (verpfleg verpflogt) (besprech bespracht) (versterb verstarbt) (verflieg verflogt) (erschein erschient) (vertreib vertriebt) (verbleib verbliebt) (schleich schlicht) (verhäng verhingt) (verbring verbrachtet) (schließ schlosst) (begleich beglicht) (entflieh entfloht) (vollzieh vollzogt) (missling misslangt) (unterlieg unterlagt) (überwind überwandet) (vollbring vollbrachtet) (umschling umschlangt) (beschreib beschriebt) (untersteh unterstandet) (beschieß beschosst) (erschieß erschosst) (verschieb verschobt) (unternehm unternahmt) (versprech verspracht) (unterwerf unterwarft) (übernehm übernahmt) (beschwör beschwort) (überdenk überdachtet) (entsprech entspracht) (vergleich verglicht) (umschreib umschriebt) (überbiet überbotet) (überweis überwiest) (überbring überbrachtet) (übertreff übertraft) (erschleich erschlicht) (beschließ beschlosst) (unterbleib unterbliebt) (erschließ erschlosst) (hinterzieh hinterzogt) (übertreib übertriebt) (umschließ umschlosst) (verschwind verschwandet) (verschweig verschwiegt) (unterbrech unterbracht) (übersteig überstiegt) (verstreich verstricht) (missversteh missverstandet) (widersprech widerspracht) (entschließ entschlosst) (verschließ verschlosst) (unterschreib unterschriebt) (unterstreich unterstricht)
+ 			       vx_fin_irr_infl_lrule & 
+ 			       [ARGS < [ MORPH <! [ head.fin [e pst-ind,
+ 							      uniagr c-p-g & [png 2-p-g ]] ] !> ]>].
+ 
+ VX-PAST-IND-SG-1-3-irr_infl_rule :=
+-%suffix  (tu tat) (les las) (seh sah) (ruf rief) (sei war) (lad lud) (rat riet) (hab hatte) (geb gab) (ess aß) (hau hieb) (heb hob) (beheb behob) (geh ging) (wend wandte) (kenn kannte) (denk dachte) (zieh zog) (bitt bat) (sing sang) (sinn sann) (bieg bog) (sitz sass) (wäg wog) (fahr fuhr) (mög mochte) (back buk) (helf half) (gelt galt) (werb warb) (sink sank) (fall fiel) (weis wies) (ring rang) (lass ließ) (wiss wusste) (melk molk) (send sandte) (leih lieh) (blas blies) (werf warf) (leid litt) (lauf lief) (lieg lag) (halt hielt) (rinn rann) (mess maß) (steh stand) (soll sollte) (fang fing) (biet bot) (trag trug) (sauf soff) (komm kam) (find fand) (grab grub) (nehm nahm) (tret trat) (berg barg) (bind band) (reib rieb) (renn rannte) (werd wurde) (nenn nannte) (reit ritt) (dring drang) (müss musste) (greif griff) (zwing zwang) (wasch wusch) (fecht focht) (trink trank) (wachs wuchs) (sterb starb) (bleib blieb) (heiß hieß) (flieh floh) (kling klang) (schling schlang) (beweg bewog) (brech brach) (weich wich) (preis pries) (ergeh erging) (quell quoll) (fress fraß) (reiß riss) (riech roch) (beiß biss) (dürf durfte) (stink stank) (begeh beging) (pfleg pflog) (erheb erhob) (brenn brannte) (treib trieb) (steck stak) (könn konnte) (gieß goss) (frier fror) (stoß stieß) (treff traf) (pfeif pfiff) (steig stieg) (stech stach) (flieg flog) (bring brachte) (stehl stahl) (häng hing) (erring errang) (schlag schlug) (bedenk bedachte) (bewerb bewarb) (gebär gebar) (benenn benannte) (scheid schied) (schieb schob) (befind befand) (besitz besass) (geling gelang) (erwerb erwarb) (vergeh verging) (sprech sprach) (bewerf bewarf) (schaff schuf) (ernenn ernannte) (gesteh gestand) (fließ floss) (gedeih gedieh) (beweis bewies) (gedenk gedachte) (entgeh entging) (benehm benahm) (erlieg erlag) (schein schien) (bekenn bekannte) (ersteh erstand) (erleid erlitt) (erwäg erwog) (bezieh bezog) (streit stritt) (beginn begann) (brauch brauchte) (erbitt erbat) (gleich glich) (entheb enthob) (besteh bestand) (erkenn erkannte) (spring sprang) (erzieh erzog) (gewinn gewann) (befehl befahl) (erfind erfand) (schlaf schlief) (vermeid vermied) (erbring erbrachte) (vermög vermochte) (verberg verbarg) (entbind entband) (versteh verstand) (empfehl empfahl) (versink versank) (verhelf verhalf) (gescheh geschah) (entwerf entwarf) (schreit schritt) (bezwing bezwang) (verbind verband) (schreck schrak) (verleih verlieh) (erkling erklang) (besteig bestieg) (schweig schwieg) (ertrink ertrank) (erhäng erhing) (schwing schwang) (begreif begriff) (verwerf verwarf) (betrüg betrog) (versend versandte) (schwimm schwamm) (empfind empfand) (schreib schrieb) (begieß begoss) (vergess vergaß) (erzwing erzwang) (entsend entsandte) (verdenk verdachte) (schmelz schmolz) (betreib betrieb) (ersteig erstieg) (schieß schoss) (vernehm vernahm) (verrenn verrannte) (ergreif ergriff) (schwind schwand) (bedürf bedurfte) (verbiet verbot) (verderb verdarb) (verweis verwies) (entsteh entstand) (streich strich) (entnehm entnahm) (genieß genoss) (betreff betraf) (betrink betrank) (bestech bestach) (verlier verlor) (entzieh entzog) (schneid schnitt) (verpfleg verpflog) (besprech besprach) (versterb verstarb) (verflieg verflog) (erschein erschien) (vertreib vertrieb) (bescheid beschied) (verbleib verblieb) (verbrenn verbrannte) (schleich schlich) (bestreit bestritt) (verhäng verhing) (verbring verbrachte) (schließ schloss) (begleich beglich) (entflieh entfloh) (vollzieh vollzog) (missling misslang) (unterlieg unterlag) (entscheid entschied) (überwind überwand) (vollbring vollbrachte) (umschling umschlang) (beschreib beschrieb) (untersteh unterstand) (beschieß beschoss) (erschieß erschoss) (verschieb verschob) (unternehm unternahm) (versprech versprach) (unterwerf unterwarf) (übernehm übernahm) (beschwör beschwor) (überdenk überdachte) (entsprech entsprach) (vergleich verglich) (beschneid beschnitt) (durchleid durchlitt) (umschreib umschrieb) (überbiet überbot) (überweis überwies) (überbring überbrachte) (übertreff übertraf) (erschleich erschlich) (beschließ beschloss) (unterbleib unterblieb) (erschließ erschloss) (hinterzieh hinterzog) (übertreib übertrieb) (umschließ umschloss) (verschwind verschwand) (verschweig verschwieg) (unterbrech unterbrach) (übersteig überstieg) (verstreich verstrich) (missversteh missverstand) (unterscheid unterschied) (widersprech widersprach) (entschließ entschloss) (verschließ verschloss) (unterschreib unterschrieb) (überschreit überschritt) (überschneid überschnitt) (unterstreich unterstrich) 
++%suffix  (tu tat) (les las) (seh sah) (ruf rief) (sei war) (lad lud) (rat riet) (hab hatte) (geb gab) (ess aß) (hau hieb) (heb hob) (beheb behob) (geh ging) (wend wandte) (kenn kannte) (denk dachte) (zieh zog) (bitt bat) (sing sang) (sinn sann) (bieg bog) (sitz sass) (wäg wog) (fahr fuhr) (mög mochte) (back buk) (helf half) (gelt galt) (werb warb) (sink sank) (fall fiel) (weis wies) (ring rang) (lass ließ) (wiss wusste) (melk molk) (send sandte) (leih lieh) (blas blies) (werf warf) (leid litt) (lauf lief) (lieg lag) (halt hielt) (rinn rann) (mess maß) (steh stand) (soll sollte) (fang fing) (biet bot) (trag trug) (sauf soff) (komm kam) (find fand) (grab grub) (nehm nahm) (tret trat) (berg barg) (bind band) (reib rieb) (renn rannte) (werd wurde) (nenn nannte) (reit ritt) (dring drang) (müss musste) (greif griff) (zwing zwang) (wasch wusch) (fecht focht) (trink trank) (wachs wuchs) (sterb starb) (bleib blieb) (heiß hieß) (flieh floh) (kling klang) (schling schlang) (beweg bewog) (brech brach) (weich wich) (preis pries) (ergeh erging) (quell quoll) (fress fraß) (reiß riss) (schmeiß schmiss) (riech roch) (beiß biss) (dürf durfte) (stink stank) (begeh beging) (pfleg pflog) (erheb erhob) (brenn brannte) (treib trieb) (steck stak) (könn konnte) (gieß goss) (frier fror) (stoß stieß) (treff traf) (pfeif pfiff) (steig stieg) (stech stach) (flieg flog) (bring brachte) (stehl stahl) (häng hing) (erring errang) (schlag schlug) (bedenk bedachte) (bewerb bewarb) (gebär gebar) (benenn benannte) (scheid schied) (schieb schob) (befind befand) (besitz besass) (geling gelang) (erwerb erwarb) (vergeh verging) (sprech sprach) (bewerf bewarf) (schaff schuf) (ernenn ernannte) (gesteh gestand) (fließ floss) (gedeih gedieh) (beweis bewies) (gedenk gedachte) (entgeh entging) (benehm benahm) (erlieg erlag) (schein schien) (bekenn bekannte) (ersteh erstand) (erleid erlitt) (erwäg erwog) (bezieh bezog) (streit stritt) (beginn begann) (brauch brauchte) (erbitt erbat) (gleich glich) (entheb enthob) (besteh bestand) (erkenn erkannte) (spring sprang) (erzieh erzog) (gewinn gewann) (befehl befahl) (erfind erfand) (schlaf schlief) (vermeid vermied) (erbring erbrachte) (vermög vermochte) (verberg verbarg) (entbind entband) (versteh verstand) (empfehl empfahl) (versink versank) (verhelf verhalf) (gescheh geschah) (entwerf entwarf) (schreit schritt) (bezwing bezwang) (verbind verband) (schreck schrak) (verleih verlieh) (erkling erklang) (besteig bestieg) (schweig schwieg) (ertrink ertrank) (erhäng erhing) (schwing schwang) (begreif begriff) (verwerf verwarf) (betrüg betrog) (versend versandte) (schwimm schwamm) (empfind empfand) (schreib schrieb) (begieß begoss) (vergess vergaß) (erzwing erzwang) (entsend entsandte) (verdenk verdachte) (schmelz schmolz) (betreib betrieb) (ersteig erstieg) (schieß schoss) (vernehm vernahm) (verrenn verrannte) (ergreif ergriff) (schwind schwand) (bedürf bedurfte) (verbiet verbot) (verderb verdarb) (verweis verwies) (entsteh entstand) (streich strich) (entnehm entnahm) (genieß genoss) (betreff betraf) (betrink betrank) (bestech bestach) (verlier verlor) (entzieh entzog) (schneid schnitt) (verpfleg verpflog) (besprech besprach) (versterb verstarb) (verflieg verflog) (erschein erschien) (vertreib vertrieb) (bescheid beschied) (verbleib verblieb) (verbrenn verbrannte) (schleich schlich) (bestreit bestritt) (verhäng verhing) (verbring verbrachte) (schließ schloss) (begleich beglich) (entflieh entfloh) (vollzieh vollzog) (missling misslang) (unterlieg unterlag) (entscheid entschied) (überwind überwand) (vollbring vollbrachte) (umschling umschlang) (beschreib beschrieb) (untersteh unterstand) (beschieß beschoss) (erschieß erschoss) (verschieb verschob) (unternehm unternahm) (versprech versprach) (unterwerf unterwarf) (übernehm übernahm) (beschwör beschwor) (überdenk überdachte) (entsprech entsprach) (vergleich verglich) (beschneid beschnitt) (durchleid durchlitt) (umschreib umschrieb) (überbiet überbot) (überweis überwies) (überbring überbrachte) (übertreff übertraf) (erschleich erschlich) (beschließ beschloss) (unterbleib unterblieb) (erschließ erschloss) (hinterzieh hinterzog) (übertreib übertrieb) (umschließ umschloss) (verschwind verschwand) (verschweig verschwieg) (unterbrech unterbrach) (übersteig überstieg) (verstreich verstrich) (missversteh missverstand) (unterscheid unterschied) (widersprech widersprach) (entschließ entschloss) (verschließ verschloss) (unterschreib unterschrieb) (überschreit überschritt) (überschneid überschnitt) (unterstreich unterstrich)
+ 			       vx_fin_irr_infl_lrule & 
+ 			       [ARGS < [ MORPH <! [ head.fin [e pst-ind,
+ 							      uniagr c-s-g & [png 13-s-g ]] ] !> ]>].
+@@ -72,25 +72,25 @@ VX-PAST-IND-SG-2-irr_infl_rule :=
+ 							    uniagr c-s-g & [png 2-s-g ]] ] !> ]>].
+ 
+ VX-PAST-PL-1-3-irr_infl_rule :=
+-%suffix  (ruf riefen) (rat rieten) (hau hieben) (geh gingen) (wend wendeten) (spei spien) (kür kürten) (fall fielen) (weis wiesen) (lass ließen) (send sendeten) (leih liehen) (blas bliesen) (leid litten) (lauf liefen) (halt hielten) (fang fingen) (woll wollten) (wink winkten) (reib rieben) (reit ritten) (greif griffen) (vertu vertaten) (bleib blieben) (heiß hießen) (weich wichen) (preis priesen) (ergeh ergingen) (reiß rissen) (beiß bissen) (begeh begingen) (treib trieben) (stoß stießen) (pfeif pfiffen) (steig stiegen) (speis speisten) (häng hingen) (scheid schieden) (besinn besinnten) (vergeh vergingen) (gedeih gediehen) (beweis bewiesen) (entgeh entgingen) (schein schienen) (erleid erlitten) (schrei schrien) (streit stritten) (gleich glichen) (umfass umfassten) (schlaf schliefen) (erweis erwiesen) (vermeid vermieden) (erklimm erklimmten) (schreit schritten) (verleih verliehen) (besteig bestiegen) (schweig schwiegen) (erhäng erhingen) (begreif begriffen) (versend versendeten) (schreib schrieben) (entsend entsendeten) (verzeih verziehen) (betreib betrieben) (ersteig erstiegen) (ergreif ergriffen) (gefrier gefrierten) (verweis verwiesen) (streich strichen) (schneid schnitten) (windsurf windsurften) (zerreiß zerrissen) (verpfleg verpflegten) (zweiteil zweiteilten) (schmeiß schmeißten) (erschein erschienen) (vertreib vertrieben) (bescheid beschieden) (verbleib verblieben) (verbrenn verbrennten) (schleich schlichen) (bestreit bestritten) (verhäng verhingen) (zerbrech zerbrachen) (begleich beglichen) (entscheid entschieden) (beschreib beschrieben) (vergleich verglichen) (beschneid beschnitten) (durchleid durchlitten) (umschreib umschrieben) (überweis überwiesen) (erschleich erschlichen) (unterbleib unterblieben) (übertreib übertrieben) (verschweig verschwiegen) (schutzimpf schutzimpften) (übersteig überstiegen) (verstreich verstrichen) (unterscheid unterschieden) (unterschreib unterschrieben) (überschreit überschritten) (überschneid überschnitten) (unterstreich unterstrichen) 
++%suffix  (ruf riefen) (rat rieten) (hau hieben) (geh gingen) (wend wendeten) (spei spien) (kür kürten) (fall fielen) (weis wiesen) (lass ließen) (send sendeten) (leih liehen) (blas bliesen) (leid litten) (lauf liefen) (halt hielten) (fang fingen) (woll wollten) (wink winkten) (reib rieben) (reit ritten) (greif griffen) (vertu vertaten) (bleib blieben) (heiß hießen) (weich wichen) (preis priesen) (ergeh ergingen) (reiß rissen) (schmeiß schmissen) (beiß bissen) (begeh begingen) (treib trieben) (stoß stießen) (pfeif pfiffen) (steig stiegen) (speis speisten) (häng hingen) (scheid schieden) (besinn besinnten) (vergeh vergingen) (gedeih gediehen) (beweis bewiesen) (entgeh entgingen) (schein schienen) (erleid erlitten) (schrei schrien) (streit stritten) (gleich glichen) (umfass umfassten) (schlaf schliefen) (erweis erwiesen) (vermeid vermieden) (erklimm erklimmten) (schreit schritten) (verleih verliehen) (besteig bestiegen) (schweig schwiegen) (erhäng erhingen) (begreif begriffen) (versend versendeten) (schreib schrieben) (entsend entsendeten) (verzeih verziehen) (betreib betrieben) (ersteig erstiegen) (ergreif ergriffen) (gefrier gefrierten) (verweis verwiesen) (streich strichen) (schneid schnitten) (windsurf windsurften) (zerreiß zerrissen) (verpfleg verpflegten) (zweiteil zweiteilten) (erschein erschienen) (vertreib vertrieben) (bescheid beschieden) (verbleib verblieben) (verbrenn verbrennten) (schleich schlichen) (bestreit bestritten) (verhäng verhingen) (zerbrech zerbrachen) (begleich beglichen) (entscheid entschieden) (beschreib beschrieben) (vergleich verglichen) (beschneid beschnitten) (durchleid durchlitten) (umschreib umschrieben) (überweis überwiesen) (erschleich erschlichen) (unterbleib unterblieben) (übertreib übertrieben) (verschweig verschwiegen) (schutzimpf schutzimpften) (übersteig überstiegen) (verstreich verstrichen) (unterscheid unterschieden) (unterschreib unterschrieben) (überschreit überschritten) (überschneid überschnitten) (unterstreich unterstrichen)
+ 			   vx_fin_irr_infl_lrule & 
+ 			   [ARGS < [ MORPH <! [ head.fin [e pst,
+ 							  uniagr c-p-g & [png 13-p-g ]] ] !> ]>].
+ 
+ VX-PAST-PL-2-irr_infl_rule :=
+-%suffix  (rat rietet) (wend wendetet) (spei spiet) (mög möchtet) (kür kürtet) (wiss wüsstet) (send sendetet) (leid littet) (halt hieltet) (woll wolltet) (wink winktet) (reit rittet) (vertu vertatet) (speis speistet) (scheid schiedet) (besinn besinntet) (erleid erlittet) (schrei schriet) (streit strittet)  (umfass umfasstet) (erweis erweistet) (vermeid vermiedet) (vermög vermöchtet) (erklimm erklimmtet) (schreit schrittet) (versend versendetet) (entsend entsendetet) (verzeih verzeihtet) (gefrier gefriertet) (schneid schnittet) (windsurf windsurftet) (zerreiß zerreißtet) (zweiteil zweiteiltet) (schmeiß schmeißtet) (bescheid beschiedet) (verbrenn verbrenntet) (bestreit bestrittet) (zerbrech zerbracht) (entscheid entschiedet) (beschneid beschnittet) (durchleid durchlittet) (schutzimpf schutzimpftet) (unterscheid unterschiedet) (überschreit überschrittet) (überschneid überschnittet) 
++%suffix  (rat rietet) (wend wendetet) (spei spiet) (mög möchtet) (kür kürtet) (wiss wüsstet) (send sendetet) (leid littet) (halt hieltet) (woll wolltet) (wink winktet) (reit rittet) (vertu vertatet) (speis speistet) (scheid schiedet) (besinn besinntet) (erleid erlittet) (schrei schriet) (streit strittet)  (umfass umfasstet) (erweis erweistet) (vermeid vermiedet) (vermög vermöchtet) (erklimm erklimmtet) (schreit schrittet) (versend versendetet) (entsend entsendetet) (verzeih verzeihtet) (gefrier gefriertet) (schneid schnittet) (windsurf windsurftet) (zerreiß zerreißtet) (zweiteil zweiteiltet) (bescheid beschiedet) (verbrenn verbrenntet) (bestreit bestrittet) (zerbrech zerbracht) (entscheid entschiedet) (beschneid beschnittet) (durchleid durchlittet) (schutzimpf schutzimpftet) (unterscheid unterschiedet) (überschreit überschrittet) (überschneid überschnittet)
+ 			 vx_fin_irr_infl_lrule & 
+ 			 [ARGS < [ MORPH <! [ head.fin [e pst,
+ 							uniagr c-p-g & [png 2-p-g ]] ] !> ]>].
+ 
+ VX-PAST-SG-1-3-irr_infl_rule :=
+-%suffix  (wend wendete) (spei spie) (kür kürte) (send sendete) (woll wollte) (wink winkte) (vertu vertat) (speis speiste) (besinn besinnte) (schrei schrie) (umfass umfasste) (erweis erweiste) (erklimm erklimmte) (versend versendete) (entsend entsendete) (verzeih verzeihte) (gefrier gefrierte) (windsurf windsurfte) (zerreiß zerreißte) (verpfleg verpflegte) (zweiteil zweiteilte) (schmeiß schmeißte) (verbrenn verbrennte) (zerbrech zerbrach) (schutzimpf schutzimpfte) 
++%suffix  (wend wendete) (spei spie) (kür kürte) (send sendete) (woll wollte) (wink winkte) (vertu vertat) (speis speiste) (besinn besinnte) (schrei schrie) (umfass umfasste) (erweis erweiste) (erklimm erklimmte) (versend versendete) (entsend entsendete) (verzeih verzeihte) (gefrier gefrierte) (windsurf windsurfte) (zerreiß zerreißte) (verpfleg verpflegte) (zweiteil zweiteilte) (verbrenn verbrennte) (zerbrech zerbrach) (schutzimpf schutzimpfte)
+ 			   vx_fin_irr_infl_lrule & 
+ 			   [ARGS < [ MORPH <! [ head.fin [e pst,
+ 							  uniagr c-s-g & [png 13-s-g ]] ] !> ]>].
+ 
+ VX-PAST-SG-2-irr_infl_rule :=
+-%suffix  (rat rietest) (wend wendetest) (spei spiest) (kür kürtest) (weis wiesest) (lass ließest) (send sendetest) (blas bliesest) (leid littest) (halt hieltest) (woll wolltest) (wink winktest) (reit rittest) (vertu vertatest) (heiß hießest) (preis priesest) (reiß rissest) (beiß bissest) (stoß stießest) (speis speistest) (scheid schiedest) (besinn besinntest) (beweis bewiesest) (erleid erlittest) (schrei schriest) (streit strittest) (umfass umfasstest) (erweis erweistest) (vermeid vermiedest) (erklimm erklimmtest) (schreit schrittest) (versend versendetest) (entsend entsendetest) (verzeih verzeihtest) (gefrier gefriertest) (verweis verwiesest) (schneid schnittest) (windsurf windsurftest) (zerreiß zerreißtest) (zweiteil zweiteiltest) (schmeiß schmeißtest) (bescheid beschiedest) (verbrenn verbrenntest) (bestreit bestrittest) (zerbrech zerbrachst) (entscheid entschiedest) (beschneid beschnittest) (durchleid durchlittest) (überweis überwiesest) (schutzimpf schutzimpftest) (unterscheid unterschiedest) (überschreit überschrittest) (überschneid überschnittest) 
++%suffix  (rat rietest) (wend wendetest) (spei spiest) (kür kürtest) (weis wiesest) (lass ließest) (send sendetest) (blas bliesest) (leid littest) (halt hieltest) (woll wolltest) (wink winktest) (reit rittest) (vertu vertatest) (heiß hießest) (preis priesest) (reiß rissest) (schmeiß schmissest) (beiß bissest) (stoß stießest) (speis speistest) (scheid schiedest) (besinn besinntest) (beweis bewiesest) (erleid erlittest) (schrei schriest) (streit strittest) (umfass umfasstest) (erweis erweistest) (vermeid vermiedest) (erklimm erklimmtest) (schreit schrittest) (versend versendetest) (entsend entsendetest) (verzeih verzeihtest) (gefrier gefriertest) (verweis verwiesest) (schneid schnittest) (windsurf windsurftest) (zerreiß zerreißtest) (zweiteil zweiteiltest) (bescheid beschiedest) (verbrenn verbrenntest) (bestreit bestrittest) (zerbrech zerbrachst) (entscheid entschiedest) (beschneid beschnittest) (durchleid durchlittest) (überweis überwiesest) (schutzimpf schutzimpftest) (unterscheid unterschiedest) (überschreit überschrittest) (überschneid überschnittest)
+ 			 vx_fin_irr_infl_lrule & 
+ 			 [ARGS < [ MORPH <! [ head.fin [e pst,
+ 							uniagr c-s-g & [png 2-s-g ]] ] !> ]>].
+@@ -237,14 +237,25 @@ VX-PRES-SG-IMP-2-irr_infl_rule :=
+ 
+ 
+ VX-SUP-PERF-irr_infl_rule :=
+-%suffix  (tu getan) (flecht geflochten) (les gelesen) (seh gesehen) (ruf gerufen)  (lad geladen) (rat geraten) (hab gehabt) (geb gegeben) (ess gegessen) (hau gehauen) (heb gehoben) (beheb behoben) (geh gegangen) (wend gewandt) (kenn gekannt) (denk gedacht) (zieh gezogen) (bitt gebeten) (sing gesungen) (sinn gesonnen) (spei gespien) (sitz gesessen) (fahr gefahren) (mög gemocht) (back gebacken) (kür gekürt) (helf geholfen) (gelt gegolten) (werb geworben) (sink gesunken) (fall gefallen) (befall befallen) (weis gewiesen) (ring gerungen) (lass gelassen) (wiss gewusst) (melk gemolken) (send gesandt) (leih geliehen) (blas geblasen) (werf geworfen) (leid gelitten) (lauf gelaufen) (lieg gelegen) (halt gehalten) (rinn geronnen) (mess gemessen) (steh gestanden) (soll gesollt) (fang gefangen) (woll gewollt) (biet geboten) (trag getragen) (sauf gesoffen) (wink gewunken) (komm gekommen) (find gefunden) (grab gegraben) (begrab begraben) (nehm genommen) (tret getreten) (berg geborgen) (bind gebunden) (reib gerieben) (renn gerannt) (werd geworden) (nenn genannt) (reit geritten) (dring gedrungen) (müss gemusst) (greif gegriffen) (zwing gezwungen) (wasch gewaschen) (trink getrunken) (wachs gewachsen) (sterb gestorben) (vertu vertan) (bleib geblieben) (heiß geheißen) (flieh geflohen) (kling geklungen) (schling geschlungen) (verschling verschlungen) (beweg bewogen) (brech gebrochen) (weich gewichen) (preis gepriesen) (ergeh ergangen) (reiß gerissen) (riech gerochen) (beiß gebissen) (dürf gedurft) (stink gestunken) (begeh begangen) (pfleg gepflogen) (brenn gebrannt) (erheb erhoben) (treib getrieben) (steck gesteckt) (könn gekonnt) (gieß gegossen) (frier gefroren) (stoß gestoßen) (treff getroffen) (pfeif gepfiffen) (steig gestiegen) (flieg geflogen) (bring gebracht) (stehl gestohlen) (speis gespeist) (häng gehangen) (erring errungen) (schlag geschlagen) (erschlag erschlagen) (bedenk bedacht) (bewerb beworben) (gebär geboren) (benenn benannt) (scheid geschieden) (schieb geschoben) (befind befunden) (besinn besonnen) (besitz besessen) (geling gelungen) (erwerb erworben) (vergeh vergangen) (sprech gesprochen) (bewerf beworfen) (schaff geschafft) (ernenn ernannt) (gesteh gestanden) (fließ geflossen) (gedeih gediehen) (beweis bewiesen) (gedenk gedacht) (entgeh entgangen) (benehm benommen) (erlieg erlegen) (schein geschienen) (bekenn bekannt) (ersteh erstanden) (erleid erlitten) (erwäg erwogen) (bezieh bezogen) (schrei geschrien) (streit gestritten) (beginn begonnen) (brauch gebraucht) (erbitt erbeten) (gleich geglichen) (entheb enthoben) (besteh bestanden) (umfass umgefasst) (erkenn erkannt) (spring gesprungen) (gewinn gewonnen) (befehl befohlen) (erfind erfunden) (schlaf geschlafen) (erweis erwiesen) (vermeid vermieden) (erbring erbracht) (vermög vermocht) (verberg verborgen) (entbind entbunden) (versteh verstanden) (empfehl empfohlen) (versink versunken) (verhelf verholfen) (erklimm erklommen) (entwerf entworfen) (schreit geschritten) (bezwing bezwungen) (verbind verbunden) (verleih verliehen) (erkling erklungen) (besteig bestiegen) (schweig geschwiegen) (ertrink ertrunken) (erhäng erhängt) (schwing geschwungen) (begreif begriffen) (verwerf verworfen) (betrüg betrogen) (versend versandt) (schwimm geschwommen) (empfind empfunden) (schreib geschrieben) (verschreib verschrieben) (begieß begossen) (erzwing erzwungen) (entsend entsandt) (verzeih verziehen) (verdenk verdacht) (betreib betrieben) (ersteig erstiegen) (schieß geschossen) (vernehm vernommen) (verrenn verrannt) (ergreif ergriffen) (schwind geschwunden) (bedürf bedurft) (verbiet verboten) (gefrier gefroren) (verderb verdorben) (verweis verwiesen) (entsteh entstanden) (streich gestrichen) (entnehm entnommen) (genieß genossen) (betreff betroffen) (betrink betrunken) (bestech bestochen) (verlier verloren) (entzieh entzogen) (schneid geschnitten) (windsurf windgesurft) (zerreiß zerrissen) (verpfleg verpflegt) (besprech besprochen) (zweiteil zweigeteilt) (versterb verstorben) (verflieg verflogen) (erschein erschienen) (vertreib vertrieben) (bescheid beschieden) (verbleib verblieben) (verbrenn verbrannt) (schleich geschlichen) (bestreit bestritten) (verhäng verhängt) (verbring verbracht) (schließ geschlossen) (zerbrech zerbrochen) (begleich beglichen) (entflieh entflohen) (vollzieh vollzogen) (missling misslungen) (unterlieg unterlegen) (entscheid entschieden) (überwind überwunden) (vollbring vollbracht) (umschling umschlungen) (beschreib beschrieben) (untersteh untergestanden) (beschieß beschossen) (erschieß erschossen) (verschieb verschoben) (unternehm unternommen) (versprech versprochen) (unterwerf unterworfen) (übernehm übernommen) (überdenk überdacht) (entsprech entsprochen) (vergleich verglichen) (beschneid beschnitten) (durchleid durchlitten) (umschreib umgeschrieben) (überbiet überboten) (überweis überwiesen) (überbring überbracht) (übertreff übertroffen) (erschleich erschlichen) (beschließ beschlossen) (unterbleib unterblieben) (erschließ erschlossen) (hinterzieh hinterzogen) (übertreib übertrieben) (umschließ umschlossen) (verschwind verschwunden) (verschweig verschwiegen) (unterbrech unterbrochen) (schutzimpf schutzgeimpft) (übersteig überstiegen) (verstreich verstrichen) (missversteh missverstanden) (unterscheid unterschieden) (widersprech widersprochen) (entschließ entschlossen) (verschließ verschlossen) (unterschreib unterschrieben) (überschreit überschritten) (überschneid überschnitten) (unterstreich unterstrichen) (gefall gefallen)
++%suffix  (tu getan) (flecht geflochten) (les gelesen) (seh gesehen) (ruf gerufen)  (lad geladen) (rat geraten) (hab gehabt) (geb gegeben) (ess gegessen) (hau gehauen) (heb gehoben) (beheb behoben) (geh gegangen) (wend gewandt) (kenn gekannt) (denk gedacht) (zieh gezogen) (bitt gebeten) (sing gesungen) (sinn gesonnen) (spei gespien) (sitz gesessen) (fahr gefahren) (mög gemocht) (back gebacken) (kür gekürt) (helf geholfen) (gelt gegolten) (werb geworben) (sink gesunken) (fall gefallen) (befall befallen) (weis gewiesen) (ring gerungen) (lass gelassen) (wiss gewusst) (melk gemolken) (send gesandt) (leih geliehen) (blas geblasen) (werf geworfen) (leid gelitten) (lauf gelaufen) (lieg gelegen) (halt gehalten) (schmelz geschmolzen) (bieg gebogen) (fecht gefochten) (fress gefressen) (gleit geglitten) (kneif gekniffen) (kriech gekrochen) (lüg gelogen) (meid gemieden) (quell gequollen) (schleif geschliffen) (schmeiß geschmissen) (schwör geschworen) (stech gestochen) (wieg gewogen) (rinn geronnen) (mess gemessen) (steh gestanden) (soll gesollt) (fang gefangen) (woll gewollt) (biet geboten) (trag getragen) (sauf gesoffen) (wink gewunken) (komm gekommen) (find gefunden) (grab gegraben) (begrab begraben) (nehm genommen) (tret getreten) (berg geborgen) (bind gebunden) (reib gerieben) (renn gerannt) (werd geworden) (nenn genannt) (reit geritten) (dring gedrungen) (müss gemusst) (greif gegriffen) (zwing gezwungen) (wasch gewaschen) (trink getrunken) (wachs gewachsen) (sterb gestorben) (vertu vertan) (bleib geblieben) (heiß geheißen) (flieh geflohen) (kling geklungen) (schling geschlungen) (verschling verschlungen) (beweg bewogen) (brech gebrochen) (weich gewichen) (preis gepriesen) (ergeh ergangen) (reiß gerissen) (riech gerochen) (beiß gebissen) (dürf gedurft) (stink gestunken) (begeh begangen) (pfleg gepflogen) (brenn gebrannt) (erheb erhoben) (treib getrieben) (steck gesteckt) (könn gekonnt) (gieß gegossen) (frier gefroren) (stoß gestoßen) (treff getroffen) (pfeif gepfiffen) (steig gestiegen) (flieg geflogen) (bring gebracht) (stehl gestohlen) (speis gespeist) (häng gehangen) (erring errungen) (schlag geschlagen) (erschlag erschlagen) (bedenk bedacht) (bewerb beworben) (gebär geboren) (benenn benannt) (scheid geschieden) (schieb geschoben) (befind befunden) (besinn besonnen) (besitz besessen) (geling gelungen) (erwerb erworben) (vergeh vergangen) (sprech gesprochen) (bewerf beworfen) (schaff geschafft) (ernenn ernannt) (gesteh gestanden) (fließ geflossen) (gedeih gediehen) (beweis bewiesen) (gedenk gedacht) (entgeh entgangen) (benehm benommen) (erlieg erlegen) (schein geschienen) (bekenn bekannt) (ersteh erstanden) (erleid erlitten) (erwäg erwogen) (bezieh bezogen) (schrei geschrien) (streit gestritten) (beginn begonnen) (brauch gebraucht) (erbitt erbeten) (gleich geglichen) (entheb enthoben) (besteh bestanden) (umfass umgefasst) (erkenn erkannt) (spring gesprungen) (gewinn gewonnen) (befehl befohlen) (erfind erfunden) (schlaf geschlafen) (erweis erwiesen) (vermeid vermieden) (erbring erbracht) (vermög vermocht) (verberg verborgen) (entbind entbunden) (versteh verstanden) (empfehl empfohlen) (versink versunken) (verhelf verholfen) (erklimm erklommen) (entwerf entworfen) (schreit geschritten) (bezwing bezwungen) (verbind verbunden) (verleih verliehen) (erkling erklungen) (besteig bestiegen) (schweig geschwiegen) (ertrink ertrunken) (erhäng erhängt) (schwing geschwungen) (begreif begriffen) (verwerf verworfen) (betrüg betrogen) (versend versandt) (schwimm geschwommen) (empfind empfunden) (schreib geschrieben) (verschreib verschrieben) (begieß begossen) (erzwing erzwungen) (entsend entsandt) (verzeih verziehen) (verdenk verdacht) (betreib betrieben) (ersteig erstiegen) (schieß geschossen) (vernehm vernommen) (verrenn verrannt) (ergreif ergriffen) (schwind geschwunden) (bedürf bedurft) (verbiet verboten) (gefrier gefroren) (verderb verdorben) (verweis verwiesen) (entsteh entstanden) (streich gestrichen) (entnehm entnommen) (genieß genossen) (betreff betroffen) (betrink betrunken) (bestech bestochen) (verlier verloren) (entzieh entzogen) (schneid geschnitten) (windsurf windgesurft) (zerreiß zerrissen) (verpfleg verpflegt) (besprech besprochen) (zweiteil zweigeteilt) (versterb verstorben) (verflieg verflogen) (erschein erschienen) (vertreib vertrieben) (bescheid beschieden) (verbleib verblieben) (verbrenn verbrannt) (schleich geschlichen) (bestreit bestritten) (verhäng verhängt) (verbring verbracht) (schließ geschlossen) (zerbrech zerbrochen) (begleich beglichen) (entflieh entflohen) (vollzieh vollzogen) (missling misslungen) (unterlieg unterlegen) (entscheid entschieden) (überwind überwunden) (vollbring vollbracht) (umschling umschlungen) (beschreib beschrieben) (untersteh untergestanden) (beschieß beschossen) (erschieß erschossen) (verschieb verschoben) (unternehm unternommen) (versprech versprochen) (unterwerf unterworfen) (übernehm übernommen) (überdenk überdacht) (entsprech entsprochen) (vergleich verglichen) (beschneid beschnitten) (durchleid durchlitten) (umschreib umgeschrieben) (überbiet überboten) (überweis überwiesen) (überbring überbracht) (übertreff übertroffen) (erschleich erschlichen) (beschließ beschlossen) (unterbleib unterblieben) (erschließ erschlossen) (hinterzieh hinterzogen) (übertreib übertrieben) (umschließ umschlossen) (verschwind verschwunden) (verschweig verschwiegen) (unterbrech unterbrochen) (schutzimpf schutzgeimpft) (übersteig überstiegen) (verstreich verstrichen) (missversteh missverstanden) (unterscheid unterschieden) (widersprech widersprochen) (entschließ entschlossen) (verschließ verschlossen) (unterschreib unterschrieben) (überschreit überschritten) (überschneid überschnitten) (unterstreich unterstrichen) (gefall gefallen)
+   vx_nonfin_irr_infl_lrule & [
+-  ARGS < [synsem.loc.cat.head [flip -,
++  ARGS < [synsem.lkeys.mclass.p +,
++          synsem.loc.cat.head [flip -,
+ 			       aux -],
+ 	  MORPH <! [ head VX-SUP-PERF ] !>
+          ] > 
+   ].
+ 
++VX-SUP-PERF-no-ge-irr_infl_rule :=
++%suffix (befahr befahren) (begeb begeben) (behalt behalten) (bekomm bekommen) (belad beladen) (belass belassen) (belauf belaufen) (bemess bemessen) (berat beraten) (beruf berufen) (besauf besoffen) (beschreit beschritten) (beschwör beschworen) (beseh besehen) (bestreich bestrichen) (betrag betragen) (betret betreten) (bewachs bewachsen) (empfang empfangen) (entbrenn entbrannt) (entfall entfallen) (enthalt enthalten) (entkomm entkommen) (entlad entladen) (entlass entlassen) (entreiß entrissen) (entrinn entronnen) (entschlaf entschlafen) (entsinn entsonnen) (entspring entsprungen) (entwachs entwachsen) (erfahr erfahren) (erfrier erfroren) (ergeb ergeben) (erhalt erhalten) (erlass erlassen) (erlösch erloschen) (errat erraten) (erschaff erschaffen) (erseh ersehen) (ersinn ersonnen) (erstech erstochen) (ertrag ertragen) (erwachs erwachsen) (erzieh erzogen) (gerat geraten) (gescheh geschehen) (hinterlass hinterlassen) (missrat missraten) (umgeb umgeben) (umreiß umrissen) (umwerb umworben) (unterhalt unterhalten) (unterlauf unterlaufen) (verfahr verfahren) (verfall verfallen) (verflecht verflochten) (vergeb vergeben) (vergess vergessen) (vergieß vergossen) (vergrab vergraben) (vergreif vergriffen) (verhalt verhalten) (verheiß verheißen) (verkenn verkannt) (verkneif verkniffen) (verkomm verkommen) (verlad verladen) (verlass verlassen) (verlauf verlaufen) (verles verlesen) (vermess vermessen) (verrat verraten) (verschlaf verschlafen) (verschlag verschlagen) (verschmelz verschmolzen) (verschwimm verschwommen) (verseh versehen) (verstoß verstoßen) (vertrag vertragen) (vertret vertreten) (verzieh verzogen) (widerfahr widerfahren) (widerruf widerrufen) (widersteh widerstanden) (zerfall zerfallen) (zerschlag zerschlagen) (zerschneid zerschnitten) (zerstreit zerstritten) (übergeb übergeben) (überlass überlassen) (übertrag übertragen)
++  vx_nonfin_irr_infl_lrule & [
++  ARGS < [synsem.lkeys.mclass vclass-irr-no-ge,
++          synsem.loc.cat.head [flip -,
++			       aux -],
++	  MORPH <! [ head VX-SUP-PERF ] !>
++         ] >
++  ].
++
+ VX-AUX-SUP-PERF-irr_infl_rule :=
+ %suffix (werd worden) (sei gewesen) (hab gehabt) (bekomm bekommen) 
+   vx_nonfin_irr_infl_lrule & [
+diff --git a/lexicon.tdl b/lexicon.tdl
+index dfff524..5a3c3b5 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -1223,7 +1223,7 @@ abberufen-i := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_ab+berufen_v_n-a-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ abberufung-n := count-noun-le &
+@@ -4657,7 +4657,7 @@ abschlußbericht-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Abschlußbericht_n_rel",
+                     MCLASS nclass-1_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ abschlußerklärung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Abschlußerklärung" >,
+@@ -7986,7 +7986,7 @@ adreßbuch-n := count-noun-le &
+                     KEYAGR c-n-n,
+                     KEYREL "_Adreßbuch_n_rel",
+                     MCLASS nclass-4 ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ adria-n := proper-noun-det-le &
+  [ MORPH.LIST.FIRST.STEM < "Adria" >,
+@@ -16958,7 +16958,7 @@ anerziehen-i := ditrans-nerg-particle-verb-le &
+                     --VCOMPKEY "_an_x_sel_rel",
+                     KEYREL "_an+erziehen_v_n-a-d-haben_rel",
+                     KEYSORT ment_act_poly,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ anette-ne := proper-noun-name-le &
+@@ -25995,7 +25995,7 @@ arbeitsprozeß-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Arbeitsprozeß_n_rel",
+                     MCLASS nclass-1_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ arbeitsquartier-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Arbeitsquartier" >,
+@@ -32507,7 +32507,7 @@ aufrechterhalten-t-v := trans-nerg-str-particle-verb-le &
+    SYNSEM.LKEYS [ --VCOMPFORM aufrecht-sp-form,
+                     --VCOMPKEY "_aufrecht_x_sel_rel",
+                     KEYREL "_aufrecht+erhalten_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ aufrechterhaltung-n := count-noun-le &
+@@ -38476,7 +38476,7 @@ ausschußmitglied-n := count-noun-le &
+                     KEYAGR c-n-n,
+                     KEYREL "_Ausschußmitglied_n_rel",
+                     MCLASS nclass-4 ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ aussehen-i-var := subject-raising-adj-particle-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "seh" >,
+@@ -49372,7 +49372,7 @@ befahren-f := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_befahren_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ befahren-isect := intersect-adv-le &
+@@ -50071,7 +50071,7 @@ begeben_refl-v1 := intrans-refl-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_begeben_v_n-refl-haben_rel",
+                     KEYSORT temp_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ begebenheit-n := count-noun-le &
+@@ -50968,7 +50968,7 @@ behalten-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_behalten_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ behandeln-v13 := trans-nerg-str-verb-le &
+@@ -51680,7 +51680,7 @@ beibehalten-i-var := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_bei+behalten_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ beibehaltung-n := count-noun-le &
+@@ -53016,7 +53016,7 @@ bekommen-var := trans-erg-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_bekommen_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ bekraeftigen-v-1603 := np-scomp-v2-nerg-verb-le &
+@@ -53086,7 +53086,7 @@ bela-ne := proper-noun-name-le &
+ beladen-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "belad" >,
+    SYNSEM.LKEYS [ KEYREL "_beladen_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ belaecheln-v := trans-nerg-str-verb-le &
+@@ -53212,7 +53212,7 @@ belassen-expl-vvfin := np-expl-pp-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_belassen_v_n-bei-expl-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ belassen-v-1611 := ditrans-nerg-verb-le &
+@@ -53223,7 +53223,7 @@ belassen-v-1611 := ditrans-nerg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_belassen_v_n-a-d-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ belastbar-isect := intersect-adv-le &
+@@ -53296,7 +53296,7 @@ belaufen_refl_auf-f-v13 := refl-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_belaufen_v_n-auf-refl-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ beleben-v-1620 := trans-nerg-str-verb-le &
+@@ -54016,7 +54016,7 @@ bemessen_fuer-v123 := np-np-acc-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_bemessen_v_n-a-für-haben_rel",
+                     KEYSORT temp_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ bemessen_fuer-v13 := trans-nerg-str-verb-le &
+@@ -54026,7 +54026,7 @@ bemessen_fuer-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_bemessen-fuer_v_n-a-haben_rel",
+                     KEYSORT temp_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ bemessung-n := count-noun-le &
+@@ -54805,7 +54805,7 @@ beraten-ueber-v-1672 := np-pp-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_beraten_v_n-über-haben_rel",
+                     KEYSORT communicat_meet_poly,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ beraten-v-1663 := trans-nerg-str-verb-le &
+@@ -54815,7 +54815,7 @@ beraten-v-1663 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_beraten-discuss_v_n-a-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ beraten-v-1674 := intrans-nerg-verb-le &
+@@ -54824,7 +54824,7 @@ beraten-v-1674 := intrans-nerg-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_beraten_v_n-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ beraten-v13 := trans-nerg-str-verb-le &
+@@ -54834,7 +54834,7 @@ beraten-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_beraten_v_n-a-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ berater-tsnlp := count-noun-le &
+@@ -56592,7 +56592,7 @@ berufen-auf-v-1730 := refl-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_berufen_v_n-auf-refl-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ berufen-in-v-1732 := np-np-acc-pp-verb-le &
+@@ -56604,7 +56604,7 @@ berufen-in-v-1732 := np-np-acc-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_berufen_v_n-a-in-haben_rel",
+                     KEYSORT anything,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ berufen-isect := intersect-adv-le &
+@@ -56628,7 +56628,7 @@ berufen-isect-prd := adj-prd-le &
+ berufen-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "beruf" >,
+    SYNSEM.LKEYS [ KEYREL "_berufen_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ berufen-v-1735 := trans-nerg-str-verb-le &
+@@ -56638,7 +56638,7 @@ berufen-v-1735 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_berufen_v_n-a-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ beruflich-isect := intersect-adv-le &
+@@ -57356,7 +57356,7 @@ besaufen_refl-intr := intrans-refl-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_besaufen_v_n-refl-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ beschaedigen-v-1740 := trans-nerg-str-verb-le &
+@@ -58066,7 +58066,7 @@ beschlußfassung-n := count-noun-le &
+                     KEYAGR c-n-f,
+                     KEYREL "_Beschlußfassung_n_rel",
+                     MCLASS nclass-9 ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ beschlußfassungstext-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Beschlußfassungstext" >,
+@@ -58196,7 +58196,7 @@ beschreibung-n := count-noun-le &
+ beschreiten-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "beschreit" >,
+    SYNSEM.LKEYS [ KEYREL "_beschreiten_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ beschriften-tr := trans-nerg-str-verb-le &
+@@ -58278,7 +58278,7 @@ beschuß-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Beschuß_n_rel",
+                     MCLASS nclass-1_+u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ beschwerde-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Beschwerde" >,
+@@ -58623,7 +58623,7 @@ besehen-isect-prd := adj-prd-le &
+ besehen-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "beseh" >,
+    SYNSEM.LKEYS [ KEYREL "_besehen_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ beseitigen-v13 := trans-nerg-str-verb-le &
+@@ -59926,7 +59926,7 @@ bestreichen-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_bestreichen_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ bestreiken-t-v := trans-nerg-str-verb-le &
+@@ -60589,7 +60589,7 @@ betragen-v23 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_betragen_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ betrauen-mit := np-np-acc-pp-verb-le &
+@@ -60690,7 +60690,7 @@ betreten-f := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_betreten_v_n-a-haben_rel",
+                     KEYSORT move_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ betreuen-v13 := trans-nerg-str-verb-le &
+@@ -62203,7 +62203,7 @@ bewachsen-v-1937 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_bewachsen_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ bewachung-n := count-noun-le &
+@@ -63008,19 +63008,19 @@ bewußtlos-adjd := adj-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "bewußtlos" >,
+    SYNSEM.LKEYS [ KEYREL "_bewußtlos_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ bewußtlos-att := adj-non-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "bewußtlos" >,
+    SYNSEM.LKEYS [ KEYREL "_bewußtlos_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ bewußtlos-isect := intersect-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "bewußtlos" >,
+    SYNSEM.LKEYS [ KEYREL "_bewußtlos_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ bewußtlosigkeit-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Bewußtlosigkeit" >,
+@@ -63028,7 +63028,7 @@ bewußtlosigkeit-n := count-noun-le &
+                     KEYAGR c-n-f,
+                     KEYREL "_Bewußtlosigkeit_n_rel",
+                     MCLASS nclass-9 ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ bewußtseinsindustrie-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Bewußtseinsindustrie" >,
+@@ -66328,7 +66328,7 @@ bisschen-adv-old := pre-grad-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "bißchen" >,
+    SYNSEM.LKEYS [ KEYREL "_bisschen_a_rel",
+                     MCLASS pclass ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ bissel-grad := pre-grad-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "bissel" >,
+@@ -87715,7 +87715,7 @@ dazubekommen-i-v-2210 := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_dazu+bekommen_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ dazubezahlen-i-v-2213 := trans-nerg-str-particle-verb-le &
+@@ -87839,7 +87839,7 @@ dazwischenbekommen-i-v13 := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_dazwischen+bekommen_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ dazwischenkommen-itr-i-var := intrans-erg-particle-verb-le &
+@@ -101316,10 +101316,10 @@ durcheinandergeraten-i-v1 := intrans-nerg-particle-verb-le &
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     --VCOMPFORM durcheinander-sp-form,
+                     --VCOMPKEY "_durcheinander_x_sel_rel",
+-                    KEYFORM haben-auxf,
+-                    KEYREL "_durcheinander+geraten_v_n-haben_rel",
++                    KEYFORM sein-auxf,
++                    KEYREL "_durcheinander+geraten_v_n-sein_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ durchfahren-i-v1 := intrans-nerg-particle-verb-le &
+@@ -105875,7 +105875,7 @@ ein-bisschen-adv-old := intersect-a-adv-v-grad-part-le &
+  [ MORPH.LIST.FIRST.STEM < "ein", "bißchen" >,
+    SYNSEM.LKEYS [ KEYREL "_ein-bisschen_a_rel",
+                     MCLASS pclass ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ REST.FIRST.+TRAIT direct_trait ] ].
+ 
+ ein-bisschen_qua-d := mass-grad-det-le &
+  [ MORPH.LIST.FIRST.STEM < "ein", "bisschen" >,
+@@ -105893,7 +105893,7 @@ ein-bisschen_qua-d-old := mass-grad-det-le &
+                     KEYFORM -,
+                     KEYSORT anything,
+                     MCLASS pclass ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ REST.FIRST.+TRAIT direct_trait ] ].
+ 
+ ein-bissel-adv := intersect-a-adv-v-grad-part-le &
+  [ MORPH.LIST.FIRST.STEM < "ein", "bissel" >,
+@@ -106116,7 +106116,7 @@ einbehalten-i := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_ein+behalten_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ einberechnen-i-pcv13 := np-scomp-nerg-particle-verb-le &
+@@ -106152,7 +106152,7 @@ einberufen-i-v13 := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_ein+berufen_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ einbetten_in-i-vvfin := np-np-acc-pp-particle-verb-le &
+@@ -107031,7 +107031,7 @@ einflußfaktor-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Einflußfaktor_n_rel",
+                     MCLASS nclass-3 ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ einflußgebiet-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Einflußgebiet" >,
+@@ -107047,7 +107047,7 @@ einflußmöglichkeit-n := count-noun-le &
+                     KEYAGR c-n-f,
+                     KEYREL "_Einflußmöglichkeit_n_rel",
+                     MCLASS nclass-9 ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ einflußnahme-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Einflußnahme" >,
+@@ -114631,7 +114631,7 @@ empfangen-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_empfangen_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ empfangsanlage-n := count-noun-le &
+@@ -116518,7 +116518,7 @@ entbrennen-itr := intrans-nerg-verb-le &
+                     KEYFORM sein-auxf,
+                     KEYREL "_entbrennen_v_n-sein_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entbuerokratisierung-n := count-noun-le &
+@@ -116667,7 +116667,7 @@ entfallen-auf := np-pp-erg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_entfallen_v_n-auf-sein_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entfallen-erg := trans-erg-verb-le &
+@@ -116678,7 +116678,7 @@ entfallen-erg := trans-erg-verb-le &
+                     KEYFORM sein-auxf,
+                     KEYREL "_entfallen_v_n-d-sein_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entfallen-scomp-erg := scomp-np-erg-verb-le &
+@@ -116689,7 +116689,7 @@ entfallen-scomp-erg := scomp-np-erg-verb-le &
+                     KEYFORM sein-auxf,
+                     KEYREL "_entfallen_v_h-sein_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entfallen-v3 := intrans-erg-verb-le &
+@@ -116698,7 +116698,7 @@ entfallen-v3 := intrans-erg-verb-le &
+                     KEYFORM vform,
+                     KEYREL "_entfallen_v_n-sein_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entfalten-t-v := trans-nerg-str-verb-le &
+@@ -117138,7 +117138,7 @@ enthalten-v23 := trans-theme-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_enthalten_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ enthaltsamkeit-n := count-noun-le &
+@@ -117238,7 +117238,7 @@ entkommen-var := intrans-erg-verb-le &
+                     KEYFORM vform,
+                     KEYREL "_entkommen_v_n-sein_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entkraeften-tr := trans-nerg-str-verb-le &
+@@ -117268,7 +117268,7 @@ entladen-ueber-v-2877 := refl-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_entladen_v_n-refl-über-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entladen-v-2878 := intrans-refl-verb-le &
+@@ -117277,7 +117277,7 @@ entladen-v-2878 := intrans-refl-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_entladen_v_n-refl-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entladung-n := count-noun-le &
+@@ -117354,7 +117354,7 @@ entlassen-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_entlassen_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entlassung-n := count-noun-le &
+@@ -117608,7 +117608,7 @@ entrada-nd := proper-noun-name-le &
+ entreißen-d-v := ditrans-nerg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "entreiß" >,
+    SYNSEM.LKEYS [ KEYREL "_entreißen_v_haben_rel",
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entrichten-f := trans-nerg-str-verb-le &
+@@ -117636,7 +117636,7 @@ entrinnen-intr := intrans-nerg-verb-le &
+                     KEYFORM sein-auxf,
+                     KEYREL "_entrinnen_v_n-sein_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entropie-n := count-noun-le &
+@@ -117942,7 +117942,7 @@ entschlafen-v-2915 := intrans-erg-verb-le &
+                     KEYFORM vform,
+                     KEYREL "_entschlafen_v_n-sein_rel",
+                     KEYSORT temp_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entschliessen_refl_zu-f-v13 := intrans-refl-verb-le &
+@@ -118288,7 +118288,7 @@ entsinnen_refl-gen-v13 := trans-refl-nerg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_entsinnen_v_n-g-arefl-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entsinnen_refl-pcv13 := np-refl-scomp-verb-le &
+@@ -118299,7 +118299,7 @@ entsinnen_refl-pcv13 := np-refl-scomp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_entsinnen_v_refl-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entsinnen_refl-v13 := intrans-refl-verb-le &
+@@ -118308,7 +118308,7 @@ entsinnen_refl-v13 := intrans-refl-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_entsinnen_v_n-refl-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entsolidarisierung-n := count-noun-le &
+@@ -118502,7 +118502,7 @@ entspringen-intr := intrans-nerg-verb-le &
+                     KEYFORM sein-auxf,
+                     KEYREL "_entspringen_v_n-sein_rel",
+                     KEYSORT move_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entspringen-tr := trans-nerg-lex-verb-le &
+@@ -118513,7 +118513,7 @@ entspringen-tr := trans-nerg-lex-verb-le &
+                     KEYFORM sein-auxf,
+                     KEYREL "_entspringen_v_n-d-sein_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entstammen-ergtr := trans-erg-verb-le &
+@@ -118671,7 +118671,7 @@ entwachsen-l-v := trans-nerg-lex-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "entwachs" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     KEYREL "_entwachsen_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ entwaesserung-n := count-noun-le &
+@@ -120534,7 +120534,7 @@ erfahren-np-var := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_erfahren_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erfahren-s-var := np-scomp-nerg-verb-le &
+@@ -120544,13 +120544,13 @@ erfahren-s-var := np-scomp-nerg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_erfahren_v_n-h-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erfahren-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "erfahr" >,
+    SYNSEM.LKEYS [ KEYREL "_erfahren_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erfahren-ueber-v-3001 := np-np-acc-pp-verb-le &
+@@ -120562,7 +120562,7 @@ erfahren-ueber-v-3001 := np-np-acc-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_erfahren_v_n-a-über-haben_rel",
+                     KEYSORT ment_communicat_poly,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erfahren-von-v-3004 := np-pp-verb-le &
+@@ -120574,7 +120574,7 @@ erfahren-von-v-3004 := np-pp-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_erfahren_v_n-von-haben_rel",
+                     KEYSORT ment_communicat_poly,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erfahrung-n := mass-noun-le &
+@@ -121142,7 +121142,7 @@ erfreut-isect-prd := adj-prd-le &
+ erfrieren-i-v := intrans-erg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "erfrier" >,
+    SYNSEM.LKEYS [ KEYREL "_erfrieren_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erfrierung-n := count-noun-le &
+@@ -121289,7 +121289,7 @@ ergeben-aus-v-3029 := refl-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_ergeben_v_n-aus-refl-haben_rel",
+                     KEYSORT temp_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ergeben-v-3036 := trans-nerg-str-verb-le &
+@@ -121299,7 +121299,7 @@ ergeben-v-3036 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_ergeben_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ergeben_refl-v3 := intrans-refl-verb-le &
+@@ -121308,7 +121308,7 @@ ergeben_refl-v3 := intrans-refl-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_ergeben_v_n-refl-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ergeben_s-var := np-scomp-nerg-verb-le &
+@@ -121318,7 +121318,7 @@ ergeben_s-var := np-scomp-nerg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_ergeben_v_n-h-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ergebnis-n := count-noun-le &
+@@ -121560,7 +121560,7 @@ erhalten-isect-prd := adj-prd-le &
+ erhalten-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "erhalt" >,
+    SYNSEM.LKEYS [ KEYREL "_erhalten_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erhalten-v13 := trans-nerg-str-verb-le &
+@@ -121570,7 +121570,7 @@ erhalten-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_erhalten_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erhaltung-n := count-noun-le &
+@@ -122636,7 +122636,7 @@ erlassen-an-v-3144 := np-np-acc-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_erlassen_v_n-a-an-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erlassen-gegen-v-3145 := np-np-acc-pp-verb-le &
+@@ -122648,7 +122648,7 @@ erlassen-gegen-v-3145 := np-np-acc-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_erlassen_v_n-a-gegen-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erlassen-v-3147 := trans-nerg-str-verb-le &
+@@ -122658,7 +122658,7 @@ erlassen-v-3147 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_erlassen_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erlassregelung-n := count-noun-le &
+@@ -123004,7 +123004,7 @@ erloeschen-intr := intrans-erg-verb-le &
+                     KEYFORM vform,
+                     KEYREL "_erlöschen_v_n-sein_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erloesen-v-3173 := trans-nerg-str-verb-le &
+@@ -124180,7 +124180,7 @@ erraten-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_erraten_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ errechnen-aus-v-3226 := refl-pp-verb-le &
+@@ -124548,7 +124548,7 @@ erschaffen-v := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_erschaffen_v_n-a-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erschaffung-n := count-noun-le &
+@@ -124955,7 +124955,7 @@ ersehen-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_ersehen_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ersehnen-tr := trans-nerg-str-verb-le &
+@@ -125033,7 +125033,7 @@ ersichtlich-isect-prd := adj-prd-le &
+ ersinnen-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "ersinn" >,
+    SYNSEM.LKEYS [ KEYREL "_ersinnen_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ersinnlich-isect-att := adj-non-prd-le &
+@@ -125349,7 +125349,7 @@ erste_klasse_ticket-n := count-noun-le &
+ erstechen-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "erstech" >,
+    SYNSEM.LKEYS [ KEYREL "_erstechen_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erstechen-v13 := trans-nerg-str-verb-le &
+@@ -125359,7 +125359,7 @@ erstechen-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_erstechen_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erstehen-v-3270 := trans-nerg-str-verb-le &
+@@ -125813,7 +125813,7 @@ ertragen-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_ertragen_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ertragsbeteiligung-n := count-noun-le &
+@@ -125972,7 +125972,7 @@ erwachsen-v1 := intrans-erg-verb-le &
+                     KEYFORM vform,
+                     KEYREL "_erwachsen_v_n-sein_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erwachsenenalter-n := count-noun-le &
+@@ -126885,7 +126885,7 @@ erzherzog-n := count-noun-le &
+ erziehen-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "erzieh" >,
+    SYNSEM.LKEYS [ KEYREL "_erziehen_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erzieher-n := count-noun-le &
+@@ -142340,7 +142340,7 @@ fitneßraum-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Fitneßraum_n_rel",
+                     MCLASS nclass-1_+u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ fittichen-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Fittich" >,
+@@ -150961,7 +150961,7 @@ friedensprozeß-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Friedensprozeß_n_rel",
+                     MCLASS nclass-1_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ friedensratschlag-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Friedensratschlag" >,
+@@ -164587,7 +164587,7 @@ geraten-in-v-3907 := np-pp-erg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_geraten_v_n-in-sein_rel",
+                     KEYSORT move_act_poly,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ geraten-unter-v-3911 := np-pp-erg-verb-le &
+@@ -164598,7 +164598,7 @@ geraten-unter-v-3911 := np-pp-erg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_geraten_v_n-unter-sein_rel",
+                     KEYSORT move_act_poly,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ geraten-zu-v-3912 := np-pp-erg-verb-le &
+@@ -164609,7 +164609,7 @@ geraten-zu-v-3912 := np-pp-erg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_geraten_v_n-zu-sein_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ geraum-isect-att := adj-non-prd-le &
+@@ -166737,7 +166737,7 @@ geschehen-v3 := intrans-erg-verb-le &
+                     KEYFORM vform,
+                     KEYREL "_geschehen_v_n-sein_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ geschehnis-n := count-noun-le &
+@@ -192027,7 +192027,7 @@ heraufbeschwoeren-i := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_herauf+beschwören_v_n-a-haben_rel",
+                     KEYSORT ment_communicat_poly,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ heraufschrauben-i-v-4148 := trans-nerg-str-particle-verb-le &
+@@ -195869,7 +195869,7 @@ hinausbegeben-i-v-4310 := intrans-refl-particle-verb-le &
+                     --VCOMPKEY "_hinaus_x_sel_rel",
+                     KEYREL "_hinaus+begeben_v_n-refl-haben_rel",
+                     KEYSORT move_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ hinausgehen-ueber-i-v-4312 := np-pp-particle-verb-le &
+@@ -196003,7 +196003,7 @@ hinbegeben_refl-i-v1 := intrans-refl-particle-verb-le &
+                     --VCOMPKEY "_hin_x_sel_rel",
+                     KEYREL "_hin+begeben_v_n-refl-haben_rel",
+                     KEYSORT move_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ hinbekommen-i-v13 := trans-nerg-str-particle-verb-le &
+@@ -196015,7 +196015,7 @@ hinbekommen-i-v13 := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_hin+bekommen_v_n-a-haben_rel",
+                     KEYSORT ment_act_poly,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ hinbewegen-auf-i-v-4334 := refl-pp-particle-verb-le &
+@@ -197136,7 +197136,7 @@ hinterlassen-f-v123 := ditrans-nerg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_hinterlassen_v_n-a-d-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ hinterlassen-f-v13 := trans-nerg-str-verb-le &
+@@ -197146,7 +197146,7 @@ hinterlassen-f-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_hinterlassen_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ hinterlegen-f := trans-nerg-str-verb-le &
+@@ -203685,19 +203685,19 @@ häßlich-adjd := adj-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "häßlich" >,
+    SYNSEM.LKEYS [ KEYREL "_häßlich_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ häßlich-att := adj-non-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "häßlich" >,
+    SYNSEM.LKEYS [ KEYREL "_häßlich_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ häßlich-isect := intersect-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "häßlich" >,
+    SYNSEM.LKEYS [ KEYREL "_häßlich_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ häßlichkeit-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Häßlichkeit" >,
+@@ -235344,19 +235344,19 @@ kompromißlos-adjd := adj-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "kompromißlos" >,
+    SYNSEM.LKEYS [ KEYREL "_kompromißlos_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ kompromißlos-att := adj-non-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "kompromißlos" >,
+    SYNSEM.LKEYS [ KEYREL "_kompromißlos_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ kompromißlos-isect := intersect-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "kompromißlos" >,
+    SYNSEM.LKEYS [ KEYREL "_kompromißlos_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ kompromißvorschlag-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Kompromißvorschlag" >,
+@@ -235364,7 +235364,7 @@ kompromißvorschlag-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Kompromißvorschlag_n_rel",
+                     MCLASS nclass-1_+u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ komödiant-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Komödiant" >,
+@@ -235920,7 +235920,7 @@ kongreßhotel-n := count-noun-le &
+                     KEYAGR c-n-n,
+                     KEYREL "_Kongreßhotel_n_rel",
+                     MCLASS nclass-2 ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ kongreßmehrheit-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Kongreßmehrheit" >,
+@@ -276709,19 +276709,19 @@ meßbar-adjd := adj-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "meßbar" >,
+    SYNSEM.LKEYS [ KEYREL "_meßbar_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ meßbar-att := adj-non-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "meßbar" >,
+    SYNSEM.LKEYS [ KEYREL "_meßbar_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ meßbar-isect := intersect-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "meßbar" >,
+    SYNSEM.LKEYS [ KEYREL "_meßbar_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ meßergebnis-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Meßergebnis" >,
+@@ -276729,7 +276729,7 @@ meßergebnis-n := count-noun-le &
+                     KEYAGR c-n-n,
+                     KEYREL "_Meßergebnis_n_rel",
+                     MCLASS nclass-1_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ meßgerät-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Meßgerät" >,
+@@ -276737,7 +276737,7 @@ meßgerät-n := count-noun-le &
+                     KEYAGR c-n-n,
+                     KEYREL "_Meßgerät_n_rel",
+                     MCLASS nclass-1 ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ mfg_gr-i := interjection-le &
+  [ MORPH.LIST.FIRST.STEM < "mfg" >,
+@@ -280133,7 +280133,7 @@ misslingen-itr-var := intrans-nerg-verb-le &
+ missraten-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "missrat" >,
+    SYNSEM.LKEYS [ KEYREL "_missraten_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ misstand-n := count-noun-le &
+@@ -280402,7 +280402,7 @@ mitbekommen-i-5154 := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_mit+bekommen_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ mitbekommen-i-var := trans-nerg-str-particle-verb-le &
+@@ -280414,7 +280414,7 @@ mitbekommen-i-var := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_mit+bekommen_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ mitberuecksichtigen-i := trans-nerg-str-particle-verb-le &
+@@ -282539,7 +282539,7 @@ mißhandlung-n := count-noun-le &
+                     KEYAGR c-n-f,
+                     KEYREL "_Mißhandlung_n_rel",
+                     MCLASS nclass-9 ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ mißhelligkeit-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Mißhelligkeit" >,
+@@ -282571,7 +282571,7 @@ mißverhältnis-n := count-noun-le &
+                     KEYAGR c-n-n,
+                     KEYREL "_Mißverhältnis_n_rel",
+                     MCLASS nclass-1_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ mißverständlich-adjd := adj-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "mißverständlich" >,
+@@ -316307,7 +316307,7 @@ petitionsausschuß-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Petitionsausschuß_n_rel",
+                     MCLASS nclass-1_+u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ petr-ne := proper-noun-name-le &
+  [ MORPH.LIST.FIRST.STEM < "Petr" >,
+@@ -336054,7 +336054,7 @@ rausbekommen-i-pcv13 := np-scomp-nerg-particle-verb-le &
+                     --VCOMPKEY "_raus_x_sel_rel",
+                     KEYREL "_raus+bekommen_v_n-h-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ rausbekommen-i-v13 := trans-nerg-str-particle-verb-le &
+@@ -336066,7 +336066,7 @@ rausbekommen-i-v13 := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_raus+bekommen_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ rausch-n := count-noun-le &
+@@ -338839,7 +338839,7 @@ redaktionsschluß-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Redaktionsschluß_n_rel",
+                     MCLASS nclass-1_+u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ redaktionssitzung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Redaktionssitzung" >,
+@@ -339574,7 +339574,7 @@ reformprozeß-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Reformprozeß_n_rel",
+                     MCLASS nclass-1_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ reformpädagogisch-adjd := adj-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "reformpädagogisch" >,
+@@ -341901,7 +341901,7 @@ reinbekommen-i-v13 := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_rein+bekommen_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ reinblaettern-i-v1 := intrans-nerg-particle-verb-le &
+@@ -354037,7 +354037,7 @@ rußland-ne := proper-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Rußland" >,
+    SYNSEM.LKEYS [ KEYAGR c-s-g,
+                     KEYTAG "Rußland" ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ rußlandgeschäft-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Rußlandgeschäft" >,
+@@ -363678,7 +363678,7 @@ schlußbericht-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Schlußbericht_n_rel",
+                     MCLASS nclass-1_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ schlußfolgerung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Schlußfolgerung" >,
+@@ -363686,7 +363686,7 @@ schlußfolgerung-n := count-noun-le &
+                     KEYAGR c-n-f,
+                     KEYREL "_Schlußfolgerung_n_rel",
+                     MCLASS nclass-9 ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ schlußpoker-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Schlußpoker" >,
+@@ -363987,14 +363987,14 @@ schmeissen-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_schmeißen_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ schmelzen-v := intrans-nerg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "schmelz" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+-                    KEYFORM haben-auxf,
+-                    KEYREL "_schmelzen_v_n-haben_rel",
++                    KEYFORM sein-auxf,
++                    KEYREL "_schmelzen_v_n-sein_rel",
+                     KEYSORT situation,
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+@@ -367241,7 +367241,7 @@ schulabschluß-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Schulabschluß_n_rel",
+                     MCLASS nclass-1_+u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ schulalltag-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Schulalltag" >,
+@@ -409088,7 +409088,7 @@ tarifabschluß-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Tarifabschluß_n_rel",
+                     MCLASS nclass-1_+u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ tarifausschuß-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Tarifausschuß" >,
+@@ -424628,7 +424628,7 @@ uebergeben-an := np-np-acc-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_übergeben_v_n-a-an-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ uebergeben-f-v123 := ditrans-nerg-verb-le &
+@@ -424639,7 +424639,7 @@ uebergeben-f-v123 := ditrans-nerg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_übergeben_v_n-a-d-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ uebergeben-f-v13 := trans-nerg-str-verb-le &
+@@ -424649,7 +424649,7 @@ uebergeben-f-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_übergeben_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ uebergehen-an-i-v-6703 := np-pp-particle-verb-le &
+@@ -424885,7 +424885,7 @@ ueberlassen-expl-control := expl-object-control-incoh-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_überlassen_v_n-expl-d-h-haben_rel",
+                     KEYSORT ment_communicat_poly,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ueberlassen-var := ditrans-nerg-verb-le &
+@@ -424896,7 +424896,7 @@ ueberlassen-var := ditrans-nerg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_überlassen_v_n-d-h-expl-haben_rel",
+                     KEYSORT ment_communicat_poly,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ueberlassung-n := count-noun-le &
+@@ -425937,7 +425937,7 @@ uebertragen-an-v-6750 := np-np-acc-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_übertragen_v_n-a-an-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ uebertragen-auf-v-6752 := refl-pp-verb-le &
+@@ -425948,7 +425948,7 @@ uebertragen-auf-v-6752 := refl-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_übertragen_v_n-auf-refl-haben_rel",
+                     KEYSORT ment_act_poly,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ uebertragen-f-v123 := ditrans-nerg-verb-le &
+@@ -425959,7 +425959,7 @@ uebertragen-f-v123 := ditrans-nerg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_übertragen_v_n-a-d-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ uebertragen-v-6753 := intrans-refl-verb-le &
+@@ -425968,7 +425968,7 @@ uebertragen-v-6753 := intrans-refl-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_übertragen_v_n-refl-haben_rel",
+                     KEYSORT anything,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ uebertragen-v-6754 := trans-nerg-str-verb-le &
+@@ -425978,7 +425978,7 @@ uebertragen-v-6754 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_übertragen_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ uebertragung-n := count-noun-le &
+@@ -427591,7 +427591,7 @@ umgeben-f := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_umgeben_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ umgebung-n := count-noun-le &
+@@ -428090,7 +428090,7 @@ umreissen-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_umreißen_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ umruestung-n := count-noun-le &
+@@ -429721,7 +429721,7 @@ umweltzerstörung-n := count-noun-le &
+ umwerben-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "umwerb" >,
+    SYNSEM.LKEYS [ KEYREL "_umwerben_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ umwidmung-n := count-noun-le &
+@@ -433041,19 +433041,19 @@ unerläßlich-adjd := adj-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "unerläßlich" >,
+    SYNSEM.LKEYS [ KEYREL "_unerläßlich_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ unerläßlich-att := adj-non-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "unerläßlich" >,
+    SYNSEM.LKEYS [ KEYREL "_unerläßlich_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ unerläßlich-isect := intersect-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "unerläßlich" >,
+    SYNSEM.LKEYS [ KEYREL "_unerläßlich_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ unermuedlich-adj-att := adj-non-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "unermüdlich" >,
+@@ -436498,19 +436498,19 @@ unmißverständlich-adjd := adj-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "unmißverständlich" >,
+    SYNSEM.LKEYS [ KEYREL "_unmißverständlich_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ unmißverständlich-att := adj-non-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "unmißverständlich" >,
+    SYNSEM.LKEYS [ KEYREL "_unmißverständlich_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ unmißverständlich-isect := intersect-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "unmißverständlich" >,
+    SYNSEM.LKEYS [ KEYREL "_unmißverständlich_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ unmodern-adjd := adj-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "unmodern" >,
+@@ -438063,7 +438063,7 @@ unterbekommen-v-i := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_unter+bekommen_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ unterberg-ne := proper-noun-name-le &
+@@ -438442,7 +438442,7 @@ unterhalten-v-6898 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_unterhalten_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ unterhalten_ueber-var := refl-pp-verb-le &
+@@ -438453,7 +438453,7 @@ unterhalten_ueber-var := refl-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_unterhalten_v_n-refl-über-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ unterhaltsam-isect-att := adj-non-prd-le &
+@@ -438823,7 +438823,7 @@ unterlaufen-v-6909 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_unterlaufen_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ unterliederbach-ne := proper-noun-name-le &
+@@ -448280,7 +448280,7 @@ verfahren-n := count-noun-le &
+ verfahren-r-v := intrans-refl-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "verfahr" >,
+    SYNSEM.LKEYS [ KEYREL "_verfahren_v_refl-haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verfahrensbeteiligte-n := adj-count-noun-le &
+@@ -448356,10 +448356,10 @@ verfahrensweise-n := count-noun-le &
+ verfallen-v3 := intrans-nerg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "verfall" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+-                    KEYFORM haben-auxf,
+-                    KEYREL "_verfallen_v_n-haben_rel",
++                    KEYFORM sein-auxf,
++                    KEYREL "_verfallen_v_n-sein_rel",
+                     KEYSORT anything,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verfassen-v13 := trans-nerg-str-verb-le &
+@@ -448902,7 +448902,7 @@ verflechten-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verflechten_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verflechtung-n := count-noun-le &
+@@ -449267,7 +449267,7 @@ vergasung-n := count-noun-le &
+ vergeben-d-v := ditrans-nerg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "vergeb" >,
+    SYNSEM.LKEYS [ KEYREL "_vergeben_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vergeben-isect := intersect-adv-le &
+@@ -449292,7 +449292,7 @@ vergeben-l-v := trans-nerg-lex-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "vergeb" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     KEYREL "_vergeben_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vergeben-v-7072 := trans-nerg-lex-verb-le &
+@@ -449303,7 +449303,7 @@ vergeben-v-7072 := trans-nerg-lex-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_vergeben_v_n-d-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vergeben-vvfin := trans-nerg-str-verb-le &
+@@ -449313,7 +449313,7 @@ vergeben-vvfin := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_vergeben_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vergeblich-adjd := adj-prd-le &
+@@ -449400,7 +449400,7 @@ vergessen-control-var := subject-control-inf-verb-le &
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYREL "_vergessen_v_n-h-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vergessen-isect := intersect-adv-le &
+@@ -449424,7 +449424,7 @@ vergessen-isect-prd := adj-prd-le &
+ vergessen-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "vergess" >,
+    SYNSEM.LKEYS [ KEYREL "_vergessen_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vergessen-v13 := trans-nerg-str-verb-le &
+@@ -449434,7 +449434,7 @@ vergessen-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_vergessen_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vergessen-var := np-scomp-nerg-verb-le &
+@@ -449444,7 +449444,7 @@ vergessen-var := np-scomp-nerg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_vergessen_v_n-h-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vergessenheit-n := count-noun-le &
+@@ -449550,7 +449550,7 @@ vergeßlichkeit-n := count-noun-le &
+                     KEYAGR c-n-f,
+                     KEYREL "_Vergeßlichkeit_n_rel",
+                     MCLASS nclass-9 ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ vergiessen-tr := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "vergieß" >,
+@@ -449559,7 +449559,7 @@ vergiessen-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_vergießen_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vergiften-t-v := trans-nerg-str-verb-le &
+@@ -449815,7 +449815,7 @@ vergraben-v-7077 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_vergraben_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vergraulen-v13 := trans-nerg-str-verb-le &
+@@ -449834,7 +449834,7 @@ vergreifen_refl-v1 := intrans-refl-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_vergreifen_v_n-refl-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vergroessern-v-7079 := trans-nerg-str-verb-le &
+@@ -450030,7 +450030,7 @@ verhalten_refl_mit-pcv13 := np-scomp-nerg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_verhalten-mit_v_n-h-haben_rel",
+                     KEYSORT anything,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verhaltensauffaelligkeit-n := count-noun-le &
+@@ -450459,13 +450459,13 @@ verheissen-ditr := ditrans-nerg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_verheißen_v_n-a-d-haben_rel",
+                     KEYSORT anything,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verheißen-d-v := ditrans-nerg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "verheiß" >,
+    SYNSEM.LKEYS [ KEYREL "_verheißen_v_haben_rel",
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verheißung-n := count-noun-le &
+@@ -451710,7 +451710,7 @@ verkennen-var := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verkennen_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verkennung-n := count-noun-le &
+@@ -451841,7 +451841,7 @@ verkneifen-ditr := ditrans-nerg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_verkneifen_v_n-a-d-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verknuepfen-mit-v := np-np-acc-pp-verb-le &
+@@ -451887,7 +451887,7 @@ verkoerperung-n := count-noun-le &
+ verkommen-i-v := intrans-erg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "verkomm" >,
+    SYNSEM.LKEYS [ KEYREL "_verkommen_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verkommen-v-7123 := intrans-erg-verb-le &
+@@ -451896,7 +451896,7 @@ verkommen-v-7123 := intrans-erg-verb-le &
+                     KEYFORM vform,
+                     KEYREL "_verkommen_v_n-sein_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verkommen-zu-v-7122 := np-pp-erg-verb-le &
+@@ -451907,7 +451907,7 @@ verkommen-zu-v-7122 := np-pp-erg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_verkommen_v_n-zu-sein_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verkomplizieren-v-7125 := trans-nerg-str-verb-le &
+@@ -452101,7 +452101,7 @@ verladearbeit-n := count-noun-le &
+ verladen-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "verlad" >,
+    SYNSEM.LKEYS [ KEYREL "_verladen_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verladevorgang-n := count-noun-le &
+@@ -452352,7 +452352,7 @@ verlassen_move-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verlassen_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verlassen_refl_auf-v13 := refl-pp-verb-le &
+@@ -452363,7 +452363,7 @@ verlassen_refl_auf-v13 := refl-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_verlassen_v_n-auf-refl-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verlaub-n := mass-noun-le &
+@@ -452392,7 +452392,7 @@ verlaufen-auf-v-7161 := np-pp-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verlaufen_v_n-auf-haben_rel",
+                     KEYSORT move_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verlaufen-in-v-7163 := np-pp-verb-le &
+@@ -452404,13 +452404,13 @@ verlaufen-in-v-7163 := np-pp-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verlaufen_v_n-in-haben_rel",
+                     KEYSORT anything,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verlaufen-r-v := intrans-refl-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "verlauf" >,
+    SYNSEM.LKEYS [ KEYREL "_verlaufen_v_refl-haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verlaufen-var := subject-raising-adj-verb-le &
+@@ -452418,7 +452418,7 @@ verlaufen-var := subject-raising-adj-verb-le &
+    SYNSEM.LKEYS [ KEYFORM sein-auxf,
+                     KEYREL "_verlaufen_v_sein_rel",
+                     KEYSORT temp_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verlaufend-adj-att := adj-non-prd-le &
+@@ -452610,7 +452610,7 @@ verlesen-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verlesen_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verlesung-n := count-noun-le &
+@@ -453013,19 +453013,19 @@ verläßlich-adjd := adj-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "verläßlich" >,
+    SYNSEM.LKEYS [ KEYREL "_verläßlich_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ verläßlich-att := adj-non-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "verläßlich" >,
+    SYNSEM.LKEYS [ KEYREL "_verläßlich_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ verläßlich-isect := intersect-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "verläßlich" >,
+    SYNSEM.LKEYS [ KEYREL "_verläßlich_a_rel",
+                     MCLASS aclass_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ verläßlichkeit-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Verläßlichkeit" >,
+@@ -453033,7 +453033,7 @@ verläßlichkeit-n := count-noun-le &
+                     KEYAGR c-n-f,
+                     KEYREL "_Verläßlichkeit_n_rel",
+                     MCLASS nclass-9 ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ vermarkten-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "vermarkt" >,
+@@ -453256,7 +453256,7 @@ vermessen-v-5137 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_vermessen_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vermessung-n := count-noun-le &
+@@ -453437,7 +453437,7 @@ vermittlungsausschuß-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Vermittlungsausschuß_n_rel",
+                     MCLASS nclass-1_+u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ vermittlungsbemühung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Vermittlungsbemühung" >,
+@@ -454430,7 +454430,7 @@ verraten-f-pcv123 := np-scomp-np-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_verraten_v_n-h-d-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verraten-f-pcv13 := np-scomp-nerg-verb-le &
+@@ -454440,7 +454440,7 @@ verraten-f-pcv13 := np-scomp-nerg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_verraten_v_n-h-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verraten-f-v123 := ditrans-nerg-verb-le &
+@@ -454451,7 +454451,7 @@ verraten-f-v123 := ditrans-nerg-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_verraten_v_n-a-d-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verraten-f-v13 := trans-nerg-str-verb-le &
+@@ -454461,7 +454461,7 @@ verraten-f-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verraten_v_n-a-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verrechnen_refl-v1 := intrans-refl-verb-le &
+@@ -455234,7 +455234,7 @@ verschlafen-v1 := intrans-nerg-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verschlafen_v_n-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verschlagen-v23 := trans-nerg-str-verb-le &
+@@ -455244,7 +455244,7 @@ verschlagen-v23 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verschlagen_v_n-a-haben_rel",
+                     KEYSORT move_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verschlechtern-v-7288 := intrans-refl-verb-le &
+@@ -455401,7 +455401,7 @@ verschluß-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_Verschluß_n_rel",
+                     MCLASS nclass-1_+u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ verschlüsselung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Verschlüsselung" >,
+@@ -455420,7 +455420,7 @@ verschmelze-mit-var := np-pp-verb-le &
+                     KEYFORM sein-auxf,
+                     KEYREL "_verschmelzen_v_n-mit-sein_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verschmelzung-n := count-noun-le &
+@@ -455847,16 +455847,16 @@ verschwiegenheit-n := count-noun-le &
+ verschwimmen-i-v := intrans-erg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "verschwimm" >,
+    SYNSEM.LKEYS [ KEYREL "_verschwimmen_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verschwimmen-v1 := intrans-nerg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "verschwimm" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+-                    KEYFORM haben-auxf,
+-                    KEYREL "_verschwimmen_v_n-haben_rel",
++                    KEYFORM sein-auxf,
++                    KEYREL "_verschwimmen_v_n-sein_rel",
+                     KEYSORT move_act_poly,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verschwinden-aus-v-7297 := np-pp-erg-verb-le &
+@@ -455951,7 +455951,7 @@ versehen-mit-v-7304 := np-np-acc-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_versehen_v_n-a-mit-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ versehen-n := count-noun-le &
+@@ -455970,7 +455970,7 @@ versehen-v-7303 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_versehen_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ versehen_refl-v1 := trans-nerg-str-verb-le &
+@@ -455980,7 +455980,7 @@ versehen_refl-v1 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_versehen_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ versehentlich-adjd := adj-prd-le &
+@@ -457407,7 +457407,7 @@ verstossen-gegen-v-7344 := np-pp-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verstoßen_v_n-gegen-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verstreichen-vvfin := intrans-erg-verb-le &
+@@ -458094,7 +458094,7 @@ vertragen-f := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_vertragen_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vertragen_refl-f-v1 := refl-pp-verb-le &
+@@ -458105,7 +458105,7 @@ vertragen_refl-f-v1 := refl-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_vertragen_v_n-mit-refl-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vertraglich-adj-att := adj-non-prd-le &
+@@ -458734,7 +458734,7 @@ vertreten-auf-v-7379 := np-np-acc-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_vertreten_v_n-a-auf-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vertreten-bei-v-7380 := np-np-acc-pp-verb-le &
+@@ -458746,7 +458746,7 @@ vertreten-bei-v-7380 := np-np-acc-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_vertreten_v_n-a-bei-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vertreten-in-v-7381 := np-np-acc-pp-verb-le &
+@@ -458758,7 +458758,7 @@ vertreten-in-v-7381 := np-np-acc-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_vertreten_v_n-a-in-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vertreten-isect := intersect-adv-le &
+@@ -458784,7 +458784,7 @@ vertreten-isect-prd := adj-prd-le &
+ vertreten-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "vertret" >,
+    SYNSEM.LKEYS [ KEYREL "_vertreten_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vertreten-v13 := trans-nerg-str-verb-le &
+@@ -458794,7 +458794,7 @@ vertreten-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_vertreten_v_n-a-haben_rel",
+                     KEYSORT ment_act_poly,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vertreten-vor-v-7384 := np-np-acc-pp-verb-le &
+@@ -458806,7 +458806,7 @@ vertreten-vor-v-7384 := np-np-acc-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_vertreten_v_n-a-vor-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vertreter-n := count-noun-le &
+@@ -460623,14 +460623,14 @@ verzichten_auf-var := np-pp-verb-le &
+ verziehen-d-v := ditrans-nerg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "verzieh" >,
+    SYNSEM.LKEYS [ KEYREL "_verziehen_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verziehen-l-v := trans-nerg-lex-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "verzieh" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     KEYREL "_verziehen_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verzieren-t-v := trans-nerg-str-verb-le &
+@@ -465487,7 +465487,7 @@ vorbehalten_fuer-i-v123 := ditrans-nerg-particle-verb-le &
+                     --VCOMPKEY "_vor_x_sel_rel",
+                     KEYREL "_vor+behalten-fuer_v_n-a-d-haben_rel",
+                     KEYSORT anything,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vorbehalten_fuer-i-v13 := trans-nerg-str-particle-verb-le &
+@@ -465499,7 +465499,7 @@ vorbehalten_fuer-i-v13 := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_vor+behalten-fuer_v_n-a-haben_rel",
+                     KEYSORT anything,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ vorbehaltlich-adj-att := adj-non-prd-le &
+@@ -480980,7 +480980,7 @@ wider-appr-mod := mod-prep-le &
+ widerfahren-t-v := trans-erg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "widerfahr" >,
+    SYNSEM.LKEYS [ KEYREL "_widerfahren_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ widerhaken-n := count-noun-le &
+@@ -481077,7 +481077,7 @@ widerrufen-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_widerrufen_v_n-a-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ widerrufsrecht-n := count-noun-le &
+@@ -481315,7 +481315,7 @@ widerstehen-tr-dat-var := trans-nerg-lex-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_widerstehen_v_n-d-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ widerstreit-n := count-noun-le &
+@@ -493383,10 +493383,10 @@ zerfall-n := count-noun-le &
+ zerfallen-v-8016 := intrans-nerg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "zerfall" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+-                    KEYFORM haben-auxf,
+-                    KEYREL "_zerfallen_v_n-haben_rel",
++                    KEYFORM sein-auxf,
++                    KEYREL "_zerfallen_v_n-sein_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ zerfetzen-tr := trans-nerg-str-verb-le &
+@@ -493552,7 +493552,7 @@ zerschlagen-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_zerschlagen_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ zerschlagung-n := count-noun-le &
+@@ -493567,7 +493567,7 @@ zerschlagung-n := count-noun-le &
+ zerschneiden-t-v := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "zerschneid" >,
+    SYNSEM.LKEYS [ KEYREL "_zerschneiden_v_haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ zersetzung-n := count-noun-le &
+@@ -493633,7 +493633,7 @@ zerstoerungsprozess-n := count-noun-le &
+ zerstreiten-r-v := intrans-refl-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "zerstreit" >,
+    SYNSEM.LKEYS [ KEYREL "_zerstreiten_v_refl-haben_rel",
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ zerstreuen-r-v := intrans-refl-verb-le &
+@@ -496361,7 +496361,7 @@ zuffenhausener-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ zufliessen-t-v := trans-nerg-str-particle-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "fliess" >,
++ [ MORPH.LIST.FIRST.STEM < "fließ" >,
+    SYNSEM.LKEYS [ --VCOMPFORM zu-sp-form,
+                     --VCOMPKEY "_zu_x_sel_rel",
+                     KEYREL "_zu+fliessen_v_haben_rel",
+@@ -498327,7 +498327,7 @@ zurueckbekommen-i-v-8202 := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_zurückbekommen_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ zurueckbleiben-hinter-i-v-8210 := np-pp-particle-verb-le &
+@@ -499328,7 +499328,7 @@ zusammenbekommen-i-v13 := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_zusammen+bekommen_v_n-a-haben_rel",
+                     KEYSORT anything,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ zusammenbrechen-i-v-8392 := intrans-erg-particle-verb-le &
+@@ -500540,7 +500540,7 @@ zuschußgeschäft-n := count-noun-le &
+                     KEYAGR c-n-n,
+                     KEYREL "_Zuschußgeschäft_n_rel",
+                     MCLASS nclass-1_-u ],
+-   TOKENS.+LIST *native-trait-list* ].
++   TOKENS.+LIST *native-trait-list* & [ FIRST.+TRAIT direct_trait ] ].
+ 
+ zuschußmodell-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Zuschußmodell" >,
+@@ -500743,7 +500743,7 @@ zustandebekommen-i-v13 := trans-nerg-str-particle-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_zustande+bekommen_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-irr-no-ge ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ zustandebringen-i-v13 := trans-nerg-str-particle-verb-le &
+diff --git a/misc-inflr.tdl b/misc-inflr.tdl
+index 1e5fc31..7b9fcf0 100644
+--- a/misc-inflr.tdl
++++ b/misc-inflr.tdl
+@@ -1,4 +1,6 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+ ;;; 2005-2006 Berthold Crysmann
+@@ -188,6 +190,7 @@ old2new_pre_prefix_infl_rule :=
+ %prefix (miss miß)
+ 		    pre_infl_lrule & 
+ 		    [needs-affix +,
++		     TOKENS.+LIST.FIRST.+TRAIT direct_trait,
+ 		     new-orth -,
+ 		     args < stem-or-lex-sign & [new-orth +]>].
+ 
+@@ -196,6 +199,7 @@ old2new_pre_infl_rule :=
+ %suffix (f ph) (fier phier)
+ 		    pre_infl_lrule & 
+ 		    [needs-affix +,
++		     TOKENS.+LIST.FIRST.+TRAIT direct_trait,
+ 		     new-orth -,
+ 		     args <stem-or-lex-sign & [new-orth +]>].
+ 
+@@ -204,6 +208,7 @@ old2new_sign_infl_rule :=
+ %suffix (ss ß) (f ph) 
+ 		    old2new_infl_sign & 
+ 		    [needs-affix +,
++		     TOKENS.+LIST.FIRST.+TRAIT direct_trait,
+ 		     new-orth -,
+ 		     args <stem-or-lex-sign & [new-orth +]>].
+ 
+@@ -211,6 +216,7 @@ old2new_post_infl_rule :=
+ %suffix (ss ß) (sst ßt) (sste ßte) (ssten ßten) (sstest ßtest)
+ 		    old2new_post_infl_lrule & 
+ 		    [needs-affix +,
++		     TOKENS.+LIST.FIRST.+TRAIT direct_trait,
+ 		     new-orth -,
+ 		     args < [morph <! [head.mclass vclass-irr] !>,
+ 			     new-orth +]>].
+diff --git a/morph.tdl b/morph.tdl
+index edcc986..538d1a8 100644
+--- a/morph.tdl
++++ b/morph.tdl
+@@ -1885,6 +1885,10 @@ vclass-reg_-g := vclass-reg & [p -].
+ 
+ vclass-irr := vclass.
+ 
++;; Strong inseparable derivatives share finite alternations with the
++;; base verb, but cannot take the base verb's ge- participle.
++vclass-irr-no-ge := vclass-irr & [ p - ].
++
+ ; Adj classes
+ 
+ ;; Restrict adjective-derived manner readings. Temporal particles such
+diff --git a/tmr/case.tdl b/tmr/case.tdl
+index 801dc5d..fc9d1d5 100644
+--- a/tmr/case.tdl
++++ b/tmr/case.tdl
+@@ -1,4 +1,6 @@
+ ;;; -*- Mode: tdl; Coding: utf-8; -*-
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ 
+ 
+ ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+@@ -16,3 +18,16 @@ downcase_tmr := one_one_form_tmt &
+              +TRAIT native_trait, +CLASS non_ne, +TNT null_tnt, +STAG #stag ] > ,
+   +OUTPUT < [ +FORM "${lc(I1:+FORM:1)}", +STAG #stag] > ].
+ 
++
++;; Swiss ss can also stand for ß. Preserve the original lookup path
++;; (Masse vs. Maße), case, lexical CARG and source span. Do this after
++;; downcasing, without creating any extra guessed name or POS tokens.
++swiss_ss_tmr := swiss_variant_tmt &
++[ +CONTEXT < [ +FORM ^([^ß]*)ss([^ß]*)$ ] >,
++  +OUTPUT < [ +FORM "${C1:+FORM:1}ß${C1:+FORM:2}" ] > ].
++
++;; Also try the first site in Süsswasser, Wasserstrasse and overlapping
++;; triples like Grossstadt. At most two alternatives per original token.
++swiss_first_ss_tmr := swiss_variant_tmt &
++[ +CONTEXT < [ +FORM ^([^ß]*?)ss(s[^ß]*|[^ß]*ss[^ß]*)$ ] >,
++  +OUTPUT < [ +FORM "${C1:+FORM:1}ß${C1:+FORM:2}" ] > ].
+diff --git a/tmt.tdl b/tmt.tdl
+index 7775657..ed3c94f 100644
+--- a/tmt.tdl
++++ b/tmt.tdl
+@@ -350,3 +350,17 @@ known_word_filter := lexical_filtering_rule &
+                TOKENS.+LIST < [ +TRAIT native_trait ] > ] >,
+   +INPUT < [ TOKENS.+LIST < [ +TRAIT generic_trait ] > ] >,
+   +OUTPUT < >, +POSITION "I1@C1" ].
++
++;; Swiss lookup alternatives retain their surface token properties.
++;; Only direct dictionary lookup may feed the legacy old spelling rules.
++swiss_trait := native_trait.
++direct_trait := native_trait.
++
++swiss_variant_tmt := token_mapping_rule &
++[ +CONTEXT < [ +TRAIT native_trait, +CLASS #class & non_ne,
++               +ID #id, +FROM #from, +TO #to, +CARG #carg,
++               +PRED #p, +TNT #tnt, +STAG #stag, +MAL #mal ] >,
++  +OUTPUT < [ +TRAIT swiss_trait, +CLASS #class,
++              +ID #id, +FROM #from, +TO #to, +CARG #carg,
++              +PRED #p, +TNT #tnt, +STAG #stag, +MAL #mal ] >,
++  +POSITION "O1@C1" ].

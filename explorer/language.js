@@ -12,6 +12,9 @@ Lokal|Local
 Hilfe|Help
 Beispiele|Examples
 Deutscher Satz|German sentence
+Rechtschreibung|Spelling
+Deutschland · weiß, Straße|Germany · weiß, Straße
+Schweiz · auch weiss, Strasse|Switzerland · also weiss, Strasse
 Groß- und Kleinschreibung beachten|Match case
 Prüfe auch die Groß- und Kleinschreibung.|Check capitalization as well.
 Deutschen Satz eingeben …|Enter a German sentence …

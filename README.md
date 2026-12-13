@@ -2,7 +2,7 @@
 
 This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. The independent [GG 1313 grammar](https://github.com/Sprengmeister-dev/gg/tree/gg-1313) is available as a separate source release.
 
-**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The nine GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
+**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The ten GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
 
 ## Build and test
 
@@ -14,6 +14,7 @@ brew install gcc@14 boost
 git clone --depth 1 --branch gg-1313 https://github.com/Sprengmeister-dev/gg.git build/gg
 patch -p1 -d build/gg < apple-silicon/gg-imperatives.patch
 patch -p1 -d build/gg < apple-silicon/gg-case.patch
+patch -p1 -d build/gg < apple-silicon/gg-swiss.patch
 python3 explorer/passive.py build/gg/lexicon.tdl
 build/ace -g build/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
@@ -40,6 +41,7 @@ patch -p1 -d build/gg < apple-silicon/gg-adjunction.patch
 patch -p1 -d build/gg < apple-silicon/gg-temporal.patch
 patch -p1 -d build/gg < apple-silicon/gg-imperatives.patch
 patch -p1 -d build/gg < apple-silicon/gg-case.patch
+patch -p1 -d build/gg < apple-silicon/gg-swiss.patch
 ```
 
 The label patch sets `recursive-label-path-in-label := SYNSEM LOC.` in `ace/config.tdl`. ACE otherwise looks under `SYNSEM LOCAL` when labeling the gap after the slash. Skip the patch if the setting already exists. Recompile the image after changing the configuration.
@@ -81,6 +83,10 @@ On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Expl
 ### Capitalization
 
 GG checks capitalization by default. The **Aa** button beside the input switches the check off or on and repeats the analysis. Reloading restores the default. The same setting applies to subsequent inputs, lexical retries and feature matrices. The API accepts a boolean `strictCase` in `POST /parse` and defaults to true.
+
+The [tenth grammar patch](apple-silicon/gg-swiss.patch) adds Swiss spelling alternatives to the grammar and corrects strong verb inflection. *Ich weiss nicht, worüber sie sich unterhalten haben.* and its *weiß* counterpart each yield four analyses, including the reflexive topic reading. The Explorer displays the original word and its character span.
+
+Select **CH** (default) beside the input to allow both spellings. **DE** skips token mapping rules prefixed with `swiss_` via `--no-swiss-spelling`. Existing spellings in the GG lexicon remain available. The browser remembers this choice separately from interface language and capitalization. Rebuild ACE and the grammar and restart the Explorer when updating from an older version.
 
 With the [ninth grammar patch](apple-silicon/gg-case.patch), *Lest das mal!* has two readings with the particle *mal*. One is a command and one is a declarative with an omitted subject. *Lest das Mal!* has five readings of the temporal noun. For comparison, the following command produces all seven readings.
 

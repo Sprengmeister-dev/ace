@@ -13,6 +13,34 @@ def nodes(tree):
 
 
 class ExplorerTest(unittest.TestCase):
+    def test_swiss_offsets(self):
+        for word in ('weiss', 'weiß'):
+            sentence = f'Ich {word} nicht, worüber sie sich unterhalten haben.'
+            rows = parse(sentence)['analyses']
+            self.assertEqual(len(rows), 4)
+            rank, row = next((i, r) for i, r in enumerate(rows, 1)
+                             if 'unterhalten_ueber-var' in r['udf'])
+            leaves = [n for n in nodes(row['tree']) if 'word' in n]
+            self.assertEqual(leaves[1]['word'], word)
+            self.assertEqual(leaves[1]['span'], f'<4:{4 + len(word)}>')
+            self.assertIn('worüber', [n['word'] for n in leaves])
+            self.assertEqual(parse(sentence, rank)['udf'], row['udf'])
+
+    def test_german_spelling(self):
+        text = 'Ich weiss nicht, worüber sie sich unterhalten haben.'
+        for strict in (True, False):
+            self.assertFalse(parse(text, strict_case=strict, spelling='DE')['analyses'])
+        data = parse(text.replace('ss', 'ß'), spelling='DE')
+        self.assertEqual(data['spelling'], 'DE')
+        self.assertEqual(len(data['analyses']), 4)
+        self.assertEqual(parse(data['sentence'], 1, spelling='DE')['udf'], data['analyses'][0]['udf'])
+        # German mode may guess a name, but must not infer the common noun.
+        for mode in ('DE', 'CH'):
+            readings = parse('Die Strasse ist lang.', spelling=mode)['analyses']
+            self.assertEqual(any('_straße_n_rel' in r['mrs'] for r in readings), mode == 'CH')
+        self.assertTrue(parse('Die Masse ist groß.', spelling='DE')['analyses'])
+        self.assertFalse(parse('Die Masse sind groß.', spelling='DE')['analyses'])
+
     def test_capitalization(self):
         text = 'Lest das mal!'
         strict = parse(text)

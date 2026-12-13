@@ -438,6 +438,10 @@ non_v2|Keine Verbzweitstellung.|The finite verb is not in second position.
 v2_or_non_v2|Ob das Verb an zweiter Stelle steht, bleibt offen.|Whether the verb comes second is still open.
 token|Ein einzelner vom Parser erkannter Textabschnitt.|A single segment of text recognized by the parser.
 alphabetic|Textstück aus Buchstaben.|Token made up of letters.
+direct_trait|Direkter Wörterbucheintrag ohne Schweizer Schreibvariante.|Direct dictionary lookup without a Swiss spelling alternative.
+swiss_trait|Für die Suche im Wörterbuch wurde ein ss als ß gelesen. Die Eingabe bleibt erhalten.|The dictionary lookup interpreted ss as ß. The input stays intact.
+vclass-irr-no-ge|Starkes Verb ohne zusätzliches ge- im Partizip, etwa „unterhalten“.|Strong verb whose past participle takes no extra ge-, as in “unterhalten”.
+vx-sup-perf-no-ge-irr_infl_rule|Bildet das unregelmässige Partizip ohne ge-, etwa „bekommen“.|Forms the irregular past participle without ge-, as in “bekommen”.
 native_trait|Eintrag aus dem eigenen Wortschatz der Grammatik.|Entry from the grammar’s own lexicon.
 null_tnt|Keine Wortartvorschläge des vorgeschalteten Erkennungsprogramms.|No part-of-speech suggestions from the tagger.
 capitalized+lower|Wort mit großem Anfangsbuchstaben und Kleinbuchstaben.|Word beginning with a capital followed by lowercase letters.
