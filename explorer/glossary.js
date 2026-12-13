@@ -11,6 +11,21 @@ function glossary(rows){
  return key=>map.get(key)?.();
 }
 const attribute=glossary(`
+--ORDER|Unterscheidet eine Lücke im Hauptsatz, eine Lücke im Nebensatz und ein gemeinsames Schlussverb.|Distinguishes a main-clause gap, an embedded gap and a shared final verb.
+--TARGET|Zeigt, woran die Verbindung rechts anschliesst. Das kann die gesamte restliche Aufzählung sein.|The right side of the coordination may include the entire remaining list.
+--FREE-OBJECT|Hält fest, ob das Verb hier ein nicht reflexives Objekt verlangt.|Tracks whether this predicate requires a non-reflexive object here.
+--GF-CONTRAST|Zeigt, ob die lexikalische Rolle des Subjekts für den Vergleich beider Verben relevant ist.|Indicates whether the verb specifies a subject role that matters for coordination.
+--NOM-L --NOM-R|Anforderungen des jeweiligen Verbs an das gemeinsame Subjekt im Nominativ.|Each verb’s requirements on the shared nominative subject.
+--SIDE --LEFT --RIGHT|Bündelt die Angaben des jeweiligen Satzteils für eine gemeinsame Endung der beiden Teilsätze.|Groups the information from each clause that is needed to interpret the shared words at the end.
+--NOUN|Das nur einmal genannte Nomen erhält im ersten Teil einen eigenen Bezug.|The noun spoken only once has a distinct referent in the first clause.
+--EMBEDDED --RIGHT-EMBEDDED|Steht die geteilte Verbform in einem Nebensatz? Die Satzteile müssen hier denselben Aufbau haben.|Is the shared verb embedded? Both sides must have the same clause structure.
+--LINK-REL --AND|Die Bedeutung des Bindeworts verbindet die beiden Aussagen.|The conjunction links the meanings of both statements.
+--TOPIC|Das vorangestellte Satzglied, etwa „Karl“ in „Karl tritt für die grosse Lösung ein“.|The fronted constituent, such as “Karl” in “Karl tritt für die grosse Lösung ein”.
+--MATRIX|Das Verb des übergeordneten Satzes, etwa „glaube“ vor einem dass-Satz.|The verb of the main clause, such as “glaube” introducing a subordinate clause.
+--PARTICLE|Abtrennbarer Verbteil, der am Schluss für beide Verben gilt.|A separable particle at the end that belongs to both verbs.
+--AGENT|Das Subjekt des Verbs mit dem gemeinsam genutzten Verbteil.|Subject of the verb with the shared particle.
+--PP|Die vom Verb verlangte Präpositionalgruppe, etwa „für die kleine Lösung“.|Prepositional phrase selected by the verb, such as “für die kleine Lösung”.
+--ACT|Die Aussage des jeweiligen Satzteils mit ihren eigenen Beteiligten.|The predication in this clause with its own participants.
 --ADJ-N-GENDER|Fehlt das Nomen, lässt die Endung des Adjektivs Rückschlüsse auf sein grammatisches Geschlecht zu.|When the noun is omitted, the adjective ending gives clues about its grammatical gender.
 --BARE-SG-GENDER|Zeigt bei einem Adjektiv im Singular ohne Artikel und Nomen, zu welchem Genus seine Endung passt. Das beeinflusst, welche Rolle es übernehmen kann.|For a singular adjective without an article or a noun, this records the gender its ending allows. It helps determine the roles it can fill.
 --SOURCE|Das einmal genannte Verb legt die Bedeutung und die Anforderungen an beide Paare fest.|The single overt verb determines the meaning and requirements for both pairs.
@@ -381,41 +396,81 @@ function teachingLabels(root){
  visit(root);
  return labels;
 }
-// Project a pair of clauses without adding a token or modifying ACE's
-// derivation. Each display group retains its source for the AVM drawer.
-function coordinationGroups(n,words){
- if(!['coord-ellipsis','coord-final-gap'].includes(n.rule))return;
- const [subject,body]=n.children;
- const steps=new Map();
- for(let p=body;p?.label==='COORD-ELL';p=p.children.find(x=>x.label==='COORD-ELL'))steps.set(p.rule,p);
- const pair=steps.get('remnant-pair')||steps.get('remnant-aux-pair')||steps.get('recipient-right');
- const open=steps.get('remnant-und')||steps.get('remnant-oder')||steps.get('remnant-aber');
- const obj=steps.get('gap-objects')||steps.get('perfect-objects')||steps.get('final-objects')||steps.get('recipient-left');
- if(!pair||!open||!obj)return;
- const [join,second]=open.children;
- const left=[obj.children[0]],right=[pair.children[1]];
- if(steps.has('gapping-transfer')){
-  left.push(steps.get('theme-left').children[0]);
-  right.push(steps.get('theme-right').children[1]);
+// Each recursive rule places one overt group before the remaining
+// pairs. Stop at its terminal pair and leave embedded NPs untouched.
+function coordinationRows(body){
+ const steps=new Map(),rows=[];
+ let p=body;
+ while(p?.label==='COORD-ELL'){
+  steps.set(p.rule,p);
+  if(/^series-(v2|final|share|inverse|transfer|perfect)$/.test(p.rule)){
+   const [row,tail]=p.children;
+   let member=row,extra,aux;
+   if(row.rule==='series-transfer-pair')[member,extra]=row.children;
+   let [subject,object]=member.children,join;
+   if(row.rule==='series-aux-pair'){
+    const opening=subject;
+    [subject,aux]=opening.children;
+    if(opening.rule==='series-aux')[join,subject]=subject.children;
+   }
+   if(/^series-(pair|recipient)$/.test(member.rule))[join,subject]=subject.children;
+   rows.push({source:row,join,subject,aux,objects:extra?[object,extra]:[object]});
+   p=tail;
+   continue;
+  }
+  if(p.rule==='remnant-comma'){
+   rows.push({source:p,subject:p.children[0],objects:[p.children[1]]});
+   break;
+  }
+  if(['remnant-pair','remnant-aux-pair','object-pair','recipient-right','parts-second'].includes(p.rule)){
+   let [marker,object]=p.children,aux;
+   if(marker.rule==='remnant-aux')[marker,aux]=marker.children;
+   const [join,subject]=marker.children;
+   const extra=steps.get('theme-right')?.children[1];
+   rows.push({source:steps.get('theme-right')||p,join,subject,objects:extra?[object,extra]:[object],aux});
+   break;
+  }
+  p=p.children.find(x=>x.label==='COORD-ELL');
  }
+ return {steps,rows};
+}
+
+// These are display groups. The AVM inspector always uses an actual
+// derivation node that contains the complete displayed span.
+function coordinationGroups(n,words){
+ if(!['coord-ellipsis','coord-final-gap','coord-parts'].includes(n.rule))return;
+ const [subject,body]=n.children;
+ const {steps,rows}=coordinationRows(body);
+ const obj=steps.get('gap-objects')||steps.get('perfect-objects')||steps.get('final-objects')||
+  steps.get('recipient-left')||steps.get('parts-first');
+ if(!rows.length||!obj)return;
+ const left=[obj.children[0]];
+ if(steps.has('gapping-transfer'))left.push(steps.get('theme-left').children[0]);
  if(body.rule!=='final-objects')left.unshift(body.children[0]);
- if(steps.has('gapping-final'))left.push(steps.get('gapping-final').children[0]);
- if(steps.has('gapping-perfect'))left.push(steps.get('gapping-perfect').children[0]);
- if(steps.has('remnant-aux'))right.unshift(steps.get('remnant-aux').children[1]);
- const end=steps.get('sharing-final')||steps.get('right-node-sharing');
- if(end)right.push(end.children[1]);
+ for(const rule of ['gapping-final','gapping-perfect','parts-pred-left','cluster-part','cluster-gap']){
+  if(steps.has(rule))left.push(steps.get(rule).children[0]);
+ }
+ const end=steps.get('sharing-final')||steps.get('right-node-sharing')||steps.get('cluster-share');
  function group(display,source,children){
   return {id:display+':'+source.id,display,source,children,label:source.label,
    start:children[0].start,end:children.at(-1).end};
  }
- const rightSource=end||steps.get('theme-right')||pair;
- const result=[group('S',n,[subject,group(end?'VP ∅':'VP',body,left)]),join,
-  group('S',rightSource,[second,group(steps.has('remnant-aux')||steps.has('sharing-final')?'VP':'VP ∅',rightSource,right)])];
- // Unknown or extended derivations must remain lossless.
+ const result=[group('S',n,[subject,group(end?'VP ∅':'VP',body,left)])];
+ for(const row of rows){
+  const tail=row===rows.at(-1)&&(end||steps.get('parts-pred-right'));
+  const source=tail||row.source;
+  const right=row.objects.slice();
+  if(row.join)result.push(row.join);
+  if(row.aux)right.unshift(row.aux);
+  if(tail?.rule==='cluster-share')right.push(steps.get('cluster-right').children[1]);
+  if(tail)right.push(tail.children[1]);
+  const display=row.aux||tail?.rule==='sharing-final'||tail?.rule==='cluster-share'?'VP':'VP ∅';
+  result.push(group('S',source,[row.subject,group(display,source,right)]));
+ }
  if(result.map(words).join(' ')===words(n))return result;
 }
 function treeHint(label,display){
- if(display==='VP ∅')return L('Verbalphrase mit mitverstandenem Verb. Das Objekt ist ausgesprochen, die passende Verbform ergibt sich aus dem anderen Satzteil.','Verb phrase with an understood verb. The object is overt and the other clause supplies the predicate.');
+ if(display==='VP ∅')return L('Verbalphrase mit mitverstandenem Verbteil. Das kann auch ein Hilfsverb oder Partizip sein.','Verb phrase with an understood verb, auxiliary or participle.');
  if(label==='COORD-ELL'&&display==='VP')return L('Diese Verbalphrase fasst Verb und Objekt zusammen. Die Merkmale zeigen die zugrunde liegende Koordinationsregel.','This verb phrase groups the verb and object. The features belong to the underlying coordination rule.');
  if(label==='COORD-ELL'&&display==='S')return L('Teil der Koordination mit eigenem Subjekt und eigener Aussage. Die Merkmale zeigen die zugrunde liegende Regel.','One part of a coordination with its own subject and predication. Features show the underlying rule.');
  if(display==='VP')return L('Verbalphrase. Das Verb und seine Ergänzungen bilden hier die Aussage über das vorangestellte Subjekt. Die GG markiert dessen offene Stelle hinter dem Schrägstrich.','Verb phrase. The verb and its complements say something about the fronted subject. GG marks the subject gap after the slash.');
@@ -747,6 +802,12 @@ function unitsFor(t){
  return t.replace('non-fin','nonfin').replace('non-prd','').split(/[-_]/).map(k=>names[k]).filter(Boolean).join(' · ');
 }
 function ruleHint(t){
+ if(t.startsWith('periphery-')||t==='coord-particle-edge'||t==='coord-verbal-edge')return L('Am Schluss stehen Wörter, die zu beiden Satzteilen gehören. Die zwei Adjektive beschreiben verschiedene Dinge.','The words at the end belong to both clauses. The adjectives describe different things.');
+ if(/^coord-(atb|final)-(internal|external)$/.test(t))return L('Zwei Verben haben dasselbe Subjekt im Nominativ. Seine Rolle kann bei jedem Verb anders sein.','Two verbs share a nominative subject. Each may assign it a different role.');
+ if(t.startsWith('cluster-'))return L('Hilfsverb und Partizip gelten für mehrere Aussagen im Nebensatz.','An auxiliary and a participle supply the perfect for multiple embedded events.');
+ if(t.startsWith('parts-')||t==='coord-parts')return L('Beide Partizipien sind ausgesprochen. Das fehlende Hilfsverb richtet sich nach dem zweiten Subjekt.','Both participles are overt. The missing auxiliary agrees with the second subject.');
+ if(t==='series-object'||t.startsWith('series-predicate'))return L('Alle genannten Verben verlangen dasselbe Objekt am Satzende.','Every verb in the list selects the shared final object.');
+ if(t==='remnant-comma'||t.startsWith('series-'))return L('Ein weiterer Teil der Aufzählung. Kasus und Verbform werden für diesen Teil geprüft.','Another member of the list. Case and verb agreement are checked for this member.');
  if(t==='coord-correlative'||t==='split-marker')return feature('--PAIRING');
  if(t==='coord-split-vp'||t.startsWith('split-vp-'))return L('Beide Verbgruppen teilen sich Subjekt und Hilfsverb.','Both verb phrases share the subject and auxiliary.');
  if(/^(recipient-|theme-|gapping-transfer|final-recipient|gapping-three-final)/.test(t))return L('Beide Satzteile nennen jeweils einen Gegenstand und einen Empfänger.','Each clause specifies a theme and a recipient.');

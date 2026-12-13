@@ -1,0 +1,681 @@
+GG 1319 | 18 | Recursive coordination and shared right edges
+Modified by Nicolai Kilian on 2026-12-13.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/GG.main.skip.tdl b/GG.main.skip.tdl
+index f553178..cb3e4be 100644
+--- a/GG.main.skip.tdl
++++ b/GG.main.skip.tdl
+@@ -72,7 +72,7 @@ schreiben-var := actor-transitive-le &
+             LOC [ CAT.SUBCAT.LIST.FIRST.LOC.CONT.HOOK.INDEX non_refl_ind,
+                   CONT.RELS cc-selection &
+                     [ --SECOND-ACTOR.LOC.CONT.HOOK.INDEX.SORT human,
+-                      --SECOND-THEME.LOC.CONT.HOOK.INDEX non_refl_ind ] ] ],
++                      --SECOND-THEME.LOC.CONT.HOOK.INDEX non_refl_ind & [ --FREE-OBJECT + ] ] ] ],
+    TOKENS.+LIST.FIRST.+TRAIT native_trait ].
+ 
+ ;;; Entry still needs debugging: 
+diff --git a/Version.lisp b/Version.lisp
+index b6cb14f..b743c29 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1318)")
++(defparameter *grammar-version* "GG (1319)")
+diff --git a/ace/config.tdl b/ace/config.tdl
+index d0983d0..09373d2 100644
+--- a/ace/config.tdl
++++ b/ace/config.tdl
+@@ -210,7 +210,7 @@ lattice-mapping-context-path := +CONTEXT.
+ lattice-mapping-position-path := +POSITION.
+ 
+ ;; GG is big.
+-freezer-megabytes := 390.
++freezer-megabytes := 448.
+ 
+ ; below here are not technically settings, but types that ACE needs to import that PET (owner of english.tdl) doesn't need.
+ 
+diff --git a/coord-ellipsis-types.tdl b/coord-ellipsis-types.tdl
+index 441ce37..f4fec93 100644
+--- a/coord-ellipsis-types.tdl
++++ b/coord-ellipsis-types.tdl
+@@ -2,15 +2,21 @@
+ ;;; Nicolai Kilian, 2026-12-13, independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+-;;; Parallel V2 clauses. The coordinator introduces a local record of
+-;;; two NP pairs. Only the completed construction projects a clause.
++;;; A local record connects two predications. Its right semantic scope
++;;; may include further conjuncts. Only a completed chain is a clause.
+ 
+ ;;; The wrapper survives both V1 and participial morphology. Its
+ ;;; selection constraints are neither EP arguments nor event properties.
+ cc-selection := gg-content-verb-rels &
+  [ --SECOND-ACTOR *top*, --SECOND-THEME *top* ].
+ 
++cc-order := *top*.
++cc-v2-order := cc-order.
++cc-vlast-gap := cc-order.
++cc-vlast-share := cc-order.
++
+ cc-frame := *avm* &
++ [ --ORDER cc-order ] &
+  [ --PAIRING coordform ] &
+  [ --SUBJ-L complete-ref-comp-noun-synsem &
+      [ QUE <! !>, LOC [ UNIAGR n-n-g & [ CAS struc-nom ], CAT.HEAD.TOP + ],
+@@ -26,8 +32,9 @@ cc-frame := *avm* &
+                        CONT.HOOK.INDEX #p ] ],
+    --VERB-L event-rel & [ ARG0 #e1 & event & [ E tensed, SF prop-or-ques, --PSV non-apsv ],
+                            ARG1 #s, ARG2 #o, LBL #l1 ],
+-   --VERB-R event-rel & [ ARG0 #e2 & event & [ E tensed, SF prop-or-ques, --PSV non-apsv ],
+-                           ARG1 #t, ARG2 #p, LBL #l2 ],
++   --VERB-R event-rel & [ ARG0 event & [ E tensed, SF prop-or-ques, --PSV non-apsv ],
++                           ARG1 #t, ARG2 #p ],
++   --TARGET [ ARG0 #e2, LBL #l2 ],
+    --CONNECTIVE conjunction_rel &
+      [ L-INDEX #e1, R-INDEX #e2, L-HNDL #l1, R-HNDL #l2,
+        ARG0 event & [ E.TENSE finite ] ] ].
+@@ -69,17 +76,20 @@ cc-common := cc-head &
+  [ --PARALLEL [ --OBJ-L #o, --OBJ-R #o & [ LOC.CONT.HOOK.INDEX non_refl_ind ] ] ].
+ 
+ ;;; Each step consumes overt material. No zero-width lexical entries.
+-cc-step := unheaded-binary-rule & no-commapair-binary-rule-type &
++cc-step := cc-core & collect-2-liszt &
+  [ SYNSEM.PUNCT.--LEFT_SISTER_RPUNCT #left,
+    ARGS.FIRST.SYNSEM.PUNCT.--LEFT_SISTER_RPUNCT #left ] &
+- collect-2-liszt & got-no-rpunct-msgpred-rule-type &
++ got-no-rpunct-msgpred-rule-type.
++
++cc-core := cc-boundary & no-commapair-binary-rule-type.
++cc-boundary := unheaded-binary-rule &
+  [ SYNSEM [ LOC [ CAT.HEAD cc-head, COORD na, CONT.HOOK._LTOPS <! !> ],
+             LEX -, LPER #l, RPER #r, QUE <! !>, V2 non_v2 ],
+    ARGS < [ SYNSEM.LPER #l ], [ SYNSEM.RPER #r ] > ].
+ 
+ cc-open := cc-step &
+  [ SYNSEM.LOC.CAT.HEAD cc-start &
+-          [ --PARALLEL [ --PAIRING normal-coord, --SUBJ-R #subj, --CONNECTIVE #c ] ],
++          [ --PARALLEL [ --VERB-R #lastverb, --TARGET #lastverb, --PAIRING normal-coord, --SUBJ-R #subj, --CONNECTIVE #c ] ],
+    ARGS < [ SYNSEM [ LEX +, LOC [ CAT.HEAD coord-head & [ COORDFORM normal-coord ],
+                                   CONT [ KEY #c, RELS <! #c !> ] ] ] ],
+           [ SYNSEM #subj, KEY-ARG + ] > ].
+@@ -204,7 +214,7 @@ cc-initial := cc-clause &
+  [ SYNSEM [ LOC.CAT.HEAD initial_+_fin-verb-head, RPER +, V2 v2 ],
+    ARGS < [ VF + ],
+           [ SYNSEM.LOC.CAT.HEAD.--PARALLEL
+-            [ --VERB-L [ ARG0 #e1, LBL #l1 ], --VERB-R [ ARG0 #e2, LBL #l2 ] ] ] >,
++            [ --ORDER cc-v2-order, --VERB-L [ ARG0 #e1, LBL #l1 ], --VERB-R [ ARG0 #e2, LBL #l2 ] ] ] >,
+    C-CONT.RELS.LAST #end,
+    --TOPICS *diff-list* & [ LAST #end ] &
+                  <! [ PRED topic-or-focus_d_rel, LBL #l1, ARG0 event, ARG1 #e1 ],
+@@ -265,10 +275,12 @@ cc-final-verb := cc-step & non-head-dtr-sign &
+                     CONT.RELS #rels ] ] ].
+ 
+ cc-gap-final := cc-final-verb & cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD.--PARALLEL.--ORDER cc-vlast-gap ] &
+  [ NON-HEAD-DTR #v, ARGS < #v, [ SYNSEM.LOC.CAT.HEAD cc-bare-pair ] > ].
+ 
+ ;;; Shared overt inflection has to be compatible with both subjects.
+ cc-share-final := cc-final-verb & cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD.--PARALLEL.--ORDER cc-vlast-share ] &
+  [ SYNSEM.LOC.CAT.HEAD.--PARALLEL
+    [ --SUBJ-L.LOC.UNIAGR.PNG.PN #pn, --SUBJ-R.LOC.UNIAGR.PNG.PN #pn ],
+    NON-HEAD-DTR #v, ARGS < [ SYNSEM.LOC.CAT.HEAD cc-bare-pair ], #v > ].
+@@ -292,11 +304,11 @@ cc-final-clause := cc-embedded &
+ ;;; Contrastive object first. The order in the second pair determines
+ ;;; which of its two overt NPs provides the contrasting topic.
+ cc-object-start := cc-head.
+-cc-inverse-pair := cc-head.
++cc-inverse-pair := cc-head & [ --PARALLEL cc-recovered ].
+ cc-inverse-end := cc-head.
+ cc-open-object := cc-step &
+  [ SYNSEM.LOC.CAT.HEAD cc-object-start &
+-          [ --PARALLEL [ --OBJ-R #obj, --CONNECTIVE #c ] ],
++          [ --PARALLEL [ --VERB-R #lastverb, --TARGET #lastverb, --OBJ-R #obj, --CONNECTIVE #c ] ],
+    ARGS < [ SYNSEM [ LEX +, LOC [ CAT.HEAD coord-head & [ COORDFORM normal-coord ],
+                                   CONT [ KEY #c, RELS <! #c !> ] ] ] ],
+           [ SYNSEM #obj, KEY-ARG + ] > ].
+@@ -363,7 +375,7 @@ cc-first-marker := cc-step &
+ 
+ cc-last-marker := cc-step &
+  [ SYNSEM.LOC.CAT.HEAD cc-suffix &
+-    [ --PARALLEL [ --SUBJ-R #s, --PAIRING initial-binary-coord &
++    [ --PARALLEL [ --VERB-R #lastverb, --TARGET #lastverb, --SUBJ-R #s, --PAIRING initial-binary-coord &
+                     [ _MYCOORDFORM #first, _DEPCOORDFORM #last ] ] ],
+    ARGS < [ SYNSEM [ LEX +, LOC [ CAT.HEAD coord-head &
+                     [ COORDFORM final-binary-coord &
+@@ -487,3 +499,360 @@ cc-split-vp := cc-initial &
+  [ ARGS < [ SYNSEM #o ], [ SYNSEM.LOC.CAT.HEAD cc-first-vp &
+            [ --PARALLEL [ --OBJ-L #o, --VERB-L.ARG0 #x, --VERB-R.ARG0 #y ] ] ] >,
+    C-CONT.RELS #topics, --TOPICS #topics & <! [ ARG2 #x ], [ ARG2 #y ] !> ].
++
++;;; Right-recursive lists. Each overt pair is consumed once. Its
++;;; connective takes the remaining list as its right scope. Only the
++;;; last connective points directly to its recovered verb.
++cc-medial := cc-head.
++cc-medial-start := cc-head.
++
++cc-list-marker := cc-step &
++ [ SYNSEM.LOC.CAT.HEAD cc-medial-start &
++          [ --PARALLEL [ --PAIRING normal-coord, --SUBJ-R #s, --CONNECTIVE #c ] ],
++   ARGS < [ SYNSEM [ LEX +, LOC [ CAT.HEAD coord-head & [ COORDFORM normal-coord ],
++                                  CONT [ KEY #c, RELS <! #c !> ] ] ] ],
++          [ SYNSEM #s, KEY-ARG + ] > ].
++cc-list-pair := cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD cc-medial & [ --PARALLEL.--OBJ-R #o ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-medial-start ], [ SYNSEM #o ] > ].
++
++;;; The preceding word carries the actual comma. Unlike a lexical
++;;; coordinator the comma contributes no EP, so add it here.
++cc-delimited := cc-boundary & inher-punctpair-binary-rule-type &
++ apply-left-sister-paired-rule-type & apply-left-sister-rpunct-no-semicol-rule-type &
++ coord-mrs-binary-rule & got-no-rpunct-msgpred-rule-type &
++ [ SYNSEM [ PUNCT.--LEFT_SISTER_RPUNCT advers_comma_punct_min &
++                        [ --COORD-SEP +, PUNCTACCURACY strictpunct ],
++            LOC.CAT.HEAD.--PARALLEL
++              [ --PAIRING normal-coord, --CONNECTIVE #c ] ],
++   SIGNPUNCT.--LEFT_SISTER_PAIRED.FIRST no_ppair_min,
++   C-CONT [ RELS <! #c & [ PRED "implicit_coord_rel" ] !>, HCONS <! !> ],
++   ARGS < [], [ KEY-ARG + ] > ].
++
++cc-comma-row := cc-delimited &
++ [ SYNSEM.LOC.CAT.HEAD.--PARALLEL [ --SUBJ-R #s, --OBJ-R #o ],
++   ARGS < [ SYNSEM #s ], [ SYNSEM #o ] > ].
++
++;;; The new middle event is the left predicate of the tail. The tail
++;;; contributes the next event. Never identify two distinct arguments
++;;; merely because their lexical selection requirements agree.
++cc-series-common := cc-core & coord-mrs-binary-rule & got-no-rpunct-msgpred-rule-type &
++ [ SYNSEM [ LOC.CAT.HEAD.--PARALLEL #frame,
++            PUNCT.--LEFT_SISTER_RPUNCT #p ],
++   ARGS < [ SYNSEM [ LOC.CAT.HEAD
++                   [ --PARALLEL #frame & [ --ORDER #order, --VERB-R #mid,
++                        --SUBJ-R #s, --OBJ-R #o, --TARGET #next ] ],
++                   PUNCT.--LEFT_SISTER_RPUNCT #p ] ],
++          [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD
++                 [ --PARALLEL [ --ORDER #order, --VERB-L #mid, --CONNECTIVE #next,
++                         --SUBJ-L #s, --OBJ-L #o ] ] ] >,
++   C-CONT.HCONS <! !> ].
++
++cc-series-link := cc-series-common &
++ [ SYNSEM.LOC.CAT.HEAD.--PARALLEL cc-same-verb &
++         [ --OBJ-R.LOC.CONT.HOOK.INDEX [ SORT.--COURSE #course, --FREE-OBJECT #free ] ],
++   ARGS.REST.FIRST.SYNSEM.LOC.CAT.HEAD.--PARALLEL cc-same-verb &
++       [ --SUBJ-R.LOC.--BARE-SG-GENDER neu,
++         --OBJ-R.LOC.CONT.HOOK.INDEX [ SORT.--COURSE #course, --FREE-OBJECT #free ],
++         --VERB-R #v ],
++   C-CONT.RELS.LIST < #v . *list* > ].
++
++cc-series := cc-series-link &
++ [ SYNSEM.LOC.CAT.HEAD cc-bare-pair,
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-medial ], [ SYNSEM.LOC.CAT.HEAD cc-bare-pair ] > ].
++
++cc-series-topic := cc-series-link &
++ [ SYNSEM.LOC.CAT.HEAD.--PARALLEL.--ORDER cc-v2-order,
++   C-CONT.RELS <! [ ARG0 #e, LBL #l ],
++                  [ PRED topic-or-focus_d_rel, LBL #l, ARG0 event, ARG1 #e ] !> ].
++
++cc-series-subject := cc-series-topic &
++ [ C-CONT.RELS <! [ ARG1 #x ], [ ARG2 #x ] !> ].
++cc-series-v2 := cc-series-subject & cc-series.
++
++cc-series-final := cc-series & [ C-CONT.RELS <! event-rel !> ].
++cc-series-share := cc-series-final &
++ [ SYNSEM.LOC.CAT.HEAD.--PARALLEL.--ORDER cc-vlast-share,
++   ARGS.REST.FIRST.SYNSEM.LOC.CAT.HEAD.--PARALLEL
++       [ --SUBJ-L.LOC.UNIAGR.PNG.PN #pn, --SUBJ-R.LOC.UNIAGR.PNG.PN #pn ] ].
++
++;;; Auxiliary gapping, with two distinct, overt participles. Only the
++;;; left auxiliary is inflected. Each participle selects its own object.
++cc-part-pair := cc-head.
++cc-parts-right := cc-head.
++cc-parts-left := cc-head.
++cc-parts-objects := cc-head.
++cc-parts-full := cc-end.
++cc-parts-second := cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD cc-part-pair & [ --PARALLEL.--OBJ-R #o ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-start ], [ SYNSEM #o ] > ].
++cc-parts-pred-right := cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD cc-parts-right &
++    [ --PARALLEL cc-two-parts & [ --SUBJ-R.LOC #s, --OBJ-R.LOC #o, --VERB-R #v ] ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-part-pair ],
++          cc-participle & [ SYNSEM.LOC [ CAT [ HEAD.SUBJ.FIRST.LOC #s, SUBCAT.LIST.FIRST.LOC #o ],
++                                         CONT.RELS <! #v !> ] ] > ].
++cc-parts-pred-left := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-parts-left &
++   [ --PARALLEL [ --SUBJ-L.LOC #s, --OBJ-L.LOC #o, --VERB-L #v ] ],
++   ARGS < cc-participle & [ SYNSEM.LOC [ CAT [ HEAD.SUBJ.FIRST.LOC #s, SUBCAT.LIST.FIRST.LOC #o ],
++                                        CONT.RELS <! #v !> ] ],
++          [ SYNSEM.LOC.CAT.HEAD cc-parts-right ] > ].
++cc-parts-first := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-parts-objects & [ --PARALLEL.--OBJ-L #o ],
++   ARGS < [ SYNSEM #o ], [ SYNSEM.LOC.CAT.HEAD cc-parts-left ] > ].
++cc-parts-aux := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-parts-full &
++   [ --PARALLEL [ --SUBJ-L.LOC #s, --VERB-L.ARG0 #e ] ],
++   ARGS < cc-aux & [ SYNSEM.LOC [ CAT.SUBCAT.LIST.FIRST.LOC.CAT.HEAD.V1.CAT.SUBJ.FIRST.LOC #s,
++                                  CONT.HOOK.INDEX #e ] ],
++          [ SYNSEM.LOC.CAT.HEAD cc-parts-objects ] > ].
++cc-parts-clause := cc-finish &
++ [ ARGS.REST.FIRST.SYNSEM.LOC.CAT.HEAD cc-parts-full,
++   C-CONT.RELS #topics, --TOPICS #topics ].
++
++;;; Parallel object-first and three-place series preserve the order
++;;; and arity of the whole coordination through every recursive step.
++cc-inverse-medial := cc-head.
++cc-inverse-series := cc-series-topic &
++ [ SYNSEM.LOC.CAT.HEAD cc-inverse-pair,
++   C-CONT.RELS <! [ ARG2 #x ], [ ARG2 #x ] !>,
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-inverse-medial ],
++          [ SYNSEM.LOC.CAT.HEAD cc-inverse-pair ] > ].
++
++cc-dat-medial := cc-head.
++cc-transfer-medial := cc-head.
++cc-transfer-row := cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD cc-transfer-medial & [ --PARALLEL.--OBJ-R #o ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-dat-medial ], [ SYNSEM #o ] > ].
++cc-transfer-series := cc-series-subject &
++ [ SYNSEM.LOC.CAT.HEAD cc-acc-right & [ --PARALLEL cc-transfer & [ --DAT-R #d ] ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-transfer-medial ],
++          [ SYNSEM.LOC.CAT.HEAD cc-acc-right & [ --PARALLEL cc-transfer & [ --DAT-L #d ] ] ] > ].
++
++;;; Shared nominative with unlike lexical functions (kommen / haben).
++;;; Keep the GF distinction in each valence frame. The overt subject
++;;; satisfies both heads in case, agreement and interpretation.
++cc-surface-subject := coordination-rule-type &
++ [ SYNSEM [ LOC [ CAT #cat, CONT [ KEY #key, HOOK #hook ], COORD +,
++                  SGF.LOR <>, UNIAGR._CAS < #agr . #rest > ],
++            NONLOC #nl, QUE #q, V2 #v2 ],
++   C-CONT [ RELS <! !>, HCONS <! !> ],
++   ARGS < [ SYNSEM [ LOC [ CAT #cat & [ HEAD #head & fin-verb-head, VCOMP <>, UCOMPS <>, SUBCAT <! !> ],
++                           COORD bool, UNIAGR #agr, CONT.HOOK #first, ADJUNCTION #adj ],
++                     NONLOC #nl, QUE #q, V2 #v2, ELLIPSE -, CAT-CHANGE - ] ],
++          [ KEY-ARG +, VF -, SYNSEM saturated-synsem &
++            [ LOC [ CAT.HEAD basic-coord-head & [ COORDFORM normal-coord,
++                    SPEC [ LOC [ CAT [ HEAD #head, VCOMP <>, UCOMPS <>, SUBCAT <! !> ],
++                                 CONT.HOOK #first, ADJUNCTION #adj ], QUE #q, V2 #v2 ] ],
++                    CONT [ KEY #key, HOOK #hook ], UNIAGR._CAS #rest ] ] ] >,
++   --NOM-L [ --GF-CONTRAST +, CAT [ HEAD #n ], UNIAGR #a & n-n-g & [ CAS struc-nom ],
++                  CONT #cont, ANC #anc, --BARE-SG-GENDER #b ],
++   --NOM-R [ --GF-CONTRAST +, CAT [ HEAD #n ], UNIAGR #a, CONT #cont, ANC #anc, --BARE-SG-GENDER #b ] ].
++
++cc-nom-atb := cc-surface-subject &
++ [ --NOM-L #l, --NOM-R #r,
++   ARGS < [ SYNSEM [ LOC [ CAT [ HEAD initial_+_fin-verb-head, SUBJ <> ], SGF sgf-lee+ ],
++                     NONLOC [ SLASH <! #l !>, _SLASH <! #l !> ] ] ],
++          [ SYNSEM.LOC [ SGF sgf-lee+, CAT.HEAD.SPEC [ LOC.CAT.SUBJ <>,
++                 NONLOC [ SLASH <! #r !>, _SLASH <! #r !> ] ] ] ] > ].
++
++cc-nom-final := cc-surface-subject &
++ [ --NOM-L #l, --NOM-R #r,
++   ARGS < [ SYNSEM [ LOC.CAT [ HEAD v-final-head, SUBJ < [ LOC #l ] > ], NONLOC #nl & undef-nonlocs ] ],
++          [ SYNSEM.LOC.CAT.HEAD.SPEC [ LOC.CAT.SUBJ < [ LOC #r ] >, NONLOC #nl ] ] > ].
++
++;;; Höhle (1983), (3). Two *different* PP objects can share the
++;;; nominal predicate. The selected particle is realized once at the
++;;; right edge. In embedded clauses the entire lexical verb is shared.
++cc-branch := *avm* &
++ [ --AGENT complete-ref-comp-noun-synsem & [ LOC [ UNIAGR n-n-g & [ CAS struc-nom ],
++                                                 CONT.HOOK.INDEX #s ], QUE <! !> ],
++   --PP complete-comp-pp-synsem & [ LOC.CONT.HOOK.INDEX #x ],
++   --ACT event-rel & [ ARG0 #e & event & [ E tensed, SF prop-or-ques ], ARG1 #s, ARG2 #x, LBL #h ],
++   --PARTICLE [ LBL #h, ARG0 event, ARG1 #e ],
++   --TOPIC complete-ref-comp-noun-synsem & [ LOC [ UNIAGR n-n-g & [ CAS struc-nom ],
++                                                 CONT.HOOK.INDEX #t ], QUE <! !> ],
++   --MATRIX event-rel & [ ARG1 #t, ARG0 event & [ E tensed, SF prop-or-ques ] ] ].
++cc-branch-head := cc-head & [ --SIDE cc-branch ].
++cc-edge := cc-branch-head & [ --EMBEDDED bool ].
++cc-edge-v2 := cc-edge & [ --EMBEDDED - ].
++cc-edge-cp := cc-edge & [ --EMBEDDED + ].
++cc-edge-body := cc-branch-head.
++cc-edge-sub := cc-branch-head.
++cc-edge-comp := cc-branch-head.
++cc-edge-matrix := cc-branch-head.
++cc-marker := cc-branch-head & [ --RIGHT-EMBEDDED bool, --LINK-REL conjunction_rel ].
++cc-linked := cc-head &
++ [ --LEFT cc-branch & [ --MATRIX [ ARG0 #e, LBL #h ],
++     --PP.LOC [ CAT.HEAD.PFORM #pf,
++         CONT.RELS <! [ ARG2 #x ], [ ARG0 #x ],
++                      abstr_nom_rel & [ ARG0 #x & [ PNG #agr ], LBL #l ],
++                      [ ARG1 #x, LBL #l ] !> ] ],
++   --RIGHT cc-branch & [ --MATRIX [ ARG0 #f, LBL #k ],
++     --PP.LOC [ CAT.HEAD.PFORM #pf,
++         CONT.RELS <! [ ARG2 #y ], [ ARG0 #y ],
++                      [ ARG1 #y, LBL #m ],
++                      nom-rel & [ ARG0 #y & [ PNG #agr ], PRED #pred, LBL #m ] !> ] ],
++   --NOUN nom-rel & [ ARG0 #x, LBL #l, PRED #pred ],
++   --AND conjunction_rel & [ L-INDEX #e, R-INDEX #f, L-HNDL #h, R-HNDL #k,
++                             ARG0 event & [ E.TENSE finite ] ] ].
++cc-linked-v2 := cc-linked.
++cc-linked-cp := cc-linked.
++
++cc-edge-verb := cc-step &
++ [ SYNSEM.LOC.CAT.HEAD cc-edge-body &
++       [ --SIDE [ --TOPIC #s & [ LOC #subj ], --AGENT #s, --MATRIX #v, --ACT #v,
++                  --PP #o & [ LOC #obj ], --PARTICLE #p ] ],
++   ARGS < v1-fin-lrule-rb &
++          [ SYNSEM [ NONLOC contains-no-slash, LOC [ CONT.RELS <! #v !>,
++              CAT.SUBCAT.LIST.FIRST.LOC.CAT.HEAD.V1.CAT
++                [ SUBJ < [ LOC #subj ] >, SUBCAT <! [ LOC #obj ] !>,
++                  VCOMP < particle-synsem & [ LOC.CONT.KEY #p ] > ] ] ] ],
++          [ KEY-ARG +, SYNSEM #o ] > ].
++
++cc-edge-embedded := cc-step &
++ [ SYNSEM.LOC.CAT.HEAD cc-edge-sub & [ --SIDE [ --AGENT #s, --PP #o ] ],
++   ARGS < [ SYNSEM #s ], [ KEY-ARG +, SYNSEM #o ] > ].
++cc-edge-dass := cc-step &
++ [ SYNSEM.LOC.CAT.HEAD cc-edge-comp & [ --SIDE #side ],
++   ARGS < [ SYNSEM [ LEX +, LOC [ CAT.HEAD complementizer-head & [ CFORM dass-cf ],
++                                  CONT.RELS <! !> ] ] ],
++          [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD cc-edge-sub & [ --SIDE #side ] ] > ].
++cc-edge-report := cc-boundary & inher-punctpair-binary-rule-type &
++ inher-left-sister-pnctpr-binary-rule-type & collect-2-liszt & got-no-rpunct-msgpred-rule-type &
++ [ SYNSEM.LOC.CAT.HEAD cc-edge-matrix &
++        [ --SIDE #side & [ --MATRIX #v & [ ARG2 #h ], --TOPIC.LOC #s, --ACT.LBL #h ] ],
++   ARGS < v1-fin-lrule-no-rb &
++        [ SIGNPUNCT.RPUNCT comma_punct_min & [ PUNCTACCURACY strictpunct ],
++          SYNSEM [ NONLOC contains-no-slash,
++            LOC [ CAT [ SUBJ < [ LOC #s ] >, VCOMP <>, UCOMPS <>,
++                        SUBCAT <! v2-comp-or-comp-synsem & [ LOC.CAT.HEAD.CFORM dass-cf ] !> ],
++                  CONT.RELS <! #v !> ] ] ],
++          [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD cc-edge-comp & [ --SIDE #side ] ] > ].
++
++cc-edge-front := cc-step &
++ [ SYNSEM.LOC.CAT.HEAD cc-edge & [ --SIDE #side & [ --TOPIC #s ] ],
++   ARGS < [ SYNSEM #s, VF + ],
++          [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD cc-branch-head & [ --SIDE #side ] ] > ].
++cc-edge-join := cc-step &
++ [ SYNSEM.LOC.CAT.HEAD cc-marker & [ --RIGHT-EMBEDDED #mode, --LINK-REL #c, --SIDE #side ],
++   ARGS < [ SYNSEM [ LEX +, LOC [ CAT.HEAD coord-head & [ COORDFORM normal-coord ],
++                                  CONT [ KEY #c, RELS <! #c !> ] ] ] ],
++          [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD cc-edge & [ --EMBEDDED #mode, --SIDE #side ] ] > ].
++cc-edge-bind := cc-step &
++ [ SYNSEM.LOC.CAT.HEAD cc-linked & [ --LEFT #l, --RIGHT #r, --AND #c ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-edge & [ --EMBEDDED #m, --SIDE #l ] ],
++          [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD cc-marker & [ --RIGHT-EMBEDDED #m, --SIDE #r, --LINK-REL #c ] ] > ].
++
++cc-edge-finish := basic-coordination-rule-type & no-commapair-binary-rule-type &
++ [ SYNSEM complete-comp-fin-verb-synsem &
++     [ LOC [ CAT.HEAD initial_+_fin-verb-head, COORD +, SGF sgf-lor-lee-,
++             ADJUNCTION unmodifiable, ANC anc-inher & [ SELF <! !>, ACTIVE <! !>, INERT <! !> ],
++             CONT [ KEY #c & [ ARG0 #e, LBL #lbl ], HOOK [ INDEX #e, LTOP #lbl ] ] ],
++       LPER #l, PHRASE +, QUE <! !>, RPER +, V2 v2 ],
++   ARGS < [ SYNSEM [ LPER #l, LOC.CAT.HEAD cc-linked &
++            [ --AND #c, --NOUN #nom,
++              --LEFT [ --MATRIX [ ARG0 #el, LBL #hl, ARG1 #x ], --PARTICLE #part ],
++              --RIGHT.--MATRIX [ ARG0 #er, LBL #hr, ARG1 #y ] ] ] ],
++          [ KEY-ARG + ] >,
++   C-CONT [ HCONS <! !>, RELS.LIST < #nom, #part,
++              [ PRED topic-or-focus_d_rel, LBL #hl, ARG0 event, ARG1 #el, ARG2 #x ],
++              [ PRED topic-or-focus_d_rel, LBL #hr, ARG0 event, ARG1 #er, ARG2 #y ] . *list* > ] ].
++cc-edge-particle := cc-edge-finish &
++ [ ARGS < [ SYNSEM.LOC.CAT.HEAD cc-linked-v2 &
++            [ --LEFT.--PARTICLE.PRED #pred, --RIGHT.--PARTICLE #p & [ PRED #pred ] ] ],
++          [ SYNSEM particle-synsem & [ LOC.CONT.RELS <! #p !> ] ] >,
++   C-CONT.RELS <! [], [], [], [] !> ].
++cc-edge-final := cc-edge-finish &
++ [ ARGS < [ SYNSEM.LOC.CAT.HEAD cc-linked-cp &
++            [ --LEFT [ --ACT #copy & [ PRED #pred, ARG0.E #tam ], --PARTICLE.PRED #part,
++                       --AGENT.LOC.UNIAGR.PNG.PN #pn ],
++              --RIGHT [ --ACT #v & [ PRED #pred, ARG0.E #tam ], --PARTICLE #p & [ PRED #part ],
++                        --AGENT.LOC #subj & [ UNIAGR.PNG.PN #pn ], --PP.LOC #obj ] ] ],
++          fin-lrule & [ SYNSEM [ NONLOC contains-no-slash, LOC [ CONT.RELS <! #p, #v !>,
++              CAT [ SUBJ < [ LOC #subj ] >, SUBCAT <! [ LOC #obj ] !>, VCOMP <>, UCOMPS <> ] ] ] ] >,
++   C-CONT.RELS <! [], [], [], [], #copy !> ].
++
++;;; Embedded perfect clusters. With a right-peripheral cluster the
++;;; agreement constraints of the overt auxiliary hold across the list.
++cc-cluster-middle := cc-head.
++cc-cluster-tail := cc-head.
++cc-final-aux := fin-lrule &
++ [ SYNSEM [ NONLOC contains-no-slash,
++            LOC [ CAT [ HEAD [ AUX +, PASSIVE psv- ], SUBJ < ref-comp-noun-synsem >,
++                        SUBCAT <! !>, UCOMPS <>,
++                        VCOMP < coherent-complement-ppp-verb-synsem &
++                                [ LOC.CAT.HEAD [ AUX -, AUXF haben-auxf ] ] > ],
++                  CONT.RELS <! !> ] ] ].
++cc-cluster-aux := cc-step & non-head-dtr-sign &
++ [ SYNSEM.LOC.CAT.HEAD.--PARALLEL cc-gap-perfect &
++      [ --SUBJ-L.LOC #s, --VERB-L.ARG0 #e ],
++   NON-HEAD-DTR cc-final-aux &
++     [ SYNSEM.LOC [ CAT.SUBJ.FIRST.LOC #s, CONT.HOOK.INDEX #e ] ] ].
++cc-cluster-gap := cc-cluster-aux & cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-cluster-middle & [ --PARALLEL.--ORDER cc-vlast-gap ],
++   NON-HEAD-DTR #a, ARGS < #a, [ SYNSEM.LOC.CAT.HEAD cc-bare-pair ] > ].
++cc-cluster-part := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-final-edge &
++   [ --PARALLEL [ --SUBJ-L.LOC #s, --OBJ-L.LOC #o, --SOURCE #rels ] ],
++   ARGS < cc-participle &
++            [ SYNSEM.LOC [ CAT [ HEAD.SUBJ.FIRST.LOC #s, SUBCAT.LIST.FIRST.LOC #o ],
++                           CONT.RELS #rels ] ],
++          [ SYNSEM.LOC.CAT.HEAD cc-cluster-middle ] > ].
++cc-cluster-right := cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD cc-cluster-tail &
++   [ --PARALLEL [ --SUBJ-L.LOC #s, --OBJ-L.LOC #o, --SOURCE #rels ] ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-bare-pair ],
++          cc-participle &
++            [ SYNSEM.LOC [ CAT [ HEAD.SUBJ.FIRST.LOC #s, SUBCAT.LIST.FIRST.LOC #o ],
++                           CONT.RELS #rels ] ] > ].
++cc-cluster-share := cc-cluster-aux & cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD cc-final-edge &
++    [ --PARALLEL [ --ORDER cc-vlast-share, --SUBJ-L.LOC.UNIAGR.PNG.PN #pn,
++                   --SUBJ-R.LOC.UNIAGR.PNG.PN #pn ] ],
++   NON-HEAD-DTR #a, ARGS < [ SYNSEM.LOC.CAT.HEAD cc-cluster-tail ], #a > ].
++
++;;; An overt auxiliary has its own agreement. All auxiliaries select
++;;; the same participle, while their event indices remain distinct.
++cc-medial-aux := cc-head.
++cc-medial-perfect := cc-head.
++cc-series-aux := non-head-dtr-sign &
++ [ SYNSEM.LOC.CAT.HEAD cc-medial-aux &
++    [ --PARALLEL cc-perfect & [ --SUBJ-R.LOC #s, --VERB-R.ARG0 #e ] ],
++   NON-HEAD-DTR #v & cc-aux &
++     [ SYNSEM.LOC [ CAT.SUBCAT.LIST.FIRST.LOC.CAT.HEAD.V1.CAT.SUBJ.FIRST.LOC #s,
++                    CONT.HOOK.INDEX #e ] ],
++   ARGS.REST.FIRST #v ].
++cc-aux-series := cc-series-subject &
++ [ SYNSEM.LOC.CAT.HEAD cc-aux-pair,
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-medial-perfect ], [ SYNSEM.LOC.CAT.HEAD cc-aux-pair ] > ].
++
++;;; Repeated right-peripheral object. Every overt predicate must
++;;; independently select the exact LOCAL value of the final object.
++cc-medial-predicate := cc-head.
++cc-series-predicate := non-head-dtr-sign &
++ [ SYNSEM.LOC.CAT.HEAD cc-medial-predicate &
++   [ --PARALLEL [ --SUBJ-R.LOC #s, --OBJ-R.LOC #o, --VERB-R #v ] ],
++   NON-HEAD-DTR #head & cc-finite &
++       [ SYNSEM.LOC [ CAT [ SUBJ < ref-comp-noun-synsem & [ LOC #s ] >,
++                           SUBCAT.LIST.FIRST.LOC #o ], CONT.RELS <! #v !> ] ],
++   ARGS.REST.FIRST #head ].
++cc-object-series := cc-series-common &
++ [ SYNSEM.LOC.CAT.HEAD cc-common,
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-medial-predicate ],
++          [ SYNSEM.LOC.CAT.HEAD cc-common &
++            [ --PARALLEL.--VERB-R [ ARG0 #e, LBL #l, ARG1 #x ] ] ] >,
++   C-CONT.RELS <! [ PRED topic-or-focus_d_rel, LBL #l, ARG0 event, ARG1 #e, ARG2 #x ] !> ].
++
++cc-series-aux-comma := cc-delimited & cc-series-aux &
++ [ SYNSEM.LOC.CAT.HEAD.--PARALLEL.--SUBJ-R #s, ARGS.FIRST.SYNSEM #s ].
++
++cc-series-aux-marker := cc-extend-right & cc-series-aux &
++ [ ARGS.FIRST.SYNSEM.LOC.CAT.HEAD cc-medial-start ].
++
++cc-series-predicate-comma := cc-delimited & cc-series-predicate &
++ [ SYNSEM.LOC.CAT.HEAD.--PARALLEL.--SUBJ-R #s, ARGS.FIRST.SYNSEM #s ].
++
++cc-series-predicate-marker := cc-extend-right & cc-series-predicate &
++ [ ARGS.FIRST.SYNSEM.LOC.CAT.HEAD cc-medial-start ].
+diff --git a/coord-ellipsis.tdl b/coord-ellipsis.tdl
+index f7b953d..c6d3648 100644
+--- a/coord-ellipsis.tdl
++++ b/coord-ellipsis.tdl
+@@ -65,3 +65,69 @@ split-vp-subject := cc-between-subject.
+ split-vp-aux := cc-between-aux.
+ split-vp-left := cc-left-part.
+ coord-split-vp := cc-split-vp.
++
++series-und := cc-list-marker & [ ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.COORDFORM und-coord ].
++series-oder := cc-list-marker & [ ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.COORDFORM oder-coord ].
++series-pair := cc-list-pair.
++series-comma := cc-comma-row & [ SYNSEM.LOC.CAT.HEAD cc-medial ].
++remnant-comma := cc-comma-row & [ SYNSEM.LOC.CAT.HEAD cc-bare-pair & [ --PARALLEL [ --VERB-R #v, --TARGET #v ] ] ].
++series-v2 := cc-series-v2.
++series-final := cc-series-final & [ SYNSEM.LOC.CAT.HEAD.--PARALLEL.--ORDER cc-vlast-gap ].
++series-share := cc-series-share.
++
++parts-second := cc-parts-second.
++parts-pred-right := cc-parts-pred-right.
++parts-pred-left := cc-parts-pred-left.
++parts-first := cc-parts-first.
++parts-aux := cc-parts-aux.
++coord-parts := cc-parts-clause.
++
++series-inverse-comma := cc-delimited &
++ [ SYNSEM.LOC.CAT.HEAD cc-inverse-medial & [ --PARALLEL [ --OBJ-R #o, --SUBJ-R #s ] ],
++   ARGS < [ SYNSEM #o ], [ SYNSEM #s ] > ].
++series-inverse := cc-inverse-series.
++series-recipient-comma := cc-delimited &
++ [ SYNSEM.LOC.CAT.HEAD cc-dat-medial & [ --PARALLEL cc-transfer & [ --SUBJ-R #s, --DAT-R #d ] ],
++   ARGS < [ SYNSEM #s ], [ SYNSEM #d ] > ].
++series-recipient := cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD cc-dat-medial & [ --PARALLEL cc-transfer & [ --DAT-R #d ] ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-medial-start ], [ SYNSEM #d ] > ].
++series-transfer-pair := cc-transfer-row.
++series-transfer := cc-transfer-series.
++
++coord-atb-internal := cc-nom-atb & [ --NOM-L.CAT.GF gf-obj, --NOM-R.CAT.GF gf-subj ].
++coord-atb-external := cc-nom-atb & [ --NOM-L.CAT.GF gf-subj, --NOM-R.CAT.GF gf-obj ].
++coord-final-internal := cc-nom-final & [ --NOM-L.CAT.GF gf-obj, --NOM-R.CAT.GF gf-subj ].
++coord-final-external := cc-nom-final & [ --NOM-L.CAT.GF gf-subj, --NOM-R.CAT.GF gf-obj ].
++
++periphery-verb := cc-edge-verb.
++periphery-subject := cc-edge-embedded.
++periphery-dass := cc-edge-dass.
++periphery-report := cc-edge-report.
++periphery-main := cc-edge-front &
++ [ SYNSEM.LOC.CAT.HEAD cc-edge-v2, ARGS.REST.FIRST.SYNSEM.LOC.CAT.HEAD cc-edge-body ].
++periphery-embedding := cc-edge-front &
++ [ SYNSEM.LOC.CAT.HEAD cc-edge-cp, ARGS.REST.FIRST.SYNSEM.LOC.CAT.HEAD cc-edge-matrix ].
++periphery-und := cc-edge-join & [ ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.COORDFORM und-coord ].
++periphery-oder := cc-edge-join & [ ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.COORDFORM oder-coord ].
++periphery-pair := cc-edge-bind &
++ [ SYNSEM.LOC.CAT.HEAD cc-linked-v2, ARGS.FIRST.SYNSEM.LOC.CAT.HEAD cc-edge-v2 ].
++periphery-complements := cc-edge-bind &
++ [ SYNSEM.LOC.CAT.HEAD cc-linked-cp, ARGS.FIRST.SYNSEM.LOC.CAT.HEAD cc-edge-cp ].
++coord-particle-edge := cc-edge-particle.
++coord-verbal-edge := cc-edge-final.
++
++cluster-gap := cc-cluster-gap.
++cluster-part := cc-cluster-part.
++cluster-right := cc-cluster-right.
++cluster-share := cc-cluster-share.
++
++series-aux-comma := cc-series-aux-comma.
++series-aux := cc-series-aux-marker.
++series-aux-pair := cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD cc-medial-perfect & [ --PARALLEL.--OBJ-R #o ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-medial-aux ], [ SYNSEM #o ] > ].
++series-perfect := cc-aux-series.
++series-predicate-comma := cc-series-predicate-comma.
++series-predicate := cc-series-predicate-marker.
++series-object := cc-object-series.
+diff --git a/le-types.tdl b/le-types.tdl
+index c661dab..0e59245 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -1068,7 +1068,7 @@ independent-state-transitive-le := trans-nerg-str-verb-le &
+ trans-nerg-str-no-refl-verb-le :=
+ 				 trans-nerg-str-verb-le &
+ 				 [ SYNSEM.LOC [ CAT.SUBCAT.LIST.FIRST.LOC.CONT.HOOK.INDEX non_refl_ind,
+-                    CONT.RELS cc-selection & [ --SECOND-THEME.LOC.CONT.HOOK.INDEX non_refl_ind ] ] ].
++                    CONT.RELS cc-selection & [ --SECOND-THEME.LOC.CONT.HOOK.INDEX non_refl_ind & [ --FREE-OBJECT + ] ] ] ].
+ 
+ trans-nerg-str-active-verb-le :=
+ 				trans-nerg-str-verb-le &
+diff --git a/lexicon.tdl b/lexicon.tdl
+index 53ea0ca..351e8fd 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -111083,6 +111083,20 @@ eintreten-i-v-2774 := intrans-nerg-particle-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++eintreten-fuer-i := np-pp-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "tret" >,
++   SYNSEM.LKEYS [ --COMPAGR a-n-g,
++                    --COMPFORM fuer-pform,
++                    --COMPOPT -,
++                    --SUBJOPT -,
++                    --VCOMPFORM ein-sp-form,
++                    --VCOMPKEY "_ein_x_sel_rel",
++                    KEYFORM sein-auxf,
++                    KEYREL "_ein+treten_v_n-für-sein_rel",
++                    KEYSORT action_sit,
++                    MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ eintreten_in-i := np-pp-particle-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "tret" >,
+    SYNSEM.LKEYS [ --COMPAGR a-n-g,
+diff --git a/mrsbasic.tdl b/mrsbasic.tdl
+index 0c52725..ad9622d 100644
+--- a/mrsbasic.tdl
++++ b/mrsbasic.tdl
+@@ -211,10 +211,10 @@ qeq := outscopes &
+ 
+ 
+ 
+-ref-ind := index & ref-ind-or-event.
++ref-ind := index & ref-ind-or-event & [ --FREE-OBJECT bool ].
+ expl-ind := index.
+ 
+-refl_ind := ref-ind & [ --INDEPENDENT-PATIENT - ].
++refl_ind := ref-ind & [ --INDEPENDENT-PATIENT -, --FREE-OBJECT - ].
+ non_refl_ind := ref-ind.
+ 
+ ref-ind-or-event := individual. 
+diff --git a/schemata.tdl b/schemata.tdl
+index 0c643c5..090c4ca 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -424,6 +424,7 @@ rel-clause := extraction-rel-clause-rule-type.
+ int-clause := extraction-int-clause-rule-type.
+ 
+ coord :=
++        [ SYNSEM.--CASE-CUE #cue, ARGS.FIRST.SYNSEM.--CASE-CUE #cue ] &
+ 	coordination-rule-type & 
+ 	[synsem [ loc [ cat #cat,
+ 			cont [key #key,
+diff --git a/synsem-types.tdl b/synsem-types.tdl
+index 63a6af3..46f450b 100644
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -73,7 +73,8 @@ local-type := *avm*.
+ 
+ local_min := 
+ 	     local-type & 
+-	     [--LOCAL-HOST *top*,
++	     [--GF-CONTRAST bool,
++              --LOCAL-HOST *top*,
+ 	      --COMPARISON *top*,
+ 	      --SUBJECT-ONLY bool,
+               --BINDER-PNG *top*,
+diff --git a/types.tdl b/types.tdl
+index 686d6ce..d4cfdaf 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -3630,7 +3630,9 @@ lexical-nerg-intr-verb-synsem :=
+   lexical-nerg-intr-or-lex-verb-synsem &
+   intr-verb-synsem.
+ 
++;;; An underspecified GF already unifies under ordinary coordination.
+ log-subj-nerg-intr-or-lex-verb-synsem :=
++  [ LOC.CAT.SUBJ.FIRST.LOC.--GF-CONTRAST - ] &
+   log-subj-verb-synsem & 
+   lexical-nerg-intr-or-lex-verb-synsem.
+ 

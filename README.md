@@ -1,8 +1,8 @@
 # ACE 0.9.34 for Apple Silicon
 
-This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. The independent [GG 1318 grammar](https://github.com/Sprengmeister-dev/gg/tree/gg-1318) is available as a separate source release.
+This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. The independent [GG 1319 grammar](https://github.com/Sprengmeister-dev/gg/tree/gg-1319) is available as a separate source release.
 
-**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The seventeen GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
+**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The eighteen GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
 
 ## Build and test
 
@@ -11,7 +11,7 @@ Use a native arm64 shell with Xcode Command Line Tools, Homebrew and Python 3. R
 ```sh
 brew install gcc@14 boost
 ./apple-silicon/build.sh
-git clone --depth 1 --branch gg-1318 https://github.com/Sprengmeister-dev/gg.git build/gg
+git clone --depth 1 --branch gg-1319 https://github.com/Sprengmeister-dev/gg.git build/gg
 python3 explorer/passive.py build/gg/lexicon.tdl
 build/ace -g build/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
@@ -20,7 +20,7 @@ python3 apple-silicon/test.py --benchmark
 
 The build downloads REPP 0.2.2 over HTTPS and checks its SHA-256 digest. To build offline, place the archive at `build/repp.tgz` first. The legacy C sources require permissive GNU C flags and emit warnings. The build uses a fresh copy of the source for each run. Temporary sources and binaries stay under `build/`.
 
-The GG 1318 tag includes all seventeen grammar patches. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
+The GG 1319 tag includes all eighteen grammar patches. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
 
 ### Alternative build from GG 1311
 
@@ -46,6 +46,7 @@ patch -p1 -d build/gg < apple-silicon/gg-comparatives.patch
 patch -p1 -d build/gg < apple-silicon/gg-nominal-support.patch
 patch -p1 -d build/gg < apple-silicon/gg-coord-ellipsis.patch
 patch -p1 -d build/gg < apple-silicon/gg-hoehle.patch
+patch -p1 -d build/gg < apple-silicon/gg-coord-series.patch
 ```
 
 The label patch sets `recursive-label-path-in-label := SYNSEM LOC.` in `ace/config.tdl`. ACE otherwise looks under `SYNSEM LOCAL` when labeling the gap after the slash. Skip the patch if the setting already exists. Recompile the image after changing the configuration.
@@ -54,7 +55,7 @@ The four variadic calls to walk_dg in transfer.c now use pointer-sized null term
 
 ## Regression check and profiling
 
-The six sentences in [gg.txt](apple-silicon/gg.txt) produced 262 readings with case-sensitive GG (1318). The 16 removed trees analyzed *gefahren* as the noun *Gefahren*. The benchmark reports the median of seven warm runs after one warm-up, with semantic output redirected to the null device.
+The six sentences in [gg.txt](apple-silicon/gg.txt) produced 262 readings with case-sensitive GG (1319). The 16 removed trees analyzed *gefahren* as the noun *Gefahren*. The benchmark reports the median of seven warm runs after one warm-up, with semantic output redirected to the null device.
 
 ```sh
 ./apple-silicon/build.sh --profile
@@ -91,6 +92,8 @@ On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Expl
 GG checks capitalization by default. The **Aa** button beside the input switches the check off or on and repeats the analysis. Reloading restores the default. The same setting applies to subsequent inputs, lexical retries and feature matrices. The API accepts a boolean `strictCase` in `POST /parse` and defaults to true.
 
 The [tenth grammar patch](apple-silicon/gg-swiss.patch) adds Swiss spelling alternatives to the grammar and corrects strong verb inflection. *Ich weiss nicht, worüber sie sich unterhalten haben.* and its *weiß* counterpart each yield three derivations in two groups after the [eleventh patch](apple-silicon/gg-reflexive-state.patch). It excludes the reflexive object-state analysis of transitive *unterhalten* and preserves both perfect readings. The Explorer displays the original word and its character span.
+
+GG 1319 includes the [eighteenth patch](apple-silicon/gg-coord-series.patch) for recursive coordination and shared right edges. Try *Peter trinkt Bier, Maria Wein, Hans Wasser und Karl Tee.* The Explorer links all three gaps to *trinkt* and shows the events in sentence order. For *Karl tritt für die große und Heinz tritt für die kleine Lösung ein.* the shared reading supplies *[Lösung]* for Karl while keeping the two objects distinct.
 
 GG 1318 includes the [seventeenth patch](apple-silicon/gg-hoehle.patch), which extends coordination following [Höhle (1983)](https://www.ling.uni-potsdam.de/~thiersch/Hoehle83.pdf#page=3). Try *Ich glaube, daß Karl den Kater füttert und Heinz den Hund.* The compact and teaching views group the two clauses and mark the understood verb with VP ∅. The feature panel shows the source rule. Full and comparison views retain the original ACE tree. Links also show shared subjects and split constituents.
 
@@ -194,6 +197,8 @@ The prompts use GG verb frames when available. An open role means that this read
 ### Filtering spurious ambiguity
 
 The filter above the analysis list remembers your choice on this device. **All analyses** keeps the ACE order. **One per meaning** shows the highest-ranked analysis of each MRS group. **Grouped** lets you expand individual groups and compare their syntactic alternatives. Search uses original ranks and rule names. The full JSON export retains every loaded analysis.
+
+For *Peter trinkt Bier, Maria Wein und Hans Wasser.* the Explorer defaults to **Mass noun as singular**. A bare object of *trinken* may have the same form in both numbers. Even when the verb is understood, the filter follows its MRS object index. It hides a plural only when the same lexical derivation with a singular zero article and otherwise identical MRS is available. Explicit quantities such as *zwei Wasser* are protected. The preference is reversible via **All analyses** and does not merge MRS groups or alter ACE ranks. Run `node explorer/test_mass.cjs` for the regression examples.
 
 The server compares the structures of the loaded MRS readings. It preserves predicates, constants, typed variables and properties, shared references, argument roles, top and index, scope and individual constraints. Variable IDs, relation order and character offsets do not affect grouping. This checks structural equivalence, not every possible paraphrase. For unsupported notation or highly symmetric cases that exceed the search budget, the server groups only exact text matches. Run `python3 explorer/test_mrs_groups.py` to test the comparison.
 

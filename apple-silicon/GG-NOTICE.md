@@ -1,11 +1,11 @@
 # German grammar GG
 
 Copyright DFKI GmbH and the respective contributors. Individual notices in
-the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1318)
+the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1319)
 identify the authors and rights holders. The original grammar was developed
 at DFKI and the University of Bonn. This is an independent adaptation.
 
-The seventeen grammar patches in this directory contain portions of GG. They
+The eighteen grammar patches in this directory contain portions of GG. They
 and the grammar are distributed under the **Lesser General Public License
 for Linguistic Resources (LGPLLR)** without warranty. A complete copy,
 including the disclaimer of warranty, is in [LICENSE.GG](LICENSE.GG).
@@ -17,7 +17,7 @@ Each patch records its provenance and each affected grammar file carries
 a dated notice. Apply the full series to a clean
 [GG 1311 source tree](https://github.com/Sprengmeister-dev/gg/tree/gg-1311)
 in the order shown in the [build instructions](../README.md#alternative-build-from-gg-1311).
-GG 1318 includes the complete series. For a clean GG 1317 source tree, apply only patch 17. For GG 1316, apply patches 16 and 17.
+GG 1319 includes the complete series. For a clean GG 1318 source tree, apply only patch 18. For GG 1317, apply patches 17 and 18. For GG 1316, apply patches 16 through 18.
 
 | Patch | Change |
 | --- | --- |
@@ -38,6 +38,7 @@ GG 1318 includes the complete series. For a clean GG 1317 source tree, apply onl
 | [15](gg-nominal-support.patch) | Adjectival ellipsis, lexical role constraints, motion results, *Sturm laufen* and version 1316 |
 | [16](gg-coord-ellipsis.patch) | Gapping, shared participles and shared objects in coordinated V2 clauses and version 1317 |
 | [17](gg-hoehle.patch) | Embedded gapping, peripheral sharing, split conjuncts and subject gaps after Höhle, version 1318 |
+| [18](gg-coord-series.patch) | Recursive coordination, auxiliary gaps, shared nominatives and combined right edges, version 1319 |
 
 The Explorer reads the user-supplied grammar through ACE. Rebuild the
 image and the optional human-sense index to substitute a compatible

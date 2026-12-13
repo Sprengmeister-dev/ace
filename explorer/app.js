@@ -43,9 +43,11 @@ let changes=[], changeIndex=-1;
 let result, rows=[], ranks=[0,1], comparing=false, view='tree', panes=[], busy=false, currentDetail=0;
 const readingMode=$('readingMode');
 const readingOrder=$('readingOrder');
-let ordered=[];
+const massMode=new Option('Stoff im Singular','mass');
+let drinkPairs=new Map(),preferMass=true,ordered=[];
 const groups=new Map();
 try{
+ preferMass=localStorage.getItem('ace.preferMass')!=='false';
  const saved=localStorage.getItem('ace.readingMode');
  if([...readingMode.options].some(o=>o.value===saved))readingMode.value=saved;
  if(localStorage.getItem('ace.readingOrder')==='ace')readingOrder.value='ace';
@@ -120,6 +122,7 @@ async function analyze(estimate=false){
  busy=true;for(const button of spellingButtons)button.disabled=true;strictCase.disabled=$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
  $('samples').hidden=true;closeDetail();message();
  $('panels').innerHTML='<div class="empty">ACE analysiert den Satz …</div>';
+ massMode.remove();drinkPairs.clear();
  groups.clear();readingMode.disabled=true;readingOrder.hidden=true;
  document.querySelector('.sidehead strong').textContent='Analysen';
  $('list').replaceChildren();$('stats').replaceChildren();$('count').textContent='…';
@@ -135,6 +138,12 @@ async function analyze(estimate=false){
     showDiagnostic();
     if(estimate)message('Auch der zweite Versuch ergab keine Analyse.');
     return;
+  }
+  drinkPairs=drinkPluralAlternatives(rows,result.sentence);
+  if(drinkPairs.size){
+   const auto=preferMass&&readingMode.value==='all';
+   readingMode.add(massMode);
+   if(auto)readingMode.value='mass';
   }
   readingOrder.hidden=!result.readingOrder;
   orderReadings();
@@ -180,12 +189,15 @@ function preview(n){
 function orderReadings(){
  ordered=result.readingOrder&&readingOrder.value==='passive'
   ? result.readingOrder.map(rank=>rank-1) : rows.map((_,i)=>i);
+ if(readingMode.value==='mass')ordered=[...new Set(ordered.map(i=>drinkPairs.get(i)??i))];
  groups.clear();
  for(const i of ordered){
   const id=rows[i].group;
   if(!groups.has(id))groups.set(id,{members:[],open:false});
  }
- rows.forEach((r,i)=>groups.get(r.group).members.push(i));
+ rows.forEach((r,i)=>{
+  if(readingMode.value!=='mass'||!drinkPairs.has(i))groups.get(r.group).members.push(i);
+ });
  if(!comparing){
   const first=ordered[0];
   ranks=[first,ordered.find(i=>rows[i].group!==rows[first].group)??-1];
@@ -205,16 +217,17 @@ function applyReadingMode(){
  const grouped=readingMode.value==='grouped';
  document.querySelector('.sidehead strong').textContent=grouped?'MRS-Gruppen':'Analysen';
  const total=rows.length+(result.truncated?'+':'');
- $('count').textContent=grouped?groups.size:readingMode.value==='unique'?options.length+' / '+total:total;
+ $('count').textContent=grouped?groups.size:readingMode.value==='all'?total:options.length+' / '+total;
  const stat=$('stats').firstElementChild;
  stat.firstChild.nodeValue=grouped?'Analysen':'MRS-Gruppen';
  stat.lastChild.textContent=grouped?total:groups.size;
  $('compare').disabled=options.length<2;
  if(options.length<2)comparing=false;
+ if(!options.includes(ranks[0])&&readingMode.value==='mass')ranks[0]=drinkPairs.get(ranks[0])??options[0];
  if(readingMode.value==='unique'){
   ranks=ranks.map(i=>rows[i]?groups.get(rows[i].group).members[0]:-1);
  }
- if(!rows[ranks[1]]||ranks[0]===ranks[1]){
+ if(!options.includes(ranks[1])||ranks[0]===ranks[1]){
   ranks[1]=options.find(i=>i!==ranks[0])??-1;
  }
  if(grouped)indices().forEach(side=>groups.get(rows[ranks[side]].group).open=true);
@@ -227,7 +240,14 @@ function revealRank(side){
  selected?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 readingMode.onchange=()=>{
- try{localStorage.setItem('ace.readingMode',readingMode.value)}catch{}
+ if(drinkPairs.size){
+  if(['all','mass'].includes(readingMode.value)){
+   preferMass=readingMode.value==='mass';
+   try{localStorage.setItem('ace.preferMass',String(preferMass))}catch{}
+  }
+  orderReadings();
+ }
+ try{localStorage.setItem('ace.readingMode',readingMode.value==='mass'?'all':readingMode.value)}catch{}
  applyReadingMode();
 };
 function rankButton(i){
@@ -1025,9 +1045,10 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Wortbedeutungen</b> · Wenn die geladenen Analysen für dasselbe Wort verschiedene erklärte Bedeutungen liefern, kannst du direkt zwischen ihnen wechseln. Das Häkchen zeigt die aktuell gewählte Bedeutung. Mehrere Analysen können dieselbe Wortbedeutung haben.</p>
 <p><b>Semantik</b> · Wähle einen Baustein im Schaubild. Unter „Blick hinter die Kulissen“ siehst du die zugehörigen ACE-Daten. Die farbigen Kennungen verbinden die Einträge. Bei längeren Sätzen verbinden nummerierte Links die Teile. „Alle Beziehungen und ihre Reichweite“ erklärt auch Bezüge ohne eigenes Wort. „Offen“ bedeutet, dass diese Lesart keinen eindeutigen Bezug liefert. „MRS im Detail“ zeigt die technische Darstellung.</p>
 <p><b>Lesarten</b> · „Alle Analysen“ zeigt sämtliche Ableitungen. „Eine je Bedeutung“ zeigt die erste Analyse jeder MRS-Gruppe mit ihrem ursprünglichen Rang. „Gruppiert“ lässt dich die Varianten aufklappen. Beim Vergleich der Strukturen bleiben Variablennummern, Reihenfolge der Relationen und Textpositionen unberücksichtigt. Rollen, Eigenschaften und Bezüge müssen übereinstimmen. Der JSON-Export enthält immer alle geladenen Analysen. Die Nummern entsprechen dem Rang bei ACE. Der ACE-Score gibt keine Wahrscheinlichkeit an.</p>
+<p><b>Stoff im Singular</b> · Bei „Er trinkt Wasser“ zeigt der Explorer bevorzugt den Stoff im Singular. Er blendet eine Pluralvariante nur aus, wenn dieselbe Analyse auch im Singular vorliegt. „Zwei Wasser“ bleibt als Mengenangabe erhalten. „Alle Analysen“ zeigt wieder beide Varianten.</p>
 <p><b>Passiv-Ranking</b> · Bei „von der Frau gesehen“ stehen Lesarten vorn, in denen die Frau diejenige ist, die sieht. Bei „von der Brücke aus“ erhält die zusammengehörige Ortsangabe Vorrang. Über „ACE-Reihenfolge“ siehst du die ursprüngliche Sortierung. Beide Ansichten enthalten dieselben Analysen.</p>
-<p>ACE 0.9.34 · GG (1318) · bis 500 Analysen pro Satz</p>
-<p>GG © DFKI GmbH et al. · Unabhängige Weiterentwicklung von GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · Lizenz und Gewährleistungsausschluss</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1318" target="_blank" rel="noopener noreferrer">Quelltext GG 1318</a></p>`,`
+<p>ACE 0.9.34 · GG (1319) · bis 500 Analysen pro Satz</p>
+<p>GG © DFKI GmbH et al. · Unabhängige Weiterentwicklung von GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · Lizenz und Gewährleistungsausschluss</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1319" target="_blank" rel="noopener noreferrer">Quelltext GG 1319</a></p>`,`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
 <p><b>DE / CH</b> · DE looks up “weiß” and “Straße” as written. CH also looks up the entries with ß when you enter “weiss” and “Strasse”. The interface language stays the same.</p>
 <p><b>Aa</b> · The grammar checks capitalization by default. In “Lest das mal!” the word “mal” is a particle. In “Lest das Mal!” it is a noun. Select Aa to switch modes and analyze the sentence again. Both modes enforce punctuation.</p>
@@ -1041,9 +1062,10 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Word senses</b> · If the loaded readings offer different glossed senses of a word, select one to switch readings. The check mark identifies the current sense. Multiple sentence readings can share a word sense.</p>
 <p><b>Semantics</b> · Select a block in the diagram. Open “Behind the scenes” to see the supporting ACE data. Highlighted identifiers link the entries. Follow numbered links between parts of longer sentences. “All relations and their scope” also includes relations without a word of their own. “Unspecified” means that the reading leaves the referent open. “MRS details” shows the technical representation.</p>
 <p><b>Readings</b> · “All analyses” shows every derivation. “One per meaning” shows the first analysis of each MRS group with its original rank. “Grouped” lets you expand each group. Structural comparison ignores variable numbering, relation order and character offsets. Roles, properties and links must match. JSON always includes all loaded analyses. Numbers show the original ACE ranks. The ACE score is not a probability.</p>
+<p><b>Mass noun as singular</b> · For “Er trinkt Wasser” (he drinks water), the Explorer hides a plural variant only if the same analysis exists in the singular. Explicit quantities such as “zwei Wasser” (two waters) remain visible. Choose “All analyses” to see both variants.</p>
 <p><b>Passive ranking</b> · For “von der Frau gesehen” (seen by the woman), readings in which the woman does the seeing come first. For “von der Brücke aus” (from the bridge), the full viewpoint expression takes priority. Choose “ACE order” to restore the original order. Both views contain the same analyses.</p>
-<p>ACE 0.9.34 · GG (1318) · up to 500 analyses per sentence</p>
-<p>GG © DFKI GmbH et al. · Independent continuation of GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · License and warranty disclaimer</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1318" target="_blank" rel="noopener noreferrer">GG 1318 source</a></p>`));
+<p>ACE 0.9.34 · GG (1319) · up to 500 analyses per sentence</p>
+<p>GG © DFKI GmbH et al. · Independent continuation of GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · License and warranty disclaimer</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1319" target="_blank" rel="noopener noreferrer">GG 1319 source</a></p>`));
 function download(name,text,type){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type}));
  link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);

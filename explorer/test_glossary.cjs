@@ -11,7 +11,7 @@ for(const file of ['language.js','glossary.js']){
 for(const language of ['de','en']){
  vm.runInContext('language="'+language+'"',context);
  const en=language==='en';
- for(const key of ['--LEFT-SCOPE','--LEFT-PAIR','--LAST-SCOPE','--NAME-MOD','--PAIRING','--DAT-L','--DAT-R','--TAIL','--LOCAL-BINDER','--CASE-CUE','--WH-ARG','--MIXED','--SUBJ-L','--SUBJ-R','--OBJ-L','--OBJ-R','--VERB-L','--VERB-R','--CONNECTIVE','--PARALLEL','--SECOND-ACTOR','--SECOND-THEME','--TOPICS','--BINDER-PNG','--SOURCE','--MOTION-RESULT','--COURSE','--ADJ-N-GENDER','--BARE-SG-GENDER','--COMPARISON','--SUBJECT-ONLY','--NN-SITE','--ADDRESS','--AGR-IMP','--AGR-REF','--TIME-PRED','--TIME-FRONT','--POST-TIME','--POST-CLASS','--LOCAL-HOST','--ADJ-PRD','--VERBAL-PRD','--NONSGF-TPC']){
+ for(const key of ['--AGENT','--PARTICLE','--ACT','--NOUN','--MATRIX','--SIDE','--GF-CONTRAST','--FREE-OBJECT','--ORDER','--TARGET','--LEFT-SCOPE','--LEFT-PAIR','--LAST-SCOPE','--NAME-MOD','--PAIRING','--DAT-L','--DAT-R','--TAIL','--LOCAL-BINDER','--CASE-CUE','--WH-ARG','--MIXED','--SUBJ-L','--SUBJ-R','--OBJ-L','--OBJ-R','--VERB-L','--VERB-R','--CONNECTIVE','--PARALLEL','--SECOND-ACTOR','--SECOND-THEME','--TOPICS','--BINDER-PNG','--SOURCE','--MOTION-RESULT','--COURSE','--ADJ-N-GENDER','--BARE-SG-GENDER','--COMPARISON','--SUBJECT-ONLY','--NN-SITE','--ADDRESS','--AGR-IMP','--AGR-REF','--TIME-PRED','--TIME-FRONT','--POST-TIME','--POST-CLASS','--LOCAL-HOST','--ADJ-PRD','--VERBAL-PRD','--NONSGF-TPC']){
   assert.ok(context.feature(key)?.length>30,key);
  }
  assert.equal(context.treeCategory('VP ∅'),'V');
@@ -57,7 +57,7 @@ for(const language of ['de','en']){
  assert.match(explanation,en?/2 participant roles/:/2 beteiligten Rollen/);
  assert.match(context.valueHint({key:'SUBJ',type:'future-type',fields:[]},x=>x,{}),en?/Subject/:/Subjekt/);
 }
-// Each GG 1318 tree label has a family, including when a gap is present.
+// Each GG 1319 tree label has a family, including when a gap is present.
 for(const [family,labels] of Object.entries({
  S:'S RC CP CP-MOD W-C ROOT',N:'N D RP NP NP-A-V-Mod NP-N-Mod NP-acc-pl NP-acc-sg NP-dat NP-gen NP-nom-pl NP-nom-sg',
  V:'V VP EPS',P:'P PP P-COMP P-MOD-N P-MOD-V P-PRD',ADV:'ADV AD-ADJ AD-NP',

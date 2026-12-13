@@ -26,7 +26,16 @@ const splitNP='Seine Tante hat den Hund gefüttert oder den Kater.';
 const transfer='Er gibt dem Mann den Hund und sie der Frau die Katze.';
 const threeGap='Ich glaube, dass Heinz die Briefmarken seiner Tante zeigt und die Puppen seinem Onkel.';
 const wine='Er trank den roten und ich den weissen.';
-const samples=[wine,lastGap,lastBoth,sgf,mixedOrder,splitVP,splitNP,transfer,threeGap,mixed,gap,perfGap,shared,tail,explicit,main,dual,nested,wh,ordinary,joined,modal,passive,complex,embedded,participle,repeated];
+const chain='Peter trinkt Bier, Maria Wein, Hans Wasser und Karl Tee.';
+const seriesFinal='Ich glaube, dass Karl den Kater füttert, Heinz den Hund und Maria die Katze.';
+const seriesShared='Ich glaube, dass Karl den Kater, Heinz den Hund und Maria die Katze füttert.';
+const objSeries='Peter kauft, Maria liest und Hans verkauft das Buch.';
+const seriesAux='Peter hat Bier, Maria hat Wein und ich habe Tee getrunken.';
+const cluster='Ich glaube, dass Peter Bier getrunken hat, Maria Wein und Karl Tee.';
+const edge='Karl tritt für die grosse und Heinz tritt für die kleine Lösung ein.';
+const edgeCP='Ich glaube, dass Karl für die große und du glaubst, dass Heinz für die kleine Lösung eintritt.';
+const distinct='Er hat das Buch gekauft und sie die Zeitung gelesen.';
+const samples=[chain,seriesFinal,seriesShared,objSeries,seriesAux,cluster,edge,edgeCP,distinct,wine,lastGap,lastBoth,sgf,mixedOrder,splitVP,splitNP,transfer,threeGap,mixed,gap,perfGap,shared,tail,explicit,main,dual,nested,wh,ordinary,joined,modal,passive,complex,embedded,participle,repeated];
 const script=`
 import json,sys
 from server import parse
@@ -38,7 +47,7 @@ def strip(node):
 print(json.dumps({s:[(strip(r['tree']),r['mrs']) for r in parse(s)['analyses']]
                   for s in json.load(sys.stdin)}))
 `;
-const rows=JSON.parse(execFileSync('python3',['-c',script],{cwd:__dirname,input:JSON.stringify(samples)}));
+const rows=JSON.parse(execFileSync('python3',['-c',script],{cwd:__dirname,maxBuffer:8*1024*1024,input:JSON.stringify(samples)}));
 const links=(s,i=0)=>{
  const [tree,mrs]=rows[s][i];
  return Array.from(app.treeDependencies(tree,app.readMeaning(mrs,s)));
@@ -73,6 +82,32 @@ for(const [s,a,b] of [[wine,'VP','VP ∅'],[lastGap,'VP','VP ∅'],[lastBoth,'VP
   assert.equal(JSON.stringify(root),snapshot);
  }
 }
+const countLinks=(s,kind,n)=>assert.ok(rows[s].some((_,i)=>links(s,i).filter(l=>l.kind===kind).length===n),s);
+countLinks(chain,'verbGap',3);
+countLinks(seriesFinal,'verbGap',2);
+countLinks(seriesShared,'sharedVerb',3);
+countLinks(objSeries,'sharedObject',3);
+countLinks(seriesAux,'sharedVerb',3);
+countLinks(cluster,'perfectGap',2);
+countLinks(distinct,'auxGap',1);
+countLinks(edgeCP,'sharedVerb',2);
+const edgeIndex=rows[edge].findIndex((_,i)=>links(edge,i).filter(l=>l.kind==='particle').length===2);
+assert.ok(edgeIndex>=0);
+assert.ok(links(edge,edgeIndex).some(l=>l.pair==='grosse … Lösung'));
+for(const s of [chain,seriesFinal,seriesShared,cluster,distinct]){
+ const [root]=rows[s][0];
+ const n=nodes(root).find(c=>['coord-ellipsis','coord-final-gap','coord-parts'].includes(c.rule));
+ const groups=Array.from(app.coordinationGroups(n,words));
+ assert.deepEqual(groups.flatMap(leaves),leaves(n));
+ assert.equal(groups.filter(g=>g.display==='S').length,s===chain?4:s===distinct?2:3);
+}
+function cardsFor(s,i=0){
+ const m=app.readMeaning(rows[s][i][1],s);
+ return Array.from(app.meaningMap(m).cards,c=>Array.from(c.cols,col=>col.text));
+}
+assert.deepEqual(cardsFor(chain),[['Peter','trinkt','Bier'],['Maria','trinken','Wein'],['Hans','trinken','Wasser'],['Karl','trinken','Tee']]);
+assert.deepEqual(cardsFor(edge,edgeIndex),[['Karl','tritt … ein','für die grosse [Lösung]'],['Heinz','tritt … ein','für die kleine Lösung']]);
+assert.deepEqual(cardsFor(edgeCP).map(c=>c[0]),['Ich','Karl','du','Heinz']);
 assert.equal(rows[main].length,4);
 for(const i of rows[main].keys()){
  assert.deepEqual(pairs(main,i),[['particle','sah … ein']]);

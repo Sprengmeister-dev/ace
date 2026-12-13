@@ -3,7 +3,7 @@ let language='de';
 try{if(localStorage.getItem('ace.language')==='en')language='en'}catch{}
 const L=(de,en)=>language==='en'?en:de;
 const uiStrings=new Map(`ACE Explorer · Deutsche Grammatik|ACE Explorer · German grammar
-GG 1318 · Deutsch|GG 1318 · German
+GG 1319 · Deutsch|GG 1319 · German
 Reihenfolge der Lesarten|Reading order
 Passiv-Ranking|Passive ranking
 ACE-Reihenfolge|ACE order
@@ -43,6 +43,8 @@ Verb mitgedacht|Understood verb
 Gemeinsames Subjekt|Shared subject
 Getrennte Satzglieder|Split conjuncts
 Gemeinsames Verb|Shared verb
+Gemeinsames Nomen|Shared noun
+Gemeinsame Verbpartikel|Shared verb particle
 Gemeinsames Objekt|Shared object
 Voranstellung|Fronting
 Zur nächsten abweichenden Phrase springen|Jump to the next differing phrase
@@ -62,6 +64,7 @@ Keine sichere Zuordnung der Wortarten möglich.|Could not reliably align the pre
 Keine vollständige Analyse gefunden.|No complete analysis found.
 Versuche eine andere Formulierung.|Try rephrasing your sentence.
 Analysen filtern|Filter analyses
+Stoff im Singular|Mass noun as singular
 Alle Analysen|All analyses
 Eine je Bedeutung|One per meaning
 Gruppiert|Grouped
