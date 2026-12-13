@@ -20,7 +20,9 @@ const surprise='Nun sieh mal einer an!',exclaim='Guck mal an!',command='Sieh ihn
 const pluperfect='Der Mann hatte die Frau gesehen.',pastArrival='Der Mann war gekommen.';
 const presentPerfect='Der Mann hat die Frau gesehen.',earlier='Ich glaube, dass er geschlafen hatte.';
 const faster='Er lief schneller als der Mann.',taller='Er ist größer als du.',bare='Er lief schneller.';
-const samples=[...examples,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const colors='Er trinkt roten und sie trinkt weissen.',withNoun='Er trinkt roten Wein und sie trinkt weißen.';
+const result='Peter lief den Hund müde.',runner='Peter lief schneller.',nominal='Er kauft Neues.';
+const samples=[...examples,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -48,6 +50,29 @@ assert.ok(comparison(faster,'Vergleich')[0].proof.some(r=>r.name==='_als_p_sel_r
 assert.equal(comparison(taller,'Vergleich')[0].text,'als du');
 assert.equal(comparison(bare,'Vergleich').length,0);
 const columns=s=>Array.from(model(s).cards[0].cols,n=>n.text);
+function checkSilentHeads(en){
+ const names=en?['Adjective without a noun','With what result?']:['Adjektiv ohne Nomen','Mit welchem Ergebnis?'];
+ const map=model(colors);
+ assert.deepEqual(Array.from(map.cards,c=>Array.from(c.cols,x=>x.text)),[['Er','trinkt','roten'],['sie','trinkt','weissen']]);
+ assert.deepEqual(Array.from(map.ledger.filter(x=>x.label===names[0]),x=>x.text),['roten','weissen']);
+ for(const [i,card] of map.cards.entries()){
+  const obj=card.cols[2];
+  assert.ok(obj.proof.some(x=>x.name==='abstr_nom_rel'));
+  assert.ok(obj.proof.some(x=>x.name===(i?'_weiß_a_rel':'_rot_a_rel')&&x.ARG1===obj.id));
+  assert.match(obj.tip,en?/adjective/i:/Adjektiv/);
+ }
+ assert.doesNotMatch(app.meaningDiagram(map),/Nebensatz|subordinate clause|Wein/i);
+ assert.equal(model(withNoun).cards[0].cols[2].text,'roten Wein');
+ assert.equal(model(withNoun).cards[1].cols[2].text,'weißen');
+ assert.deepEqual(columns(nominal),['Er','kauft','Neues']);
+ assert.equal(model(result).cards[0].cols[2].label,names[1]);
+ assert.equal(model(result).cards[1].cols[0].text,'den Hund');
+ assert.equal(model(result).cards[1].action.text,'müde');
+ assert.equal(data.get(runner).length,1);
+ assert.deepEqual(columns(runner),['Peter','lief']);
+ assert.equal(model(runner).cards[0].action.children[0].text,'schneller');
+}
+checkSilentHeads(false);
 const pp=(s,i)=>model(s,i).items.find(n=>n.attachment);
 assert.ok(model(aside).items.some(n=>n.label==='Eingeschobene Frage zu'));
 assert.equal(model(aside).cards[1].action.text,'kommt');
@@ -194,6 +219,7 @@ assert.ok(app.meaningMap(strange).ledger[1].text.includes('Mond'));
 assert.equal(app.meaningMap(strange).heading,'Bedeutung und Bezüge');
 
 vm.runInContext("language='en'",app);
+checkSilentHeads(true);
 assert.equal(comparison(faster,'Comparison')[0].text,'schneller als der Mann');
 assert.equal(model(surprise).force,'Surprise');
 assert.equal(model(command).force,'Command');

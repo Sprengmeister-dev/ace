@@ -1,4 +1,4 @@
-"""Integration tests with a locally built ACE and the German GG 1315 image."""
+"""Integration tests with a locally built ACE and the German GG 1316 image."""
 import re
 import unittest
 from server import HERE, parse
@@ -13,6 +13,19 @@ def nodes(tree):
 
 
 class ExplorerTest(unittest.TestCase):
+    def test_nominal_ellipsis_and_comparative(self):
+        for spelling, end in [('DE', 'weißen'), ('CH', 'weissen')]:
+            for estimate in [False, True]:
+                options = dict(spelling=spelling, estimate=estimate)
+                rows = parse('Peter lief schneller.', **options)['analyses']
+                self.assertEqual(len(rows), 1)
+                self.assertIn('comp_rel', rows[0]['mrs'])
+                self.assertNotIn('abstr_nom_rel', rows[0]['mrs'])
+                self.assertIn('laufen-vvfin', rows[0]['udf'])
+                sentence = f'Er trinkt roten und sie trinkt {end}.'
+                rows = parse(sentence, **options)['analyses']
+                self.assertTrue(any(r['mrs'].count('abstr_nom_rel') == 2 for r in rows))
+
     def test_compound_structure_and_spelling(self):
         text = 'Die Spracherkennungssoftware funktioniert.'
         rows = parse(text)['analyses']

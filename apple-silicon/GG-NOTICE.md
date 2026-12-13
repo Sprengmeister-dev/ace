@@ -1,11 +1,11 @@
 # German grammar GG
 
 Copyright DFKI GmbH and the respective contributors. Individual notices in
-the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1315)
+the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1316)
 identify the authors and rights holders. The original grammar was developed
 at DFKI and the University of Bonn. This is an independent adaptation.
 
-The fourteen grammar patches in this directory contain portions of GG. They
+The fifteen grammar patches in this directory contain portions of GG. They
 and the grammar are distributed under the **Lesser General Public License
 for Linguistic Resources (LGPLLR)** without warranty. A complete copy,
 including the disclaimer of warranty, is in [LICENSE.GG](LICENSE.GG).
@@ -34,6 +34,7 @@ in the order shown in the [build instructions](../README.md#alternative-build-fr
 | [12](gg-topics.patch) | PP selection, speech topics, wh questions and participial host sharing |
 | [13](gg-compounds.patch) | Nominal stem composition, inflection, spelling and semantic links |
 | [14](gg-comparatives.patch) | Local nominative standards for adverbial and predicative comparisons and version 1315 |
+| [15](gg-nominal-support.patch) | Adjectival ellipsis, lexical role constraints, motion results, *Sturm laufen* and version 1316 |
 
 The Explorer reads the user-supplied grammar through ACE. Rebuild the
 image and the optional human-sense index to substitute a compatible

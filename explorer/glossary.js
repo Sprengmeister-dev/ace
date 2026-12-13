@@ -11,6 +11,10 @@ function glossary(rows){
  return key=>map.get(key)?.();
 }
 const attribute=glossary(`
+--ADJ-N-GENDER|Fehlt das Nomen, lässt die Endung des Adjektivs Rückschlüsse auf sein grammatisches Geschlecht zu.|When the noun is omitted, the adjective ending gives clues about its grammatical gender.
+--BARE-SG-GENDER|Zeigt bei einem Adjektiv im Singular ohne Artikel und Nomen, zu welchem Genus seine Endung passt. Das beeinflusst, welche Rolle es übernehmen kann.|For a singular adjective without an article or a noun, this records the gender its ending allows. It helps determine the roles it can fill.
+--COURSE|Kann der Ausdruck eine Strecke oder Leistung bezeichnen, etwa „einen Marathon“ oder „Bestzeit“ bei „laufen“?|Can the expression denote a route or performance, as in running a marathon or a personal best?
+--MOTION-RESULT|Kann diese Eigenschaft durch Bewegung entstehen? Bei „Sie läuft sich warm“ ist „warm“ das Ergebnis.|Can motion bring about this state? In “Sie läuft sich warm”, being warm is the result.
 --COMPARISON|Verbindet die Steigerungsform mit der Bedeutung des Vergleichs. Bei „schneller als du“ ist „du“ der Vergleichsmaßstab.|Links the comparative form to the comparison. In “schneller als du” (faster than you), “du” is the standard.
 --SUBJECT-ONLY|„Man“ braucht ein Verb, zu dem es als Subjekt gehört. Es kann nach „als“ keinen Vergleich für sich allein abschließen.|The pronoun “man” needs a verb whose subject it can be. It cannot stand alone as the standard after “als”.
 --NN-SITE|Zeigt, worauf sich ein weiterer linker Wortteil bezieht. In „Spracherkennungssoftware“ bestimmt „Sprach-“ die Erkennung näher.|Identifies the target for the next left constituent. In “Spracherkennungssoftware”, “Sprach-” specifies the kind of recognition.
@@ -362,6 +366,12 @@ function treeHint(label,display){
 }
 
 const atomic=glossary(`
+basic-property-adj-le|Adjektiv, das eine Eigenschaft zuschreibt, wie „müde“ in „Peter ist müde“.|An adjective that predicates a property, like “müde” in “Peter ist müde”.
+motion-result-adj-le motion-result-verb-le|Durch eine Bewegung erreicht jemand einen Zustand, wie „warm“ in „Sie läuft sich warm“.|Motion brings about a state, such as “warm” in “Sie läuft sich warm”.
+individual-actor-le actor-transitive-le actor-nonresult-le|Diese Verblesart erwartet jemanden, der handelt oder etwas wahrnimmt. Ein einzelnes Adjektiv wie „schneller“ reicht dafür nicht aus.|This sense expects an actor or perceiver. An adjective such as “schneller” cannot fill that role on its own.
+recipient-dative-verb-le|Der Dativ benennt, wem eine Handlung gilt, etwa „dem Kind“ in „Sie hilft dem Kind“.|The dative identifies the recipient, for example “dem Kind” in “Sie hilft dem Kind”.
+course-object-verb-le|Die Ergänzung im Akkusativ bezeichnet eine Strecke oder Leistung, etwa „einen Marathon“.|The accusative complement describes a route or performance, such as a marathon.
+sturm-sp-form|Kennzeichnet „Sturm“ als festen Bestandteil der Wendung „Sturm laufen“.|Marks “Sturm” as part of the idiom “Sturm laufen” (to protest).
 +|Ja, dieses Merkmal trifft zu.|Yes, this property holds.
 -|Nein, dieses Merkmal trifft nicht zu.|No, this property does not hold.
 bool|Ja oder nein. Welcher Wert gilt, bleibt offen.|Either yes or no. The choice is still open.
@@ -544,6 +554,9 @@ function agreement(t){
 }
 
 const relations=glossary(`
+abstr_nom_rel|Hier ist ein Bezug gemeint, für den kein eigenes Nomen im Satz steht. Ein Adjektiv kann ihn näher beschreiben.|The phrase refers to something without an overt noun. An adjective can describe the referent.
+_laufen_v_result-haben_rel|Durch das Laufen entsteht ein Zustand. Bei „Peter läuft den Hund müde“ wird der Hund müde.|Running brings about a state. In “Peter läuft den Hund müde”, the dog becomes tired.
+_sturm+laufen_v_n-sein_rel _sturm_x_sel_rel|„Sturm laufen“ bedeutet hier, dass jemand heftig protestiert.|“Sturm laufen” means to protest vigorously.
 comp_rel|Die Steigerung vergleicht eine Eigenschaft oder die Art einer Handlung (ARG1) mit einem Maßstab (ARG2). Dieser kann unausgesprochen bleiben.|A comparative relates a property or manner (ARG1) to a standard (ARG2). The standard can be implicit.
 _als_p_sel_rel|Das Wort „als“ führt hier den Vergleichsmaßstab ein. Bei „schneller als der Mann“ ist das „der Mann“.|Here “als” introduces the standard of comparison. In “schneller als der Mann” (faster than the man), this is “der Mann”.
 compound_rel|Verknüpft die Teile eines zusammengesetzten Nomens. ARG1 bezeichnet das Grundwort, ARG2 den bestimmenden Teil. Die genaue Beziehung bleibt offen.|Links the parts of a compound noun. ARG1 identifies the head and ARG2 the modifier. The exact relation remains open.

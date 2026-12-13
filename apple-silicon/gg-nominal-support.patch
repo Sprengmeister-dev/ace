@@ -1,0 +1,660 @@
+GG 1316 | 15 | Adjectival ellipsis, participant selection and motion predicates
+Modified by Nicolai Kilian on 2026-12-13.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/GG.main.skip.tdl b/GG.main.skip.tdl
+index 6837594..a0f8537 100644
+--- a/GG.main.skip.tdl
++++ b/GG.main.skip.tdl
+@@ -59,7 +59,7 @@ haben-t := trans-nerg-str-verb-le &
+             LOC.CAT.HEAD.PASSIVE psv- ],
+    TOKENS.+LIST.FIRST.+TRAIT native_trait ].
+ 
+-schreiben-var := trans-nerg-str-verb-le &
++schreiben-var := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "schreib" >,
+    SYNSEM [ LKEYS [ MCLASS vclass-irr,
+ 		    --COMPOPT -,
+diff --git a/Version.lisp b/Version.lisp
+index b3e5182..502745d 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1315)")
++(defparameter *grammar-version* "GG (1316)")
+diff --git a/ace/config.generate.tdl b/ace/config.generate.tdl
+index bbf73b9..a7b710c 100644
+--- a/ace/config.generate.tdl
++++ b/ace/config.generate.tdl
+@@ -1,9 +1,12 @@
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ maxent-model              := "../tgrp.g.mem".
+ generation-fixup-rules  :=  ../generation.mtr .
+ 
+ 
+ mrs-deleted-roles := 
+      CFROM CTO VTYPE ORD DAY TITLE MONTH DIM NAMED VREF VALUE PSORT PCASE YEAR  
++   --MOTION-RESULT
+ ;; starting here, mrs deleted roles left over from old ACE config file
+   WLINK PARAMS.
+ 
+diff --git a/ace/config.parse.tdl b/ace/config.parse.tdl
+index e2fc97c..e2988df 100644
+--- a/ace/config.parse.tdl
++++ b/ace/config.parse.tdl
+@@ -1,9 +1,12 @@
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ maxent-model              := "../tgrp.mem".
+ :include "./config.tdl".
+ 
+ mrs-deleted-roles := 
+    CFROM CTO VTYPE ORD DAY TITLE MONTH DIM NAMED VREF VALUE PSORT PCASE YEAR  
+    --RELI --RELH --OIND
++   --MOTION-RESULT
+ ;; starting here, mrs deleted roles left over from old ACE config file
+   WLINK PARAMS.
+ 
+diff --git a/le-types.tdl b/le-types.tdl
+index d64737a..cc3ee97 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -12,7 +12,14 @@
+ 
+ 
+ 
+-adj-prd-le := simple-ref-subj-adj-prd-lex &
++;;; A selected result is a property of the raised object. Retain
++;;; the same predicative lexical entry for ordinary predication.
++adj-prd-le := basic-property-adj-le &
++  [ SYNSEM.LOC.CONT.KEY.--MOTION-RESULT - ].
++motion-result-adj-le := basic-property-adj-le &
++  [ SYNSEM.LOC.CONT.KEY.--MOTION-RESULT + ].
++
++basic-property-adj-le := simple-ref-subj-adj-prd-lex &
+ 	      reg-keyrel-keysort-lex &
+ 	      reg-adj-morph-le.
+ 
+@@ -1003,6 +1010,37 @@ trans-nerg-str-verb-le :=
+ 						  arg2 #ref2 ]
+ 						 ]]]].
+ 
++;;; Select independent reference only on reviewed participant roles.
++;;; An overt noun or determiner satisfies this by construction.
++;;; The independently nominal neuter and the plural remain available.
++individual-actor-le := verb-reg-subj-lex &
++  [ SYNSEM.LOC.CAT.SUBJ.FIRST.LOC.--BARE-SG-GENDER neu ].
++
++actor-transitive-le := individual-actor-le & trans-nerg-str-verb-le.
++actor-nonresult-le := individual-actor-le & nonresult-transitive-le.
++
++;;; The dative is a recipient, distinct from the external participant.
++recipient-dative-verb-le := trans-nerg-lex-verb-le & individual-actor-le &
++  [ SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC.--BARE-SG-GENDER neu ].
++
++;;; A measured path or performance is distinct from an animate patient.
++course-object-verb-le := actor-transitive-le &
++  [ SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC
++    [ --BARE-SG-GENDER neu, CONT.HOOK.INDEX.SORT.--COURSE + ] ].
++
++;;; The affected referent supplies the subject of the result AP.
++;;; The inherited raising frame links the AP label by qeq.
++motion-result-verb-le :=
++  object-raising-adj-verb-lex & individual-actor-le &
++  [ SYNSEM.LOC [ CAT.SUBJ.FIRST.LOC.CONT.HOOK.INDEX #runner,
++                 CONT.KEY.ARG1 #runner ] ] &
++  [ SYNSEM.LOC.CAT
++    [ SUBCAT.LIST.FIRST.LOC [ --BARE-SG-GENDER neu,
++                             CONT.HOOK.INDEX.SORT.--COURSE - ],
++      VCOMP.FIRST.LOC [ CAT.HEAD.SUBJ.FIRST ref-comp-noun-synsem,
++                        CONT.KEY adj-rel & [ --MOTION-RESULT + ],
++                        --COMPARISON *undef* ] ] ].
++
+ ;;; This sense supplies no result state of its object on its own.
+ nonresult-transitive-le := trans-nerg-str-verb-le &
+     [ SYNSEM.LOC.CONT.HOOK.INDEX.--STATE.--STATE-OK - ].
+diff --git a/lexicon.tdl b/lexicon.tdl
+index 2e6b831..6df784e 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -54642,7 +54642,7 @@ beobachten-pcv13 := np-scomp-nerg-verb-le &
+                     MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-beobachten-v13 := nonresult-transitive-le &
++beobachten-v13 := actor-nonresult-le &
+  [ MORPH.LIST.FIRST.STEM < "beobacht" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -63073,7 +63073,7 @@ bezahlen-itr := intrans-nerg-verb-le &
+                     MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-bezahlen-v13 := trans-nerg-str-verb-le &
++bezahlen-v13 := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "bezahl" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -127454,7 +127454,7 @@ essen-sp_-vc := prefix-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-essen-tr-v := trans-nerg-str-verb-le &
++essen-tr-v := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "ess" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -132454,7 +132454,7 @@ fahren-nach-v-3409 := np-pp-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-fahren-tr := trans-nerg-str-verb-le &
++fahren-tr := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "fahr" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -134246,7 +134246,7 @@ fangemeinde-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-fangen-v13 := trans-nerg-str-verb-le &
++fangen-v13 := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "fang" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -142239,7 +142239,7 @@ fit-isect-att := adj-non-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-fit-isect-prd := adj-prd-le &
++fit-isect-prd := motion-result-adj-le &
+  [ MORPH.LIST.FIRST.STEM < "fit" >,
+    SYNSEM.LKEYS [ KEYREL "_fit_a_rel",
+                     KEYSORT anything,
+@@ -148962,7 +148962,7 @@ freeport-n := proper-noun-le &
+                     KEYTAG "freeport" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-frei-adja := adj-prd-le &
++frei-adja := motion-result-adj-le &
+  [ MORPH.LIST.FIRST.STEM < "frei" >,
+    SYNSEM.LKEYS [ KEYREL "_frei_a_rel",
+                     KEYSORT anything,
+@@ -168834,7 +168834,7 @@ gesund-isect-att := adj-non-prd-le &
+                     MCLASS aclass_+u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-gesund-isect-prd := adj-prd-le &
++gesund-isect-prd := motion-result-adj-le &
+  [ MORPH.LIST.FIRST.STEM < "gesund" >,
+    SYNSEM.LKEYS [ KEYREL "_gesund_a_rel",
+                     KEYSORT anything,
+@@ -170615,13 +170615,13 @@ gewinnen-itr := intrans-nerg-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-gewinnen-t-v := trans-nerg-str-verb-le &
++gewinnen-t-v := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "gewinn" >,
+    SYNSEM.LKEYS [ KEYREL "_gewinnen_v_haben_rel",
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-gewinnen-tr := trans-nerg-str-verb-le &
++gewinnen-tr := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "gewinn" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -190642,7 +190642,7 @@ heise-ne := proper-noun-le &
+                     KEYTAG "Heise" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-heiss-adjd := adj-prd-le &
++heiss-adjd := motion-result-adj-le &
+  [ MORPH.LIST.FIRST.STEM < "heiß" >,
+    SYNSEM.LKEYS [ KEYREL "_heiß_a_rel",
+                     KEYSORT anything,
+@@ -191053,7 +191053,7 @@ helfen-v-4114 := intrans-nerg-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-helfen-vvfin := trans-nerg-lex-verb-le &
++helfen-vvfin := recipient-dative-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "helf" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     --COMPOPT -,
+@@ -199652,7 +199652,7 @@ hoeren_auf-vvfin := np-pp-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-hoeren_trans-vvfin := nonresult-transitive-le &
++hoeren_trans-vvfin := actor-nonresult-le &
+  [ MORPH.LIST.FIRST.STEM < "hör" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -221998,7 +221998,7 @@ kaputt-isect-att := adj-non-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-kaputt-isect-prd := adj-prd-le &
++kaputt-isect-prd := motion-result-adj-le &
+  [ MORPH.LIST.FIRST.STEM < "kaputt" >,
+    SYNSEM.LKEYS [ KEYREL "_kaputt_a_rel",
+                     KEYSORT anything,
+@@ -224085,7 +224085,7 @@ kaufen-v-4594 := intrans-nerg-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-kaufen-var := trans-nerg-str-verb-le &
++kaufen-var := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "kauf" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -240862,7 +240862,7 @@ krank-isect-att := adj-non-prd-le &
+                     MCLASS aclass_+u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-krank-isect-prd := adj-prd-le &
++krank-isect-prd := motion-result-adj-le &
+  [ MORPH.LIST.FIRST.STEM < "krank" >,
+    SYNSEM.LKEYS [ KEYREL "_krank_a_rel",
+                     KEYSORT anything,
+@@ -252480,7 +252480,7 @@ laufbahnpruefung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-laufen-v-4891 := trans-nerg-str-verb-le &
++laufen-v-4891 := course-object-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "lauf" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -252490,6 +252490,16 @@ laufen-v-4891 := trans-nerg-str-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++laufen-result := motion-result-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "lauf" >,
++   SYNSEM.LKEYS [ --COMPOPT -,
++                  --SUBJOPT -,
++                  KEYFORM haben-auxf,
++                  KEYREL "_laufen_v_result-haben_rel",
++                  KEYSORT move_sit,
++                  MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ laufen-vvfin := intrans-nerg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "lauf" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+@@ -252781,6 +252791,14 @@ lausitz-ne := proper-noun-le &
+                     KEYTAG "Lausitz" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;;; Manner as in laut lesen, lauter lesen. Keep laut + NP as a
++;;; separate prepositional entry with its own valence.
++laut-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "laut" >,
++   SYNSEM.LKEYS [ KEYREL "_laut_a_rel",
++                  MCLASS aclass ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ laut-att := adj-non-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "laut" >,
+    SYNSEM.LKEYS [ KEYREL "_laut_a_rel",
+@@ -254585,7 +254603,7 @@ leer-isect-att := adj-non-prd-le &
+                     MCLASS aclass_-u_-s ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-leer-isect-prd := adj-prd-le &
++leer-isect-prd := motion-result-adj-le &
+  [ MORPH.LIST.FIRST.STEM < "leer" >,
+    SYNSEM.LKEYS [ KEYREL "_leer_a_rel",
+                     KEYSORT anything,
+@@ -257204,7 +257222,7 @@ lernen-v-4958 := intrans-nerg-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-lernen-v13 := trans-nerg-str-verb-le &
++lernen-v13 := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "lern" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -257538,7 +257556,7 @@ lesen-v-4962 := intrans-nerg-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-lesen-v13 := trans-nerg-str-verb-le &
++lesen-v13 := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "les" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -258700,7 +258718,7 @@ liebeler-ne := proper-noun-name-le &
+                     KEYTAG "Liebeler" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-lieben-v13 := nonresult-transitive-le &
++lieben-v13 := actor-nonresult-le &
+  [ MORPH.LIST.FIRST.STEM < "lieb" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -286214,7 +286232,7 @@ sterbensmuede-isect-att := adj-non-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-muede-isect-prd := adj-prd-le &
++muede-isect-prd := motion-result-adj-le &
+  [ MORPH.LIST.FIRST.STEM < "müd" >,
+    SYNSEM.LKEYS [ KEYREL "_müde_a_rel",
+                     KEYSORT anything,
+@@ -345068,7 +345086,7 @@ reparaturlehrgang-n := count-noun-le &
+                     KEYSORT anything ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-reparieren-v13 := trans-nerg-str-verb-le &
++reparieren-v13 := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "reparier" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -362287,7 +362305,7 @@ schlagen-v-5812 := intrans-nerg-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-schlagen-var := trans-nerg-str-verb-le &
++schlagen-var := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "schlag" >,
+    SYNSEM.LKEYS [ --COMPAGR a-n-g,
+                     --COMPOPT -,
+@@ -366261,7 +366279,7 @@ schreiben-v-5881 := np-scomp-v2-nerg-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-schreiben-v-5883 := trans-nerg-lex-verb-le &
++schreiben-v-5883 := recipient-dative-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "schreib" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     --COMPOPT -,
+@@ -372112,7 +372130,7 @@ sehen-s-var := np-scomp-v2-nerg-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-sehen-trans-var := nonresult-transitive-le &
++sehen-trans-var := actor-nonresult-le &
+  [ MORPH.LIST.FIRST.STEM < "seh" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -376573,6 +376591,7 @@ sibylle-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ sich-pis := refl-pers-pron-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--COURSE - ] &
+  [ MORPH.LIST.FIRST.STEM < "sich" >,
+    SYNSEM.LKEYS [ KEYAGR da-n-g,
+                     KEYAGR2 3-n-g,
+@@ -379032,7 +379051,7 @@ singen-v-6050 := intrans-nerg-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-singen-v-6051 := trans-nerg-str-verb-le &
++singen-v-6051 := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "sing" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -387816,7 +387835,7 @@ spielen-gegen-v-6134 := np-pp-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-spielen-tr := trans-nerg-str-verb-le &
++spielen-tr := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "spiel" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -389989,7 +390008,7 @@ sprechen-mit-v-6162 := np-pp-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-sprechen-var := trans-nerg-str-verb-le &
++sprechen-var := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "sprech" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -403449,6 +403468,25 @@ sturkturwandel-n := count-noun-le &
+                     MCLASS nclass-2 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;;; Orthographically separate nominal component of the idiom Sturm laufen.
++sturm-sp := variable-prefix-le &
++ [ MORPH.LIST.FIRST.STEM < "sturm" >,
++   SYNSEM.LKEYS [ KEYFORM sturm-sp-form,
++                  KEYREL "_sturm_x_sel_rel",
++                  MCLASS pclass ],
++   TOKENS.+LIST < [ +TRAIT native_trait, +CLASS.+CASE capitalized ] > ].
++
++sturm-laufen := intrans-nerg-particle-separat-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "lauf" >,
++   SYNSEM.LKEYS [ --SUBJOPT -,
++                  --VCOMPFORM sturm-sp-form,
++                  --VCOMPKEY "_sturm_x_sel_rel",
++                  KEYFORM sein-auxf,
++                  KEYREL "_sturm+laufen_v_n-sein_rel",
++                  KEYSORT action_sit,
++                  MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ sturm-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Sturm" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+@@ -404034,7 +404072,7 @@ suchen-v-6485 := ditrans-nerg-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-suchen-vvfin := trans-nerg-str-verb-le &
++suchen-vvfin := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "such" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -417854,7 +417892,7 @@ tot-adj-att := adj-non-prd-le &
+                     MCLASS aclass_-u_-s ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-tot-adj-prd := adj-prd-le &
++tot-adj-prd := motion-result-adj-le &
+  [ MORPH.LIST.FIRST.STEM < "tot" >,
+    SYNSEM.LKEYS [ KEYREL "_tot_a_rel",
+                     KEYSORT anything,
+@@ -421202,7 +421240,7 @@ trinken-itr-var := intrans-nerg-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-trinken-tr-var := trans-nerg-str-verb-le &
++trinken-tr-var := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "trink" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -424775,7 +424813,7 @@ ueberhoeht-isect-prd := adj-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-ueberholen-f := trans-nerg-str-verb-le &
++ueberholen-f := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "überhol" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -450762,7 +450800,7 @@ verkaufen-ditr := ditrans-nerg-verb-le &
+                     MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-verkaufen-var := trans-nerg-str-verb-le &
++verkaufen-var := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "verkauf" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -457179,7 +457217,7 @@ verstehen-s-var := np-scomp-nerg-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-verstehen-tr-var := trans-nerg-str-verb-le &
++verstehen-tr-var := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "versteh" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -469578,7 +469616,7 @@ wach-isect-att := adj-non-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-wach-isect-prd := adj-prd-le &
++wach-isect-prd := motion-result-adj-le &
+  [ MORPH.LIST.FIRST.STEM < "wach" >,
+    SYNSEM.LKEYS [ KEYREL "_wach_a_rel",
+                     KEYSORT anything,
+@@ -472791,7 +472829,7 @@ warm-isect-att := adj-non-prd-le &
+                     MCLASS aclass_+u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-warm-isect-prd := adj-prd-le &
++warm-isect-prd := motion-result-adj-le &
+  [ MORPH.LIST.FIRST.STEM < "warm" >,
+    SYNSEM.LKEYS [ KEYREL "_warm_a_rel",
+                     KEYSORT anything,
+@@ -478601,7 +478639,7 @@ werfen-in-v-7884 := np-np-acc-pp-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-werfen-v13 := trans-nerg-str-verb-le &
++werfen-v13 := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "werf" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -488392,7 +488430,7 @@ wund-isect-att := adj-non-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-wund-isect-prd := adj-prd-le &
++wund-isect-prd := motion-result-adj-le &
+  [ MORPH.LIST.FIRST.STEM < "wund" >,
+    SYNSEM.LKEYS [ KEYREL "_wund_a_rel",
+                     KEYSORT anything,
+@@ -490217,7 +490255,7 @@ zahlen-itr := intrans-nerg-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-zahlen-v13 := trans-nerg-str-verb-le &
++zahlen-v13 := actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "zahl" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+diff --git a/mrsbasic.tdl b/mrsbasic.tdl
+index 6c0ac5c..0c52725 100644
+--- a/mrsbasic.tdl
++++ b/mrsbasic.tdl
+@@ -477,7 +477,10 @@ place_rel := non_abstr_nom_rel & [pred "place_rel"].
+ 
+ non_abstr_nom_rel_or_adj_rel := pred-type.
+ 
+-adj-rel := 
++;;; A potential result is a property of a particular predicate.
++;;; Coordinated adjectives share HEAD but keep distinct relations.
++adj-rel :=
++           [ --MOTION-RESULT bool ] &
+ 	   arg-1-rel &
+ 	   dim_rel &
+ 	   non_abstr_nom_rel_or_adj_rel &
+diff --git a/ont.tdl b/ont.tdl
+index 4af7042..2213e9c 100644
+--- a/ont.tdl
++++ b/ont.tdl
+@@ -17,7 +17,7 @@ relsort := sem-sort.
+ ;;; In the narrowly marked speech frames, people, information and fields
+ ;;; default to topics. Other sorts allow a source, path or channel reading.
+ ;;; Leave this open on the supertype. The test runs at adjunct attachment.
+-ontology := relsort & [ --FRAME-GROUND bool ].
++ontology := relsort & [ --FRAME-GROUND bool, --COURSE bool ].
+ 
+ 
+ anything := ontology.
+@@ -214,7 +214,7 @@ non-mass-food := food & count-thing & non-mass-food_meet_poly.
+ 
+ vehicle := count-thing & vehicle_ngloc_poly &
+            inst_human_vehicle_poly. ;;; name clash
+-human := [ --FRAME-GROUND - ] & inst_human_poly & abstr_human_poly & human_ngloc_poly &
++human := [ --FRAME-GROUND -, --COURSE - ] & inst_human_poly & abstr_human_poly & human_ngloc_poly &
+          ilcp_human_poly & human_instr_poly & human_meet_poly & 
+          human_info_poly & human_sit_poly.
+ 
+@@ -223,7 +223,7 @@ mass-human := mass & human.
+ 
+ count-human := count & human.
+ 
+-animal := agentive & animal_food_poly.
++animal := agentive & animal_food_poly & [ --COURSE - ].
+ 
+ 
+ mass-animal := mass & animal.
+diff --git a/rule-types.tdl b/rule-types.tdl
+index bcce2c6..dd1aac0 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -536,7 +536,9 @@ np-n1-head-rule-type :=
+ 
+ ;; Preserve spelling across the silent noun. Only a silent determiner
+ ;; relays it to the bare NP, leaving overtly determined ellipses free.
++;;; Only the silent nominal head exports the adjective's gender.
+ empty-noun-modifier-rule-type :=
++  [ SYNSEM.LOC [ UNIAGR.PNG.GEND #gender, --ADJ-N-GENDER #gender ] ] &
+                                 [ SYNSEM.LOC.ADJ-ORTH #orth,
+                                   ARGS.FIRST.SYNSEM.LOC.ADJ-ORTH #orth ] &
+ 				inher-anc-unary &
+diff --git a/schemata.tdl b/schemata.tdl
+index 7b47ffc..861686f 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -115,7 +115,11 @@ empty-det-proper-noun :=
+ 				     ].
+ 
+ 
++;;; Only a singular zero article relays the silent head's gender.
++;;; Plurals, lexical heads and overt determiners remain independent.
+ empty-det-sg :=
++  [ SYNSEM.LOC.--BARE-SG-GENDER #gender,
++    ARGS.FIRST.SYNSEM.LOC.--ADJ-N-GENDER #gender ] &
+ 	       empty-det-rule-type &
+ 	       [c-cont.rels <! [PRED "udef_q_rel"] !>, 
+ 		ARGS < [ synsem.loc [ cont.key non_carg_rel,
+diff --git a/sp-types.tdl b/sp-types.tdl
+index 7b33b09..0482ffa 100644
+--- a/sp-types.tdl
++++ b/sp-types.tdl
+@@ -1,5 +1,8 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+ 
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
++
+ ;;; Authors: 
+ ;;; 2005-2006 Berthold Crysmann
+ 
+@@ -32,6 +35,7 @@ los-sp-form := sp-form_+.
+ mit-sp-form := sp-form_+.
+ nach-sp-form := sp-form_+.
+ raus-sp-form := sp-form_+.
++sturm-sp-form := sp-form_+.
+ recht-sp-form := sp-form_+.
+ unrecht-sp-form := sp-form_+.
+ rein-sp-form := sp-form_+.
+diff --git a/synsem-types.tdl b/synsem-types.tdl
+index 861a0ec..142e996 100644
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -78,6 +78,8 @@ local_min :=
+ 	      --SUBJECT-ONLY bool,
+ 	      --LOW-ADJ *top*,
+ 	      ADJ-ORTH token_case,
++              --ADJ-N-GENDER *top*,
++              --BARE-SG-GENDER *top*,
+ 	      cat cat_min,
+ 	      cont *avm*].
+ 

@@ -208,6 +208,15 @@ function meaningMap(m,{withLedger=true}={}){
  const clean=s=>s.replace(/^[(]+|[),.;:!?…]+$/gu,'').trim();
  const span=(a,b)=>clean(chars.slice(a,b).join(''));
  const sentencePart=r=>clean(r.word)||r.CARG?.replace(/^"|"$/g,'')||r.lemma||'';
+ // GG uses the same silent nominal relation for ellipsis,
+ // nominalised properties and other constructions. Require both
+ // the referent and the label before displaying a property as its head.
+ const silentHeads=new Map();
+ for(const r of rels){
+  if(r.name!=='abstr_nom_rel'||r.word||!r.ARG0||!r.LBL)continue;
+  const modifiers=rels.filter(a=>a.pos==='a'&&a.word&&a.ARG1===r.ARG0&&a.LBL===r.LBL&&!neg(a));
+  if(modifiers.length)silentHeads.set(r,modifiers.sort((a,b)=>a.a-b.a));
+ }
  const entity=(r,seen=new Set())=>{
   if(coord(r)){
    if(seen.has(r))return '';
@@ -216,20 +225,22 @@ function meaningMap(m,{withLedger=true}={}){
    const a=left&&entity(left,seen),b=right&&entity(right,seen);
    return a&&b?[a,clean(r.word)||'+',b].join(' '):a||b||'';
   }
-  if(r.a<0){
+  const property=silentHeads.get(r)?.slice(-1)[0];
+  if(r.a<0&&!property){
    const word=rels.find(x=>x.ARG0===r.ARG0&&x.word);
    if(word)return sentencePart(word);
    const wh=rels.some(q=>q.lemma==='wh'&&q.ARG0===r.ARG0);
    if(wh)return ({person_rel:L('Welche Person?','Which person?'),place_rel:L('Welcher Ort?','Which place?'),
     time_rel:L('Welcher Zeitpunkt?','What time?')})[r.name]||L('Gesuchte Größe','Unknown value');
-   if(r.name==='abstr_nom_rel')return L('Bezugsgröße im Nebensatz','Referent in the subordinate clause');
+   if(r.name==='abstr_nom_rel')return L('Nicht näher bestimmt','Unspecified referent');
    if(r.lemma==='pron')return L('Nicht genannt','Not expressed');
   }
-  let a=r.a;
+  const head=property||r;
+  let a=head.a;
   const parts=rels.filter(x=>x.a>=0&&x.a<a&&((x.pos==='q'&&x.ARG0===r.ARG0)||
     (x.pos==='a'&&x.ARG1===r.ARG0&&x.LBL===r.LBL))).sort((x,y)=>y.a-x.a);
   for(const p of parts)if(p.b<=a&&!chars.slice(p.b,a).join('').trim()&&!/[,;]$/.test(p.word))a=p.a;
-  return a>=0?span(a,r.b):sentencePart(r);
+  return a>=0?span(a,head.b):sentencePart(head);
  };
  const attr=(id,k)=>props.get(id)?.match(new RegExp('(?:^| )'+k+': (\\S+)'))?.[1];
  const cards=[],items=[];
@@ -249,7 +260,7 @@ function meaningMap(m,{withLedger=true}={}){
  const roleLabel=(v,n)=>{
   if(passiveOf(v)&&n===1)return L('Von wem?','By whom?');
   if(passiveOf(v)?.ARG2===v['ARG'+n])return L('Wer oder was?','Who or what?');
-  if(v.frame.startsWith('modal')&&n===1)return actor;
+  if((v.frame.startsWith('modal')||v.frame.startsWith('result-'))&&n===1)return actor;
   if(v.pos==='a'||v.name==='unspec_loc_rel')return L('Worum geht es?','What is described?');
   // GG orders individual arguments before clausal handles in some frames
   // (e.g. erzählen_n-h-d has ARG2 = recipient, ARG3 = content).
@@ -293,14 +304,20 @@ function meaningMap(m,{withLedger=true}={}){
    }[kind];
    const info=!label.endsWith('?')?L(quote(text)+' ist eine Ergänzung zu '+quote(eventName(v))+'.',quote(text)+' is a complement of '+quote(eventName(v))+'.'):L('Bei '+quote(eventName(v))+' beantwortet '+quote(text)+' die Frage „'+label+'“.',
                 'For '+quote(eventName(v))+', '+quote(text)+' answers the question “'+label+'”.');
-   return item('person',label,text,[info,detail].filter(Boolean).join(' '),[arg,v,determiner,prep],id);
+   const modifiers=silentHeads.get(arg)||[];
+   const explanation=modifiers.length?L('Hier steht ein Adjektiv für die ganze Nominalgruppe. Ein eigenes Nomen ist nicht ausgesprochen.',
+     'An adjective stands for the whole noun phrase here. There is no overt noun.'):null;
+   return item('person',label,text,[info,explanation,detail].filter(Boolean).join(' '),[arg,v,determiner,prep,...modifiers],id);
   }
   if(/^h/.test(id)){
    const branches=resolve(id).filter(o=>o.v!==v);
    if(!branches.length)return;
    const modal=v.frame.startsWith('modal');
+   const result=v.frame.startsWith('result-');
    const text=branches.map(x=>eventName(x.v)).join(' · ');
-   const node=item('clause',modal?L('Welcher Vorgang?','Which event?'):L('Welcher Inhalt?','What content?'),text,
+   const node=item('clause',result?L('Mit welchem Ergebnis?','With what result?'):modal?L('Welcher Vorgang?','Which event?'):L('Welcher Inhalt?','What content?'),text,
+    result?L(quote(text)+' beschreibt den Zustand, der durch die Handlung entsteht.',
+      quote(text)+' describes the state caused by the action.'):
     L('Der Teil mit '+quote(text)+' gibt den Inhalt von '+quote(eventName(v))+' an.',
       'The part containing '+quote(text)+' gives the content of '+quote(eventName(v))+'.'),
     [v,...branches.flatMap(x=>[...x.path,x.v])],id);
@@ -506,7 +523,7 @@ function meaningMap(m,{withLedger=true}={}){
    }
     const hint=modal?L('Das Modalverb '+quote(card.action.text)+' bestimmt, wie der Vorgang '+quote(child.action.text)+' zu verstehen ist.',
                        'The modal '+quote(card.action.text)+' qualifies the event '+quote(child.action.text)+'.'):node.tip;
-    connect(card,child,modal?L('Gehört zum Modalverb','Depends on the modal'):L('Inhalt von','Content of'),hint,node.proof,node.id);
+    connect(card,child,card.v.frame.startsWith('result-')?L('Ergebnis von','Result of'):modal?L('Gehört zum Modalverb','Depends on the modal'):L('Inhalt von','Content of'),hint,node.proof,node.id);
    }
    node.destinations=children;
   }
@@ -621,16 +638,18 @@ function meaningMap(m,{withLedger=true}={}){
   comp_rel:L('Vergleich','Comparison'),_als_p_sel_rel:L('Vergleichsmaßstab','Standard of comparison'),
   'q-tag':L('Rückfrage','Tag question')
  };
- const title=r=>r.lemma==='pronoun'||r.lemma==='pron'?L('Pronomen','Pronoun'):
+ const title=r=>silentHeads.has(r)?L('Adjektiv ohne Nomen','Adjective without a noun'):
+  r.lemma==='pronoun'||r.lemma==='pron'?L('Pronomen','Pronoun'):
   r.lemma==='wh'?L('Fragewort','Question word'):coord(r)?L('Verknüpfung','Coordination'):neg(r)?L('Verneinung','Negation'):
   special[r.name]||titles[r.pos]||L('Weitere Beziehung','Additional relation');
  const source=r=>r.word?sentencePart(r):r.CARG?.replace(/^"|"$/g,'')||title(r);
- const refName=r=>r.pos==='n'||r.name==='named_rel'?entity(r):source(r);
+ const nominal=r=>r.pos==='n'||r.name==='named_rel'||r.name==='abstr_nom_rel';
+ const refName=r=>nominal(r)?entity(r):source(r);
  const reference=(id,skip)=>{
   const match=rels.filter(r=>r!==skip&&(r.LBL===(scope.get(id)||id)||r.ARG0===id));
   // A handle names a whole set of relations. Give priority to the main
   // predicate without discarding other members of the set from the evidence.
-  const core=match.filter(r=>events.includes(r)||coord(r)||neg(r)||r.pos==='n'||r.name==='named_rel');
+  const core=match.filter(r=>events.includes(r)||coord(r)||neg(r)||nominal(r));
   const refs=core.length?core:match;
   const text=[...new Set(refs.map(refName).filter(Boolean))].join(' · ');
   return {text:text||L('Offener Bezug','Unresolved reference'),refs:match};
@@ -639,7 +658,7 @@ function meaningMap(m,{withLedger=true}={}){
   const keys=r.args.map(([key])=>key.toUpperCase()).filter(k=>!['LBL','ARG0','CARG','RSTR','BODY','L-HNDL','R-HNDL'].includes(k));
   if(r.pos==='q')keys.unshift('ARG0');
   const links=keys.map(k=>reference(r[k],r));
-  const proof=[r,...links.flatMap(x=>x.refs)];
+  const proof=[r,...(silentHeads.get(r)||[]),...links.flatMap(x=>x.refs)];
   const literal=r.word||r.CARG?source(r):'';
   const parts=[literal,...links.map(x=>x.text)].filter(Boolean);
   const text=parts.length?parts.join('  →  '):refName(r);
