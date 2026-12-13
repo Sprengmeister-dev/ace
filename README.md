@@ -51,3 +51,12 @@ On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Expl
 - Export the visible tree as SVG, the selected MRS strings as text or the complete result set as JSON. On-demand feature structures are available separately via the copy button.
 
 The CLI flag `--report-both` appends a tab and the labeled tree to the usual derivation. For the inspector, `-R -n N --feature-rank N` returns the selected derivation and one LUI-style AVM per node. The UI verifies the derivation before displaying the reloaded features. Run `python3 explorer/test_explorer.py` for the GG integration checks.
+
+### Reading HPSG feature structures
+
+The inspector renders ACE's LUI output as bracketed attribute–value matrices. The default **Kern** view selects GG attributes for readability. Click a +N control to reveal the remaining attributes at that level. **Semantik** focuses on SYNSEM.LOC.CONT when available. **Alle Merkmale** exposes the original paths including FIRST, REST, LIST and LAST. **AVM kopieren** always copies the original ACE notation.
+
+- Click an underlined type to expand the corresponding submatrix. Click its italic heading to collapse it.
+- Angle brackets abbreviate a list with a known end. An empty list and an underspecified list are distinct. A difference list is abbreviated only when its shared tail can be identified. Use the dots to inspect the underlying representation.
+- Click a boxed number to highlight shared values and list their explicit paths in ACE's serialization. Selecting a path opens it in the full view. Tags are local to one node's AVM.
+- Search by attribute, dotted path, type or tag such as `#18`. Full screen and font size controls are available for deep structures.

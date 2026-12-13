@@ -402,58 +402,233 @@ function textPanel(panel,r){
   area.querySelector('.meta').textContent=selected?selected+' · '+(props.get(selected)||'Alle Vorkommen markiert'):fields.split('RELS:')[0].slice(1);
  };
 }
-function avm(raw){
- // Parse LUI #D[...] notation with locally coindexed values.
+// Parse ACE's LUI notation once. A reference has its own occurrence path,
+// but resolves to the same typed value as the numbered definition.
+function parseMatrix(raw){
  const tokens=raw.match(/#D\[|<\d+>=?|"(?:(?:\\.)|[^"\\])*"|[^\s\]]+|\]/g)||[];
  let i=0;
- const refs=new Map();
- function read(){
-   let tag='';
-   if(tokens[i]?.startsWith('<')){
-     tag=tokens[i++];if(!tag.endsWith('='))return {ref:tag};
-     tag=tag.slice(0,-1);
-   }
-   if(tokens[i++]!=='#D[')throw Error('AVM-Format');
-   const val={type:tokens[i++],tag,fields:[]};
-   if(tag)refs.set(tag,val);
-   while(i<tokens.length&&tokens[i]!==']'){
-     const key=tokens[i++].replace(/:$/,'');
-     val.fields.push([key,read()]);
-   }
-   i++;return val;
+ const values=[], definitions=new Map(), occurrences=new Map();
+ function read(key='',parent=null){
+  const path=parent?[...parent.path,key]:[];
+  const n={key,parent,path,id:values.length,fields:[]};
+  values.push(n);
+  if(/^<\d+>=?$/.test(tokens[i])){
+   const token=tokens[i++];
+   n.tag=token.match(/\d+/)[0];
+   if(!occurrences.has(n.tag))occurrences.set(n.tag,[]);
+   occurrences.get(n.tag).push(n);
+   if(!token.endsWith('=')){n.ref=true;return n}
+   definitions.set(n.tag,n);
+  }
+  if(tokens[i++]!=='#D[')throw Error('AVM-Format');
+  n.type=tokens[i++];
+  while(i<tokens.length&&tokens[i]!==']'){
+   const field=tokens[i++];
+   if(!field.endsWith(':'))throw Error('AVM-Attribut');
+   n.fields.push(read(field.slice(0,-1),n));
+  }
+  if(tokens[i++]!==']')throw Error('AVM-Ende');
+  return n;
  }
  const root=read();
- function branch(key,value,ancestors){
-   const n=value.ref?refs.get(value.ref):value;
-   const path=new Set(ancestors);
-   const children=n?.fields.length&&!path.has(n);
-   const line=document.createElement(children?'details':'div');
-   const title=document.createElement(children?'summary':'span');
-   title.innerHTML='<b>'+esc(key)+'</b> '+(n?.tag?'<em>'+esc(n.tag)+'</em> ':'')+esc(n?.type||value.ref);
-   line.append(title);
-   if(children){
-    path.add(n);
-    line.ontoggle=()=>{
-     if(!line.open||line.childElementCount>1)return;
-     for(const [k,v] of n.fields)line.append(branch(k,v,path));
-    };
-    if(!key||['SYNSEM','LOC','CAT'].includes(key.toUpperCase()))line.open=true;
-   }
-   return line;
+ if(i!==tokens.length||[...occurrences.keys()].some(k=>!definitions.has(k)))throw Error('AVM-Verweis');
+ const resolve=n=>n?.ref?definitions.get(n.tag):n;
+ const field=(n,key)=>resolve(n)?.fields.find(v=>v.key.toUpperCase()===key);
+ // Only abbreviate a list when the terminating null or shared tail is known.
+ function sequence(value){
+  const n=resolve(value);
+  const diff=n.type==='*diff-list*';
+  const tail=diff?resolve(field(n,'LAST')):null;
+  let cell=diff?resolve(field(n,'LIST')):n;
+  const items=[],seen=new Set();
+  while(cell&&!seen.has(cell)){
+   if(diff?cell===tail:cell.type==='*null*')return {items,diff};
+   if(cell.type!=='*cons*'||cell.fields.length!==2)break;
+   seen.add(cell);
+   const first=field(cell,'FIRST');
+   if(!first)break;
+   items.push(first);cell=resolve(field(cell,'REST'));
+  }
+  return null;
  }
- return branch('',root,new Set());
+ return {root,values,resolve,field,sequence,occurrences};
+}
+
+function avm(raw){
+ const {root,values,resolve,field,sequence,occurrences}=parseMatrix(raw);
+ const cont=field(field(field(root,'SYNSEM'),'LOC'),'CONT');
+ const widget=document.createElement('section');
+ widget.className='matrix-reader';
+ widget.innerHTML=`
+ <div class="av-tools">
+  <div class="av-modes"><button data-mode="core">Kern</button><button data-mode="sem" ${cont?'':'disabled'}>Semantik</button><button data-mode="all">Alle Merkmale</button></div>
+  <input type="search" placeholder="Merkmal oder Typ …" aria-label="Merkmal, Typ oder Pfad suchen">
+  <button data-action="reset" title="Ansicht zurücksetzen" aria-label="Ansicht zurücksetzen">↺</button>
+ </div>
+ <div class="av-links" hidden></div>
+ <div class="av-paper" tabindex="0" aria-label="Attribut-Wert-Matrix"><div class="av-sheet"></div></div>
+ <div class="av-footer"><span>Typ öffnet Teilmatrix · Zahl zeigt Koreferenzen · +N zeigt weitere Attribute</span>
+ <button data-action="smaller" aria-label="Schrift verkleinern">−</button><output>100 %</output><button data-action="larger" aria-label="Schrift vergrößern">+</button></div>`;
+ const paper=widget.querySelector('.av-paper'), sheet=widget.querySelector('.av-sheet');
+ const links=widget.querySelector('.av-links'),search=widget.querySelector('input');
+ let mode='core',scale=100,marked='',focusId=-1;
+ const opened=new Map(),showAll=new Set();
+ // The overview is a projection of actual GG attributes. All paths
+ // (including implementation attributes) remain available in full mode.
+ const projection={
+  '':['SYNSEM','MORPH','ARGS'],
+  'SYNSEM':['LOC','NONLOC'],
+  'SYNSEM.LOC':['CAT','CONT','UNIAGR'],
+  'SYNSEM.LOC.CAT':['HEAD','SUBJ','SPR','SUBCAT','COMPS','VCOMP','UCOMPS'],
+  'SYNSEM.LOC.CAT.HEAD':['VFORM','CAS','MOD','PRD','V1','AUX'],
+  'SYNSEM.LOC.CONT':['HOOK','KEY'],
+  'SYNSEM.LOC.CONT.HOOK':['LTOP','INDEX','XARG'],
+  'SYNSEM.LOC.CONT.KEY':['PRED','ARG0','ARG1','ARG2','ARG3','LBL'],
+  'SYNSEM.NONLOC':['SLASH','REL','QUE']
+ };
+ function pathOf(n){return n.path.join('.').toUpperCase()}
+ function defaultOpen(n){
+  if(!n.parent)return true;
+  const path=pathOf(n);
+  if(mode==='all')return false;
+  if(mode==='sem')return ['SYNSEM.LOC.CONT','SYNSEM.LOC.CONT.HOOK','SYNSEM.LOC.CONT.KEY'].includes(path);
+  if(path==='SYNSEM.LOC.CONT.KEY')return !!field(n,'PRED');
+  return ['SYNSEM','SYNSEM.LOC','SYNSEM.LOC.CAT','SYNSEM.LOC.CAT.HEAD','SYNSEM.LOC.CONT','SYNSEM.NONLOC'].includes(path);
+ }
+ function badge(n){
+  if(!n.tag)return '';
+  const label='Koreferenz '+n.tag+' · '+occurrences.get(n.tag).length+' Vorkommen';
+  return `<button class="av-tag${marked===n.tag?' marked':''}" data-tag="${n.tag}" aria-label="${label}" title="${label}">${n.tag}</button>`;
+ }
+ function typeText(n){
+  const text=resolve(n).type;
+  if(text.startsWith('"'))return '<span class="av-string">'+esc(text)+'</span>';
+  return '<i>'+esc(text)+'</i>';
+ }
+ function toggle(n,html,isOpen,cls=''){
+  const title=(isOpen?'Einklappen':'Aufklappen')+' · '+(pathOf(n)||root.type);
+  return `<button class="av-toggle ${cls}" data-toggle="${n.id}" aria-expanded="${isOpen}" title="${esc(title)}">${html}</button>`;
+ }
+ function shorthand(n,list,ancestors){
+  const visible=list.items.slice(0,mode==='sem'?4:2);
+  const items=visible.map(item=>value(item,ancestors));
+  const remaining=list.items.length-visible.length;
+  if(remaining)items.push(toggle(n,'+'+remaining,false,'av-dots'));
+  const text='<span class="av-angle">⟨</span>'+items.join('<span class="av-sep">, </span>')+'<span class="av-angle">⟩</span>';
+  if(!resolve(n).fields.length)return text;
+  // Keep coindex buttons outside other interactive elements.
+  return `<span class="av-seq" title="${list.diff?'Differenzliste':'Liste'} · ${esc(resolve(n).type)}">${text}</span>`+
+   (remaining?'':toggle(n,'…',false,'av-dots'));
+ }
+ function value(n,ancestors){
+  const v=resolve(n),tag=badge(n),name=typeText(n),path=pathOf(n);
+  if(ancestors.has(v))return tag+name;
+  const open=opened.get(n.id)??defaultOpen(n);
+  const list=mode!=='all'&&!open?sequence(n):null;
+  if(list){
+   const path=new Set(ancestors);path.add(v);
+   return tag+shorthand(n,list,path);
+  }
+  if(!v.fields.length)return tag+name;
+  if(!open)return tag+toggle(n,name,false);
+  const next=new Set(ancestors);next.add(v);
+  let keys=mode==='all'?null:projection[path];
+  if(mode==='sem'&&n===cont)keys=['HOOK','KEY','RELS','HCONS'];
+  if(mode==='core'&&path==='SYNSEM.LOC.CONT.KEY')keys=['PRED'];
+  if(mode==='core'&&path==='SYNSEM.LOC.CAT.HEAD'){
+   keys=keys.filter(k=>!['*undef*','bool'].includes(resolve(field(n,k))?.type));
+  }
+  const fields=keys?keys.map(k=>field(n,k)).filter(Boolean):[];
+  const rest=v.fields.filter(c=>!fields.includes(c));
+  const compact=fields.length>0&&rest.length>0;
+  const reveal=showAll.has(n.id);
+  if(!compact||reveal)fields.push(...rest);
+  const heading=n===root||mode==='sem'&&n===cont?name:toggle(n,name,true);
+  const extra=compact?`<button class="av-more" data-more="${n.id}" aria-expanded="${reveal}" title="${esc(rest.map(c=>c.key).join(', '))}">${reveal?'−':'+'}${rest.length}</button>`:'';
+  const lines=fields.map(c=>`<div class="av-row${focusId===c.id?' found':''}" data-field="${c.id}">
+   <span class="av-attr" title="${esc(c.path.join('.'))}">${esc(c.key.toLowerCase())}</span>
+   <div class="av-value">${value(c,next)}</div></div>`).join('');
+  return tag+`<div class="av-matrix"><div class="av-heading">${heading}${extra}</div><div class="av-table">${lines}</div></div>`;
+ }
+ function render(){
+  const start=mode==='sem'?cont:root;
+  sheet.innerHTML=(mode==='sem'?'<div class="av-path">SYNSEM · LOC · CONT</div>':'')+value(start,new Set());
+  widget.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+ }
+ function reset(next){
+  mode=next;opened.clear();showAll.clear();marked='';focusId=-1;
+  search.value='';links.hidden=true;render();paper.scrollTo(0,0);
+ }
+ function paths(title,matches){
+  links.hidden=false;
+  links.innerHTML=`<div class="av-results"><strong>${esc(title)}</strong><button data-action="clear" aria-label="Auswahl schließen">×</button></div>`+
+  matches.map(n=>`<button data-go="${n.id}"><span>${esc(pathOf(n)||'Wurzel')}</span>${typeText(n)}</button>`).join('');
+ }
+ function reveal(n){
+  mode='all';opened.clear();focusId=n.id;
+  for(let a=n.parent;a;a=a.parent)opened.set(a.id,true);
+  render();
+  const row=sheet.querySelector('.found');
+  if(row){
+   const label=row.querySelector('.av-attr');
+   const pos=label.getBoundingClientRect(),frame=paper.getBoundingClientRect();
+   paper.scrollBy(pos.left-frame.left-56,pos.top-frame.top-frame.height/2);
+  }
+  else paper.scrollTo(0,0);
+ }
+ search.oninput=()=>{
+  const q=search.value.trim().toUpperCase();
+  if(!q){links.hidden=true;return}
+  const hits=values.filter(n=>n.key.toUpperCase().includes(q)||resolve(n).type.toUpperCase().includes(q)||
+    (q.includes('.')&&pathOf(n).includes(q))||(n.tag&&q==='#'+n.tag));
+  paths(hits.length+' Treffer',hits);
+ };
+ search.onkeydown=e=>{if(e.key==='Enter')links.querySelector('[data-go]')?.click()};
+ widget.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const {mode:next,action,go,tag,toggle:id,more}=b.dataset;
+  if(next||action==='reset')return reset(next||mode);
+  if(action==='clear'){
+   links.hidden=true;marked='';focusId=-1;search.value='';render();return;
+  }
+  if(action==='smaller'||action==='larger'){
+   scale=Math.min(170,Math.max(65,scale+(action==='larger'?10:-10)));
+   sheet.style.fontSize=scale+'%';widget.querySelector('output').textContent=scale+' %';return;
+  }
+  if(go!==undefined)return reveal(values[go]);
+  if(tag){
+   marked=tag;search.value='';
+   paths('Koreferenz '+tag+' · '+occurrences.get(tag).length+' Pfade',occurrences.get(tag));
+   sheet.querySelectorAll('[data-tag]').forEach(el=>el.classList.toggle('marked',el.dataset.tag===tag));
+   return;
+  }
+  const old=b.getBoundingClientRect(),selector=id!==undefined?'data-toggle':'data-more';
+  if(id!==undefined)opened.set(+id,b.getAttribute('aria-expanded')!=='true');
+  if(more!==undefined&&!showAll.delete(+more))showAll.add(+more);
+  render();
+  const targets=sheet.querySelectorAll('['+selector+'="'+(id??more)+'"]');
+  const distance=el=>Math.abs(el.getBoundingClientRect().top-old.top);
+  const target=[...targets].sort((a,b)=>distance(a)-distance(b))[0];
+  if(target){
+   const pos=target.getBoundingClientRect();
+   paper.scrollBy(pos.left-old.left,pos.top-old.top);
+   target.focus({preventScroll:true});
+  }
+ };
+ render();
+ return widget;
 }
 function closeDetail(){currentDetail++;$('drawer').hidden=true}
 async function inspect(side,t,pos=0){
  const rank=ranks[side]+1,r=rows[rank-1],n=t.chain[pos];
  const request=++currentDetail, d=$('detail');
  const p=panes[side];
- $('drawer').classList.toggle('left',window.innerWidth>980&&p.stage.getBoundingClientRect().left+p.x+t.x*p.scale>window.innerWidth-495);
+ $('drawer').classList.toggle('left',window.innerWidth>980&&p.stage.getBoundingClientRect().left+p.x+t.x*p.scale>window.innerWidth/2);
  $('drawer').hidden=false;d.scrollTop=0;
  const other=comparing&&structure(rows[ranks[1-side]]);
- d.innerHTML='<h2>'+esc(words(t.node))+'</h2><div class="meta">'+(n.word?'Lexikoneintrag · ':'')+'Analyse '+rank+' · '+esc(n.label)+' · Kante '+n.id+' · Score '+n.score.toFixed(3)+'</div>'+
+ d.innerHTML='<div class="detail-intro"><h2>'+esc(words(t.node))+'</h2><div class="meta">'+(n.word?'Lexikoneintrag · ':'')+'Analyse '+rank+' · '+esc(n.label)+' · Kante '+n.id+' · Score '+n.score.toFixed(3)+'</div><div class="detail-controls">'+
  '<select aria-label="Regel der Phrase">'+t.chain.map((k,i)=>'<option value="'+i+'" '+(pos===i?'selected':'')+'>'+esc((other&&!other.has(signature(k))?'◆ ':'')+k.rule)+'</option>').join('')+'</select>'+
- '<div class="flex">'+(t.branch?'<button id="foldDetail">'+(t.folded?'Phrase ausklappen':'Phrase einklappen')+'</button>':'')+'<button id="copyAVM" disabled>AVM kopieren</button></div>'+
+ '<div class="flex">'+(t.branch?'<button id="foldDetail">'+(t.folded?'Phrase ausklappen':'Phrase einklappen')+'</button>':'')+'<button id="copyAVM" disabled>AVM kopieren</button></div></div></div>'+
  '<p class="meta">Merkmale werden geladen …</p><div class="avm"></div>';
  d.querySelector('select').onchange=e=>inspect(side,t,Number(e.target.value));
  if(t.branch)$('foldDetail').onclick=()=>toggle(side,t);
@@ -467,7 +642,7 @@ async function inspect(side,t,pos=0){
   if(request!==currentDetail)return;
   if(f.udf!==r.udf||!f.avms[n.id])throw Error('Merkmale und Ableitung stimmen nicht überein.');
   const raw=f.avms[n.id];
-  d.querySelector('p').textContent='Gleiche Nummern markieren gemeinsam genutzte Werte. Pfeile öffnen weitere Merkmale.';
+  d.querySelector('p').hidden=true;
   $('copyAVM').disabled=false;
   $('copyAVM').onclick=async e=>{
    try{await navigator.clipboard.writeText(raw);e.target.textContent='Kopiert'}catch{e.target.textContent='Kopieren fehlgeschlagen'}
@@ -481,6 +656,7 @@ function dialog(title,body){
 $('help').onclick=()=>dialog('ACE Explorer',`
 <p>Gib einen deutschen Satz ein und drücke <b>Enter</b>. ACE läuft auf diesem Mac. Ein neuer Satz ersetzt das aktuelle Ergebnis.</p>
 <p><b>Syntaxbaum</b> · Mit − und + klappst du Phrasen zu und auf. Ein Klick auf eine Wortform öffnet direkt den Lexikoneintrag dieser Analyse. Ein Klick auf den Knoten zeigt seine Merkmale. „Kompakt“ fasst Regeln mit nur einer Tochter zusammen. Im Merkmalsfenster kannst du jede dieser Regeln einzeln wählen.</p>
+<p><b>Merkmalsmatrix</b> · „Kern“ zeigt eine Auswahl. +N blendet weitere Attribute ein. Kursive Typen öffnen Teilmatrizen. Ein Klick auf eine gerahmte Nummer zeigt alle zugehörigen Pfade. „Alle Merkmale“ zeigt auch die Listenstruktur von ACE. Suche nach Attribut, Typ, Pfad oder #Nummer.</p>
 <p><b>Navigation</b> · Ziehe den Baum zum Verschieben. Horizontal scrollst du mit dem Trackpad, der Leiste unter dem Baum oder Umschalt + Mausrad. Strg + Mausrad zoomt. Das Rahmensymbol passt den Baum ein.</p>
 <p><b>Vergleichen</b> · Wähle A und B über den Bäumen. Farbe kennzeichnet Unterschiede bei Regel, Kategorie, Wortspanne oder Tochtergrenzen, auch in kompakten Knoten. ◆ markiert abweichende Regeln im Auswahlmenü.</p>
 <p><b>Semantik</b> · Eine MRS-Gruppe enthält exakt gleiche semantische Ausgaben. Die Reihenfolge folgt dem ACE-Score, der keine Wahrscheinlichkeit ist. Die Grammatik kann unplausible Analysen bevorzugen.</p>
@@ -505,6 +681,11 @@ $('export').onclick=()=>{
 };
 $('close').onclick=()=>$('dialog').close();
 $('dismiss').onclick=closeDetail;
+$('maximize').onclick=()=>{
+ const expanded=$('drawer').classList.toggle('wide');
+ $('maximize').textContent=expanded?'Verkleinern':'Vollbild';
+ $('maximize').setAttribute('aria-pressed',String(expanded));
+};
 $('mode').onchange=()=>{folds.forEach(f=>f.clear());render()};
 $('examples').onclick=()=>$('samples').hidden=!$('samples').hidden;
 for(const text of examples){
@@ -513,7 +694,7 @@ for(const text of examples){
 }
 document.addEventListener('click',e=>{
  if(!e.target.closest('#examples,#samples'))$('samples').hidden=true;
- if(!e.target.closest('#drawer,.node,.lexeme,dialog'))closeDetail();
+ if(!e.composedPath().includes($('drawer'))&&!e.target.closest('.node,.lexeme,dialog'))closeDetail();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDetail();$('samples').hidden=true}});
 $('compare').onclick=()=>{comparing=!comparing;folds.forEach(f=>f.clear());render()};
