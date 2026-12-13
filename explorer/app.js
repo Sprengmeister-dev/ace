@@ -235,7 +235,7 @@ function render(){
   '<span><i class="dot" style="background:#5554e8"></i>Nur A</span><span><i class="dot" style="background:#dd782a"></i>Nur B</span><span>Gemeinsame Regeln in Grau</span>':
   Object.values(palette).slice(0,4).map(([name,color])=>'<span><i class="dot" style="background:'+color+'"></i>'+name+'</span>').join(''))+
   '<span class="hint">Wort · Lexikoneintrag &nbsp; Knoten · Merkmale &nbsp; ⊖ · Phrase einklappen</span>':
-  (comparing?(same?'Die MRS-Strukturen stimmen überein. ':'Die MRS-Ausgaben unterscheiden sich. '):'')+(view==='mrs'?'Variable anklicken, um Bezüge zu markieren.':'Originalausgabe von ACE');
+  (comparing?(same?'Die MRS-Strukturen stimmen überein. ':'Die MRS-Ausgaben unterscheiden sich. '):'')+(view==='mrs'?(semanticMode==='simple'?'Baustein anklicken, um seine Rolle zu verstehen.':'Variable anklicken, um Bezüge zu markieren.'):'Originalausgabe von ACE');
  changes=[];changeIndex=-1;
  if(view==='tree'){
   fit(false);
@@ -557,31 +557,7 @@ function textPanel(panel,r){
  if(view==='raw'){
   area.innerHTML='<h3 tabindex="0" data-term="MRS">SimpleMRS</h3><pre>'+esc(r.mrs)+'</pre><h3 tabindex="0" data-term="UDF">Ableitung · UDF</h3><pre>'+esc(r.udf)+'</pre>';return;
  }
- // Escape every data fragment before placing the original notation in spans.
- function annotated(text){
-  return esc(text).replace(/([\w-]+):\s+([\w+-]+)/g,
-   '<span tabindex="0" data-term="$1" data-v="$2">$&</span>');
- }
- const m=r.mrs;
- const props=new Map();
- for(const a of m.matchAll(/\b([a-z]\d+) \[ [a-z] ([^\]]+)\]/g))props.set(a[1],a[2]);
- const fields=m.replace(/\[ [a-z] [^\]]+\]/g,'');
- const rels=[...fields.matchAll(/\[ "?([^"\s]+?)"?<(-?\d+):(-?\d+)> ([^\]]+)\]/g)];
- area.innerHTML='<h3 tabindex="0" data-term="MRS">MRS '+r.group+' · '+rels.length+' Relationen</h3><div class="meta">'+annotated(fields.split('RELS:')[0].slice(1))+'</div>'+
- rels.map(([,name,a,b,args])=>{
-   const w=+a<0?'–':Array.from(result.sentence).slice(+a,+b).join('');
-   return '<div class="rel"><span class="word">'+esc(w)+'</span><code tabindex="0" data-term="PRED">'+esc(name)+'</code><div class="args">'+
-    [...args.matchAll(/([\w-]+):\s*("[^"]*"|\S+)/g)].map(([,key,v])=>'<button class="arg" data-v="'+esc(v)+'" data-props="'+esc(props.get(v)||'')+'" data-term="'+esc(key)+'">'+esc(key+' '+v)+'</button>').join('')+'</div></div>';
- }).join('')+'<p class="meta" data-term="HCONS" tabindex="0">Skopusbedingungen</p><pre>'+esc(m.split('HCONS:')[1]||'–').replace(/h\d+ qeq h\d+/g,'<span tabindex="0" data-term="qeq">$&</span>')+'</pre><div class="var"></div>';
- let selected;
- area.onclick=e=>{
-  if(!e.target.matches('.arg'))return;
-  selected=selected===e.target.dataset.v?null:e.target.dataset.v;
-  area.querySelectorAll('.arg').forEach(b=>b.classList.toggle('mark',selected===b.dataset.v));
-  area.querySelectorAll('.rel').forEach(b=>b.classList.toggle('hit',!!b.querySelector('.mark')));
-  area.querySelector('.meta').innerHTML=selected?esc(selected)+' · '+annotated(props.get(selected)||'Alle Vorkommen markiert'):annotated(fields.split('RELS:')[0].slice(1));
-  translateUI(area);
- };
+ showSemantics(area,r);
 }
 // Parse ACE's LUI notation once. A reference has its own occurrence path,
 // but resolves to the same typed value as the numbered definition.
@@ -860,7 +836,8 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Merkmalsmatrix</b> · „Kern“ zeigt eine Auswahl. +N blendet weitere Attribute ein. Kursive Typen öffnen Teilmatrizen. Ein Klick auf eine gerahmte Nummer zeigt alle zugehörigen Pfade. „Alle Merkmale“ zeigt auch die Listenstruktur von ACE. Suche nach Attribut, Typ, Pfad oder #Nummer.</p>
 <p><b>Navigation</b> · Ziehe den Baum zum Verschieben. Horizontal scrollst du mit dem Trackpad, der Leiste unter dem Baum oder Umschalt + Mausrad. Strg + Mausrad zoomt. Das Rahmensymbol passt den Baum ein.</p>
 <p><b>Vergleichen</b> · Wähle A und B über den Bäumen. Farbe kennzeichnet Unterschiede bei Regel, Kategorie, Wortspanne oder Tochtergrenzen, auch in kompakten Knoten. ◆ markiert abweichende Regeln im Auswahlmenü.</p>
-<p><b>Semantik</b> · „Alle Analysen“ zeigt sämtliche Ableitungen. „Eine je Bedeutung“ zeigt die erste Analyse jeder MRS-Gruppe mit ihrem ursprünglichen Rang. „Gruppiert“ lässt dich die Varianten aufklappen. Beim Vergleich der Strukturen bleiben Variablennummern, Reihenfolge der Relationen und Textpositionen unberücksichtigt. Rollen, Eigenschaften und Bezüge müssen übereinstimmen. Der JSON-Export enthält immer alle geladenen Analysen. Die Reihenfolge folgt dem ACE-Score, der keine Wahrscheinlichkeit ist. Die Grammatik kann unplausible Analysen bevorzugen.</p>
+<p><b>Semantik</b> · Wähle einen Baustein im Schaubild. Unter „Blick hinter die Kulissen“ siehst du die zugehörigen ACE-Daten. Die farbigen Kennungen verbinden die Einträge. Bei längeren Sätzen verbinden nummerierte Links die Teile. „Alle Beziehungen und ihre Reichweite“ erklärt auch Bezüge ohne eigenes Wort. „Offen“ bedeutet, dass diese Lesart keinen eindeutigen Bezug liefert. „MRS im Detail“ zeigt die technische Darstellung.</p>
+<p><b>Lesarten</b> · „Alle Analysen“ zeigt sämtliche Ableitungen. „Eine je Bedeutung“ zeigt die erste Analyse jeder MRS-Gruppe mit ihrem ursprünglichen Rang. „Gruppiert“ lässt dich die Varianten aufklappen. Beim Vergleich der Strukturen bleiben Variablennummern, Reihenfolge der Relationen und Textpositionen unberücksichtigt. Rollen, Eigenschaften und Bezüge müssen übereinstimmen. Der JSON-Export enthält immer alle geladenen Analysen. Die Reihenfolge folgt dem ACE-Score, der keine Wahrscheinlichkeit ist. Die Grammatik kann unplausible Analysen bevorzugen.</p>
 <p>ACE 0.9.34 · GG (1311) · bis 500 Analysen pro Satz</p>`,`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
 <p><b>Syntax tree</b> · Use − and + to collapse and expand phrases. Select a word to open its lexical entry, or a node to see its features. Compact mode groups rules with a single child. Choose each rule separately in the feature panel.</p>
@@ -869,7 +846,8 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Feature matrix</b> · Core shows selected features. +N reveals more. Select an italic type to open its matrix or a boxed number to see all paths sharing that value. All features includes the internal list structure. Search by feature, type, path or #number.</p>
 <p><b>Navigation</b> · Drag the tree to move it. Scroll horizontally with the trackpad, the bar below the tree or Shift + mouse wheel. Ctrl + mouse wheel zooms. The frame icon fits the tree to the window.</p>
 <p><b>Compare</b> · Select A and B above the trees. Colors show differences in rules, categories, word spans or child boundaries, including compact nodes. ◆ marks differing rules in the menu.</p>
-<p><b>Semantics</b> · “All analyses” shows every derivation. “One per meaning” shows the first analysis of each MRS group with its original rank. “Grouped” lets you expand each group. Structural comparison ignores variable numbering, relation order and character offsets. Roles, properties and links must match. JSON always includes all loaded analyses. ACE ranks analyses by score, which is not a probability. The grammar may prefer implausible readings.</p>
+<p><b>Semantics</b> · Select a block in the diagram. Open “Behind the scenes” to see the supporting ACE data. Highlighted identifiers link the entries. Follow numbered links between parts of longer sentences. “All relations and their scope” also includes relations without a word of their own. “Unspecified” means that the reading leaves the referent open. “MRS details” shows the technical representation.</p>
+<p><b>Readings</b> · “All analyses” shows every derivation. “One per meaning” shows the first analysis of each MRS group with its original rank. “Grouped” lets you expand each group. Structural comparison ignores variable numbering, relation order and character offsets. Roles, properties and links must match. JSON always includes all loaded analyses. ACE ranks analyses by score, which is not a probability. The grammar may prefer implausible readings.</p>
 <p>ACE 0.9.34 · GG (1311) · up to 500 analyses per sentence</p>`));
 function download(name,text,type){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type}));

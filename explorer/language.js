@@ -100,6 +100,7 @@ function english(s){
   .replace(/· Alle Vorkommen markiert$/,'· All occurrences highlighted')
   .replace(/^Die MRS-Strukturen stimmen überein\./,'The MRS structures match.')
   .replace(/^Die MRS-Ausgaben unterscheiden sich\./,'The MRS outputs differ.')
+  .replace(/Baustein anklicken, um seine Rolle zu verstehen\.$/,'Select a block to understand its role.')
   .replace(/Variable anklicken, um Bezüge zu markieren\.$/,'Select a variable to highlight its links.')
   .replace(/Originalausgabe von ACE$/,'Original ACE output')
   .replace(/^Koreferenz /,'Shared value ').replace(/ Pfade$/,' paths').replace(/ Vorkommen$/,' occurrences')
@@ -139,6 +140,7 @@ function initLanguage(){
     language=code;
     try{localStorage.setItem('ace.language',code)}catch{}
     apply();
+    if(view==='mrs')render();
    };
    container.append(b);
   }

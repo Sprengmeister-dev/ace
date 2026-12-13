@@ -1,0 +1,684 @@
+'use strict';
+// SimpleMRS as emitted by ACE. Keep spans in Unicode code points and compare
+// variable IDs only inside a reading. The unmodified string stays in Raw data.
+function readMeaning(mrs,sentence){
+ const chars=Array.from(sentence),props=new Map(),rels=[],scope=new Map();
+ const fields=mrs.replace(/"(?:\\.|[^"\\])*"|\b([a-z]\d+) \[ [a-z] ([^\]]+)\]/g,(s,id,body)=>{
+  if(!id)return s;
+  props.set(id,body.trim());return id;
+ });
+ const [header,body='']=fields.split('RELS:');
+ const [list,hcons='']=body.split('HCONS:');
+ for(const match of hcons.matchAll(/(h\d+) qeq (h\d+)/g))scope.set(match[1],match[2]);
+ for(const [,predicate,start,end,raw] of list.matchAll(/\[\s*("(?:\\.|[^"\\])*"|[^"\s<]+)(?:<(-?\d+):(-?\d+)>)?\s+((?:"(?:\\.|[^"\\])*"|[^"\]])*)\]/g)){
+  const args=Array.from(raw.matchAll(/([\w-]+):\s*("(?:\\.|[^"\\])*"|\S+)/g),m=>[m[1],m[2]]);
+  const a=Number(start??-1),b=Number(end??-1),name=predicate.replace(/^"|"$/g,'').trim();
+  const role=Object.fromEntries(args.map(([k,v])=>[k.toUpperCase(),v]));
+  const [,lemma,pos,frame='']=name.match(/^_?(.+?)_(n|v|a|p|q|coord|x)(?:_(.+))?_rel$/)||[];
+  const word=a>=0&&b>a&&b<=chars.length?chars.slice(a,b).join(''):'';
+  rels.push({name,a,b,word,lemma,pos,frame,args,...role});
+ }
+ return {header:header.slice(1),index:header.match(/INDEX:\s*(\w+)/)?.[1],props,rels,scope,hcons,chars};
+}
+
+const meaningCache=new WeakMap();
+function meaningOf(row){
+ if(!meaningCache.has(row)){
+  const m=readMeaning(row.mrs,result.sentence);
+  m.clauses=clauseSpans(row.tree,m.chars);
+  meaningCache.set(row,m);
+ }
+ return meaningCache.get(row);
+}
+
+// Use the selected derivation for literal clause boundaries (including "dass",
+// relative pronouns and auxiliaries). The MRS determines the semantic links.
+function clauseSpans(tree,chars){
+ const spans=[];
+ function scan(node){
+  if(!node.children.length){
+   const offsets=[...(node.avm||[]).join(' ').matchAll(/\+FROM "(\d+)" \+TO "(\d+)"/g)];
+   return offsets.length?[+offsets[0][1],+offsets.at(-1)[2]]:null;
+  }
+  const parts=node.children.map(scan).filter(Boolean);
+  if(!parts.length)return null;
+  const a=parts[0][0],b=parts.at(-1)[1];
+  if(/^(RC|CP)($|[-/])/.test(node.label)&&b>a)spans.push({a,b,label:node.label,text:chars.slice(a,b).join('').trim()});
+  return [a,b];
+ }
+ if(tree)scan(tree);
+ return spans;
+}
+
+// Traverse handles through negation, qeq and coordination. Keep the path
+// available as evidence. No anaphora or semantic role is inferred by proximity.
+function semanticGraph(m){
+ const {rels,index,scope}=m;
+ const neg=r=>r.lemma==='neg'&&r.pos==='a';
+ const coord=r=>!!r['L-INDEX']&&!!r['R-INDEX'];
+ const tag=rels.find(r=>r.name==='q-tag'&&r.ARG0===index);
+ const target=id=>scope.get(id)||id;
+ const labels=new Set(),indices=new Set([index]);
+ for(const r of rels){
+  if(coord(r)){
+   indices.add(r['L-INDEX']);indices.add(r['R-INDEX']);
+  }
+  for(const [key,val] of r.args)if(/^ARG[1-9]$/.test(key)&&/^h/.test(val))labels.add(target(val));
+ }
+ const events=rels.filter(r=>r.pos==='v'||r.name==='unspec_loc_rel'||
+   (r.pos==='a'&&!neg(r)&&(indices.has(r.ARG0)||
+     (labels.has(r.LBL)&&/^x/.test(r.ARG1)&&!rels.some(n=>n.pos==='n'&&n.LBL===r.LBL&&n.ARG0===r.ARG1)))));
+ const byIndex=id=>events.find(r=>r.ARG0===id);
+ function resolve(id,seen=new Set()){
+  if(!id||seen.has(id))return [];
+  seen.add(id);
+  const found=rels.filter(r=>r.LBL===target(id)||r.ARG0===id);
+  const direct=found.filter(r=>events.includes(r));
+  if(direct.length)return direct.map(v=>({v,path:[]}));
+  const bridge=found.find(r=>neg(r)||coord(r)||r===tag);
+  if(!bridge)return [];
+  const next=coord(bridge)?[bridge['L-INDEX'],bridge['R-INDEX']]:[bridge.ARG1];
+  return next.flatMap(k=>resolve(k,seen).map(x=>({v:x.v,path:[bridge,...x.path]})));
+ }
+ const roots=resolve(index);
+ const main=byIndex(index)||roots[0]?.v;
+ if(main)events.unshift(...events.splice(events.indexOf(main),1));
+ return {neg,coord,tag,events,resolve,main,roots};
+}
+
+// Choose a question only when the reading supplies its premise.
+function meaningHeading(m,cards,items,tag,attr){
+ const root=cards.find(c=>c.v.ARG0===m.index);
+ const force=attr(m.index,'SF');
+ if(tag)return L('Was soll bestätigt werden?','What is being confirmed?');
+ if(root?.v.name==='unspec_loc_rel'&&force==='ques')return L('Welcher Ort ist gesucht?','Which location is being asked about?');
+ if(cards.length>1)return L('Wie hängen die Satzteile zusammen?','How do the parts of the sentence connect?');
+ if(force==='ques')return L('Wonach wird gefragt?','What is being asked?');
+ if(force==='comm')return L('Wozu wird aufgefordert?','What is being requested?');
+ if(!root)return L('Bedeutung und Bezüge','Meaning and connections');
+ if(root.action.children.some(n=>n.kind==='negative')||m.rels.some(r=>r.pos==='q'&&r.lemma==='kein'))
+  return L('Was wird verneint?','What is negated?');
+ if(root.v.pos==='a')return L('Welche Eigenschaft wird beschrieben?','Which property is described?');
+ const mods=items.filter(n=>n.attachment);
+ if(mods.length===1)return L('Worauf bezieht sich „'+mods[0].text+'“?','What does “'+mods[0].text+'” refer to?');
+ if(mods.length>1)return L('Worauf beziehen sich die Angaben?','What do the modifiers describe?');
+ if(force==='prop'&&root.cols[0].kind==='person'&&root.v.frame.startsWith('n-'))
+  return L('Was wird über „'+root.cols[0].text+'“ ausgesagt?','What is said about “'+root.cols[0].text+'”?');
+ return L('Bedeutung und Bezüge','Meaning and connections');
+}
+
+// Derive the displayed links from shared MRS arguments, never from word order.
+// Only merge adjacent, overt determiners and attributes of the same referent.
+function meaningMap(m,{withLedger=true}={}){
+ const {rels,scope,index,props,chars}=m;
+ const {neg,coord,tag,events,resolve,main,roots}=semanticGraph(m);
+ const at=id=>id&&(rels.find(r=>r.ARG0===id&&(r.pos==='n'||coord(r)||/^(named|abstr_nom|person|place|thing|time)_rel$/.test(r.name)))||
+              rels.find(r=>r.ARG0===id&&r.pos!=='q'&&r.word));
+ const clean=s=>s.replace(/[,.;:!?]+$/u,'').trim();
+ const span=(a,b)=>clean(chars.slice(a,b).join(''));
+ const sentencePart=r=>clean(r.word)||r.CARG?.replace(/^"|"$/g,'')||r.lemma||'';
+ const entity=(r,seen=new Set())=>{
+  if(coord(r)){
+   if(seen.has(r))return '';
+   seen.add(r);
+   const left=at(r['L-INDEX']),right=at(r['R-INDEX']);
+   const a=left&&entity(left,seen),b=right&&entity(right,seen);
+   return a&&b?[a,clean(r.word)||'+',b].join(' '):a||b||'';
+  }
+  if(r.a<0){
+   const word=rels.find(x=>x.ARG0===r.ARG0&&x.word);
+   if(word)return sentencePart(word);
+   const wh=rels.some(q=>q.lemma==='wh'&&q.ARG0===r.ARG0);
+   if(wh)return ({person_rel:L('Welche Person?','Which person?'),place_rel:L('Welcher Ort?','Which place?'),
+    time_rel:L('Welcher Zeitpunkt?','What time?')})[r.name]||L('Gesuchte Größe','Unknown value');
+   if(r.name==='abstr_nom_rel')return L('Bezugsgröße im Nebensatz','Referent in the subordinate clause');
+   if(r.lemma==='pron')return L('Nicht genannt','Not expressed');
+  }
+  let a=r.a;
+  const parts=rels.filter(x=>x.a>=0&&x.a<a&&((x.pos==='q'&&x.ARG0===r.ARG0)||
+    (x.pos==='a'&&x.ARG1===r.ARG0&&x.LBL===r.LBL))).sort((x,y)=>y.a-x.a);
+  for(const p of parts)if(p.b<=a&&!chars.slice(p.b,a).join('').trim()&&!/[,;]$/.test(p.word))a=p.a;
+  return a>=0?span(a,r.b):sentencePart(r);
+ };
+ const attr=(id,k)=>props.get(id)?.match(new RegExp('(?:^| )'+k+': (\\S+)'))?.[1];
+ const cards=[],items=[];
+ function item(kind,label,text,tip,proof,id){
+  const node={kind,label,text,tip,proof:[...new Set(proof.filter(Boolean))],id,n:items.length,children:[]};
+  items.push(node);return node;
+ }
+ const quote=s=>L('„'+s+'“','“'+s+'”');
+ const eventName=r=>sentencePart(r)||L('Vorgang','Event');
+ const actor=L('Wer oder was?','Who or what?');
+ const cases={n:actor,a:L('Wen oder was?','Whom or what?'),d:L('Wem?','To whom?'),g:L('Wessen?','Whose?')};
+ const passiveOf=v=>rels.find(r=>r.name==='parg_d_rel'&&r.ARG1===v.ARG0);
+ const roleLabel=(v,n)=>{
+  if(passiveOf(v)&&n===1)return L('Von wem?','By whom?');
+  if(passiveOf(v)?.ARG2===v['ARG'+n])return L('Wer oder was?','Who or what?');
+  if(v.frame.startsWith('modal')&&n===1)return actor;
+  if(v.pos==='a'||v.name==='unspec_loc_rel')return L('Worum geht es?','What is described?');
+  // GG orders individual arguments before clausal handles in some frames
+  // (e.g. erzählen_n-h-d has ARG2 = recipient, ARG3 = content).
+  const slots=v.frame.split('-').filter(x=>!['h','haben','sein'].includes(x));
+  const c=slots[Object.keys(v).filter(k=>/^ARG[1-9]$/.test(k)&&+k[3]<n&&/^[xi]/.test(v[k])).length];
+  return cases[c]||L('Beteiligt','Participant');
+ };
+ function participant(v,n){
+  const id=v['ARG'+n];
+  if(!id)return;
+  const arg=at(id);
+  if(arg&&/^x/.test(id)){
+   const prep=rels.find(r=>r.pos==='p'&&r.frame==='sel'&&r.ARG2===id&&!(r.lemma==='von'&&passiveOf(v))&&r.word);
+   const text=prep&&prep.b<=arg.a?span(prep.a,arg.b):entity(arg);
+   if(!text)return;
+   const label=prep?L('Ergänzung mit „'+sentencePart(prep)+'“','Complement with “'+sentencePart(prep)+'”'):roleLabel(v,n);
+   const determiner=rels.find(r=>r.pos==='q'&&r.ARG0===id&&r.word);
+   const kind=determiner?.lemma;
+   const detail={
+    def:L('Der bestimmte Artikel verweist auf etwas, das man im Zusammenhang erkennen kann.','The definite article points to something identifiable in context.'),
+    ein:L('Der unbestimmte Artikel führt eine Person oder Sache ein.','The indefinite article introduces a person or thing.'),
+    kein:L('Das Wort '+quote(determiner?.word)+' verneint die ganze Wortgruppe.','The word '+quote(determiner?.word)+' negates the whole noun phrase.')
+   }[kind];
+   const info=!label.endsWith('?')?L(quote(text)+' ist eine Ergänzung zu '+quote(eventName(v))+'.',quote(text)+' is a complement of '+quote(eventName(v))+'.'):L('Bei '+quote(eventName(v))+' beantwortet '+quote(text)+' die Frage „'+label+'“.',
+                'For '+quote(eventName(v))+', '+quote(text)+' answers the question “'+label+'”.');
+   return item('person',label,text,[info,detail].filter(Boolean).join(' '),[arg,v,determiner,prep],id);
+  }
+  if(/^h/.test(id)){
+   const branches=resolve(id).filter(o=>o.v!==v);
+   if(!branches.length)return;
+   const modal=v.frame.startsWith('modal');
+   const text=branches.map(x=>eventName(x.v)).join(' · ');
+   const node=item('clause',modal?L('Welcher Vorgang?','Which event?'):L('Welcher Inhalt?','What content?'),text,
+    L('Der Teil mit '+quote(text)+' gibt den Inhalt von '+quote(eventName(v))+' an.',
+      'The part containing '+quote(text)+' gives the content of '+quote(eventName(v))+'.'),
+    [v,...branches.flatMap(x=>[...x.path,x.v])],id);
+   node.targets=branches.map(x=>x.v);
+   return node;
+  }
+  if(/^[ixu]/.test(id)&&v.pos==='v'){
+   const node=item('open',roleLabel(v,n),L('Offen','Unspecified'),
+    L('Für diese Rolle nennt ACE in dieser Lesart keinen eindeutigen Bezug.',
+      'ACE leaves this role unbound in this reading.'),[v],id);
+   node.slot='ARG'+n;
+   return node;
+  }
+ }
+ for(const v of events){
+  const loc=v.name==='unspec_loc_rel',adj=v.pos==='a';
+  const cols=[];
+  const first=participant(v,1);
+  if(first&&first.kind!=='clause')cols.push(first);
+  const name=eventName(v);
+  const action=item('event',loc?L('Gesucht','Requested'):adj?L('Wie ist es?','What is it like?'):L('Was passiert?','What happens?'),
+   loc?L('Ort','Location'):name,
+   loc?L('Die Frage sucht den Ort des genannten Gegenstands.','The question asks for the location of the named item.'):
+   adj?L('Dieses Wort beschreibt eine Eigenschaft.','This word describes a property.'):
+   L('Das Verb '+quote(name)+' verbindet die Beteiligten. Seine Grundform ist '+quote(v.lemma)+'.',
+     'The verb '+quote(name)+' connects the participants. Its dictionary form is '+quote(v.lemma)+'.'),[v],v.ARG0);
+  cols.push(action);
+  if(first?.kind==='clause')cols.push(first);
+  for(const i of Object.keys(v).filter(k=>/^ARG[2-9]$/.test(k)).map(k=>+k[3]).sort()){
+   if(loc&&i===2)continue;
+   const other=participant(v,i);
+   if(other)cols.push(other);
+  }
+  const passive=passiveOf(v);
+  if(passive&&cols.length>1){
+   // Display the German passive in surface order, preserving the MRS roles.
+   const patient=cols.find(c=>c.id===passive.ARG2);
+   if(patient&&first&&first.kind==='person'&&patient!==first){
+    cols.splice(cols.indexOf(patient),1);cols.splice(cols.indexOf(first),1);
+    cols.unshift(patient);cols.push(first);
+    const by=rels.find(r=>r.lemma==='von'&&r.ARG2===first.id);
+    if(by&&by.a>=0&&by.b<=first.proof[0].a){
+     first.text=span(by.a,first.proof[0].b);first.proof.push(by);
+     first.tip=L(quote(first.text)+' nennt die handelnde Person oder Ursache im Passiv.',quote(first.text)+' identifies the actor or cause in the passive.');
+    }
+   }
+  }
+  const features=[];
+  if(passive&&attr(v.ARG0,'--PSV')==='apsv')features.push(L('Passiv','Passive'));
+  if(attr(v.ARG0,'PERF')==='+')features.push(L('Perfekt','Perfect'));
+  else if(attr(v.ARG0,'TENSE')==='pres')features.push(L('Gegenwart','Present'));
+  else if(['past','pst'].includes(attr(v.ARG0,'TENSE')))features.push(L('Vergangenheit','Past'));
+  const clause=m.clauses?.find(s=>s.a<=v.a&&v.b<=s.b);
+  cards.push({v,action,cols,features,clause,links:[]});
+ }
+ // A prepositional phrase can itself contain another modifier. Index its
+ // object as a possible attachment point, including when it occurs later
+ // in the MRS list. Repeated passes stop when no new objects are reachable.
+ const anchors=cards.flatMap(c=>c.cols.filter(n=>n.kind==='person'||n.kind==='event')
+    .map(n=>({node:n,ref:n.proof[0],text:n.text,id:n.id})));
+ function anchorFor(id,r){
+  return anchors.filter(a=>a.id===id).sort((a,b)=>
+   Number(b.ref.LBL===r.LBL)-Number(a.ref.LBL===r.LBL)||Math.abs(a.ref.a-r.a)-Math.abs(b.ref.a-r.a))[0];
+ }
+ const pending=new Set(rels.filter(r=>r.pos==='p'&&r.frame!=='sel'&&r.word));
+ for(let previous=-1;pending.size&&pending.size!==previous;){
+  previous=pending.size;
+  for(const r of pending){
+   const object=at(r.ARG2),anchor=anchorFor(r.ARG1,r);
+   if(!anchor||!object||object.a<r.b)continue;
+   pending.delete(r);
+   const {node:target,ref:host,text:hostText}=anchor,isEvent=target.kind==='event';
+   const text=coord(object)?sentencePart(r)+' '+entity(object):span(r.a,object.b);
+   const label=r.frame.startsWith('loc')?L('Wo?','Where?'):r.frame.startsWith('dir')?L('Wohin?','Where to?'):
+     isEvent?L('Zum Vorgang','About the event'):L('Zur Wortgruppe','About the noun');
+   const inline=host.b<=r.a&&!chars.slice(host.b,r.a).join('').trim();
+   let tip=isEvent?L('Die Angabe beschreibt den Vorgang '+quote(hostText)+' näher.',
+                    'The phrase adds detail to the event '+quote(hostText)+'.'):
+     L('Die Angabe beschreibt '+quote(hostText)+' näher.', 'The phrase describes '+quote(hostText)+'.');
+   if(!isEvent&&inline)tip+=L(' Zusammen bilden sie die Gruppe '+quote(hostText+' '+text)+'.',
+                               ' Together they form the phrase '+quote(hostText+' '+text)+'.');
+   if(isEvent&&r.lemma==='mit'){
+    tip+=L(' „Mit“ kann ein Hilfsmittel oder eine Begleitung angeben.',
+           ' “Mit” can indicate an instrument or a companion.');
+    // Give an illustrative question only when the entire simple clause can
+    // be recovered without inflecting words or silently dropping negation.
+    const card=cards.find(c=>c.action===target);
+    if(cards.length===1&&card.cols.length===3&&host.frame.startsWith('n-a-')&&
+       !passiveOf(host)&&!rels.some(neg)&&!tag&&attr(host.ARG0,'SF')==='prop'){
+     const [who,,what]=card.cols;
+     const clause=who.text+' '+hostText+' '+what.text;
+     if(span(0,r.a)===clause&&span(r.a,chars.length)===text){
+      const subject=who.text.replace(/^(Der|Die|Das|Ein|Eine|Er|Ich|Wir|Du|Es|Sie)\b/,x=>x.toLowerCase());
+      const q=quote('Womit '+hostText+' '+subject+' '+what.text+'?');
+      tip=L('Wenn ein Hilfsmittel gemeint ist, beantwortet der Zusatz die Frage '+q,
+            'It describes the verb '+quote(hostText)+'. If an instrument is meant, the phrase answers the question '+q);
+     }
+    }
+   }
+   const node=item('extra',label,text,tip,[r,host,object],r.ARG1);
+   node.attachment={key:[r.a,r.b,r.name].join('/'),target:hostText,anchor:host.a};
+   target.children.push(node);
+   anchors.push({node,ref:object,text:entity(object),id:r.ARG2});
+  }
+
+ }
+ for(const r of rels){
+  if(r.name==='poss_rel'){
+   const anchor=anchorFor(r.ARG1,r),owner=at(r.ARG2);
+   if(anchor&&owner){
+    const det=rels.find(q=>q.pos==='q'&&q.ARG0===r.ARG1&&q.word);
+    const text=owner.word?entity(owner):det?sentencePart(det):L('Bezug offen','Unresolved');
+    const tip=owner.word?L(quote(text)+' gibt an, zu wem oder was '+quote(anchor.text)+' gehört.',
+     quote(text)+' specifies who or what '+quote(anchor.text)+' belongs to.'):
+     L('Das Besitzverhältnis ist markiert. Auf wen sich '+quote(text)+' bezieht, lässt diese Analyse offen.',
+       'A possessive relation is present. This reading leaves the referent of '+quote(text)+' open.');
+    anchor.node.children.push(item('extra',L('Wessen?','Whose?'),text,tip,[r,owner,anchor.ref,det],r.ARG1));
+   }
+  }
+  if(r.pos==='a'&&!neg(r)&&!events.includes(r)&&r.word){
+   const anchor=anchorFor(r.ARG1,r);
+   if(anchor&&!anchor.text.split(/\s+/).includes(sentencePart(r))){
+    anchor.node.children.push(item('extra',L('Beschreibung','Description'),sentencePart(r),
+     L(quote(sentencePart(r))+' beschreibt '+quote(anchor.text)+' näher.',
+       quote(sentencePart(r))+' adds detail to '+quote(anchor.text)+'.'),[r,anchor.ref],r.ARG1));
+   }
+  }
+  if(neg(r)){
+   for(const {v,path} of resolve(r.ARG1)){
+    const card=cards.find(c=>c.v===v);
+    card.action.children.push(item('negative',L('Verneinung','Negation'),sentencePart(r)||L('nicht','not'),
+    L('Die Verneinung bezieht sich auf den Teil mit '+quote(card.action.text)+'.',
+      'The negation applies to the part containing '+quote(card.action.text)+'.'),[r,...path,card.v],r.ARG1));
+   }
+  }
+  if(r.name==='subord_rel'){
+   const card=cards.find(c=>c.v.ARG0===r.ARG1);
+   const adverb=rels.find(x=>x.pos==='a'&&x.LBL===r.ARG2&&x.word&&!neg(x)&&!events.includes(x));
+   if(card&&adverb)card.action.children.push(item('extra',L('Nähere Angabe','More detail'),sentencePart(adverb),
+    L(quote(sentencePart(adverb))+' ergänzt '+quote(card.action.text)+'.',quote(sentencePart(adverb))+' adds detail to '+quote(card.action.text)+'.'),
+    [card.v,r,adverb],r.ARG1));
+  }
+ }
+ // Build explicit links between propositions. Syntax supplies quotations,
+ // while each edge must be supported by the current reading's own relations.
+ const cardOf=v=>cards.find(c=>c.v===v);
+ function connect(parent,child,label,tip,proof,id){
+  if(!child||child===parent)return;
+  const link=item('link',label,parent?parent.action.text:label,tip,proof,id);
+  link.to=parent;
+  child.links.push(link);
+  if(parent&&!child.parent&&child.v!==main)child.parent=parent;
+  return link;
+ }
+ for(const card of cards){
+  for(const node of card.cols){
+   if(!node.targets)continue;
+   const children=node.targets.map(cardOf).filter(Boolean);
+   const modal=card.v.frame.startsWith('modal');
+   for(const child of children){
+    const clause=child.clause;
+    const quoted=clause&&clause!==card.clause&&clause.label.startsWith('CP');
+    if(quoted&&children.length===1){
+    node.text=clean(clause.text);
+    child.quoted=true;
+   }
+    const hint=modal?L('Das Modalverb '+quote(card.action.text)+' bestimmt, wie der Vorgang '+quote(child.action.text)+' zu verstehen ist.',
+                       'The modal '+quote(card.action.text)+' qualifies the event '+quote(child.action.text)+'.'):node.tip;
+    connect(card,child,modal?L('Gehört zum Modalverb','Depends on the modal'):L('Inhalt von','Content of'),hint,node.proof,node.id);
+   }
+   node.destinations=children;
+  }
+  const v=card.v;
+  const noun=rels.find(n=>n.pos==='n'&&n.LBL===v.LBL&&n.ARG0!==v.ARG0);
+  if(noun){
+   const ref=entity(noun);
+   const parent=cards.find(c=>c!==card&&c.cols.some(n=>n.id===noun.ARG0))||
+     cards.find(c=>c!==card&&c.cols.some(n=>n.children.some(p=>p.proof.includes(noun))));
+   const relative=card.clause?.label==='RC'||rels.some(r=>r.name==='topic_d_rel'&&r.ARG1===v.ARG0);
+   const link=connect(parent,card,relative?L('Relativsatz zu','Relative clause about'):L('Beschreibung von','Description of'),
+    L('Der Teil mit '+quote(eventName(v))+' beschreibt '+quote(ref)+' näher.',
+      'The part containing '+quote(eventName(v))+' describes '+quote(ref)+'.'),[v,noun],v.LBL);
+   link.text=ref;
+  }
+ }
+ const connectors={
+  weil:L('Grund','Reason'),da:L('Grund oder Zeitpunkt','Reason or time'),obwohl:L('Einräumung','Concession'),
+  wenn:L('Bedingung oder Zeitpunkt','Condition or time'),falls:L('Bedingung','Condition'),
+  damit:L('Zweck','Purpose'),um:L('Zweck','Purpose'),bevor:L('Zeitliche Abfolge','Sequence'),
+  nachdem:L('Zeitliche Abfolge','Sequence'),während:L('Gleichzeitigkeit oder Gegensatz','Simultaneity or contrast'),
+  als:L('Zeitpunkt oder Vergleich','Time or comparison'),sobald:L('Zeitpunkt','Time'),bis:L('Zeitliche Grenze','Time limit')
+ };
+ for(const r of rels){
+  if(coord(r)){
+   const left=resolve(r['L-INDEX']),right=resolve(r['R-INDEX']);
+   if(!left.length||!right.length)continue;
+   const other=left.at(-1).v,word=clean(r.word);
+   const label=word?L('Verknüpft durch','Joined by')+' '+quote(word):L('Verknüpft mit','Connected to');
+   const tip=word?L(quote(word)+' verbindet die Teile mit '+quote(eventName(other))+' und '+quote(eventName(right[0].v))+'.',
+    quote(word)+' connects the parts containing '+quote(eventName(other))+' and '+quote(eventName(right[0].v)) +'.'):
+    L('ACE verbindet die beiden Teile ohne eigenes Bindewort.','ACE connects the two parts without an explicit conjunction.');
+   connect(cardOf(other),cardOf(right[0].v),label,tip,[r,other,right[0].v],r['L-INDEX']);
+  }
+  if(r.pos!=='x'&&r.name!=='subord_rel')continue;
+  const parents=resolve(r.ARG1),children=resolve(r.ARG2);
+  for(const {v:father} of parents)for(const {v:child,path} of children){
+   if(child===father)continue;
+   const marker=sentencePart(r);
+   const label=r.pos==='x'?(connectors[r.lemma]||L('Nebensatz','Subordinate clause'))+' · '+marker:
+    L('Zusatz zu','Modifier of');
+   const tip=r.pos==='x'?L(quote(marker)+' verbindet den Teil mit '+quote(eventName(child))+' mit dem Vorgang '+quote(eventName(father))+'.',
+    quote(marker)+' connects the part containing '+quote(eventName(child))+' to the event '+quote(eventName(father))+'.'):
+    L('ACE liest '+quote(eventName(child))+' hier als eigenen Zusatz zu '+quote(eventName(father))+'. Die beiden Wörter bilden in dieser Analyse keine gemeinsame Verbform.',
+      'ACE treats '+quote(eventName(child))+' as a separate modifier of '+quote(eventName(father))+' here. In this reading they do not form a single verb.');
+   const link=connect(cardOf(father),cardOf(child),label,tip,[r,father,...path,child],r.ARG2);
+   if(link&&r.pos==='x')link.text=L('zu „'+eventName(father)+'“','for “'+eventName(father)+'”');
+  }
+ }
+ // Show shared arguments in control constructions and coordinated clauses.
+ for(const card of cards){
+  for(const node of card.cols.filter(n=>n.kind==='person')){
+   const other=cards.find(c=>c!==card&&c.cols.some(n=>n.kind==='person'&&n.id===node.id));
+   if(!other)continue;
+   node.tip+=L(' Dieselbe Person oder Sache ist auch bei '+quote(other.action.text)+' beteiligt.',
+               ' The same participant is also involved in '+quote(other.action.text)+'.');
+   node.proof.push(other.v);
+  }
+ }
+ // Visit parents before dependents, retaining the reading's original IDs.
+ const ordered=[],seen=new Set();
+ function order(card){
+  if(!card||seen.has(card))return;
+  seen.add(card);
+  card.number=ordered.push(card);
+  for(const sub of cards)if(sub.parent===card)order(sub);
+ }
+ for(const c of cards)if(!c.parent)order(c);
+ cards.forEach(order);
+ cards.splice(0,cards.length,...ordered);
+ const conjunction=rels.find(r=>coord(r)&&r.ARG0===index);
+ const confirmation=tag&&item('question',L('Rückfrage','Tag question'),tag.word||tag.CARG,
+  L('Die Rückfrage bittet um Bestätigung für die gesamte vorangehende Äußerung.',
+    'The speaker asks for confirmation of the entire preceding statement.'),[tag,...roots.flatMap(x=>[...x.path,x.v])],tag.ARG1);
+ const force=conjunction?L('Verknüpfung','Coordination') : tag?L('Rückfrage','Tag question'):({ques:L('Frage','Question'),prop:L('Aussage','Statement'),comm:L('Aufforderung','Command')})[attr(index,'SF')];
+ if(!cards.length){
+  for(const r of rels){
+   if(!r.word||r===tag||r.pos==='q'||r.name.endsWith('_d_rel'))continue;
+   const text=r.pos==='n'?entity(r):sentencePart(r);
+   if(text)item('person',L('Ausdruck','Expression'),text,predicate(r.name),[r],r.ARG0);
+  }
+ }
+ // A second, exhaustive view also includes silent predicates, discourse
+ // structure and quantifier restrictions. It does not depend on verb frames.
+ const ledger=[];
+ const heading=meaningHeading(m,cards,items,tag,attr);
+ if(!withLedger)return {items,cards,force,confirmation,ledger,heading};
+ const titles={q:L('Bestimmung','Determiner'),v:L('Vorgang','Event'),n:L('Person oder Sache','Referent'),
+  a:L('Eigenschaft oder Angabe','Property or modifier'),p:L('Bezug','Link'),x:L('Satzverbindung','Clause link')};
+ const special={
+  named_rel:L('Name','Name'),poss_rel:L('Zugehörigkeit','Possession'),subord_rel:L('Unterordnung','Subordination'),
+  topic_d_rel:L('Thema','Topic'),focus_d_rel:L('Hervorhebung','Focus'),
+  'topic-or-focus_d_rel':L('Thema oder Hervorhebung','Topic or focus'),
+  parg_d_rel:L('Beteiligte Rolle','Participant role'),abstr_nom_rel:L('Indirekter Bezug','Abstract referent'),
+  person_rel:L('Person','Person'),place_rel:L('Ort','Place'),unspec_loc_rel:L('Ort gesucht','Location sought'),
+  'q-tag':L('Rückfrage','Tag question')
+ };
+ const title=r=>r.lemma==='pronoun'||r.lemma==='pron'?L('Pronomen','Pronoun'):
+  r.lemma==='wh'?L('Fragewort','Question word'):coord(r)?L('Verknüpfung','Coordination'):neg(r)?L('Verneinung','Negation'):
+  special[r.name]||titles[r.pos]||L('Weitere Beziehung','Additional relation');
+ const source=r=>r.word?sentencePart(r):r.CARG?.replace(/^"|"$/g,'')||title(r);
+ const refName=r=>r.pos==='n'||r.name==='named_rel'?entity(r):source(r);
+ const reference=(id,skip)=>{
+  const match=rels.filter(r=>r!==skip&&(r.LBL===(scope.get(id)||id)||r.ARG0===id));
+  // A handle names a whole set of relations. Give priority to the main
+  // predicate without discarding other members of the set from the evidence.
+  const core=match.filter(r=>events.includes(r)||coord(r)||neg(r)||r.pos==='n'||r.name==='named_rel');
+  const refs=core.length?core:match;
+  const text=[...new Set(refs.map(refName).filter(Boolean))].join(' · ');
+  return {text:text||L('Offener Bezug','Unresolved reference'),refs:match};
+ };
+ for(const r of rels){
+  const keys=r.args.map(([key])=>key.toUpperCase()).filter(k=>!['LBL','ARG0','CARG','RSTR','BODY','L-HNDL','R-HNDL'].includes(k));
+  if(r.pos==='q')keys.unshift('ARG0');
+  const links=keys.map(k=>reference(r[k],r));
+  const proof=[r,...links.flatMap(x=>x.refs)];
+  const literal=r.word||r.CARG?source(r):'';
+  const parts=[literal,...links.map(x=>x.text)].filter(Boolean);
+  const text=parts.length?parts.join('  →  '):refName(r);
+  const info=relations(r.name)||({
+   v:L('Die Pfeile zeigen die Rollen des Verbs in der Reihenfolge der Analyse.','Arrows show verb roles in the order given by the analysis.'),
+   q:L('Die Bestimmung grenzt ein, auf wen oder was sich der Ausdruck bezieht.','The determiner restricts the reference of this expression.'),
+   n:L('Der Ausdruck bezeichnet eine Person oder Sache.','The expression refers to a person or thing.'),
+   p:L('Die Präposition verbindet die genannten Teile.','The preposition connects the indicated parts.'),
+   a:L('Die Angabe beschreibt den folgenden Bezug näher.','The modifier describes the following referent.'),
+   x:L('Das Bindewort verbindet die angegebenen Satzteile.','The connective links these parts of the sentence.')
+  })[r.pos]||(coord(r)?L('Die verbundenen Teile stehen hier nebeneinander.','The coordinated parts appear together here.'):
+   L('ACE legt diese Verbindung fest. Ihre genauere Funktion ist hier offen.','ACE links these elements. Their more precise role is unspecified here.'));
+  ledger.push(item('record',title(r),text,info,proof,r[keys[0]]||r.ARG0||r.LBL));
+ }
+ for(const [hole,label] of scope){
+  const parent=rels.find(r=>r.args.some(([k,v])=>k!=='LBL'&&v===hole));
+  const child=reference(label,parent);
+  const quantifier=parent?.RSTR===hole;
+  const context=parent?source(parent):L('Gesamtsatz','Whole sentence');
+  const description=quantifier?L('Hier ist festgelegt, auf welche Gruppe sich die Bestimmung bezieht.',
+      'This identifies the group restricted by the determiner.'):
+    L('Der erste Teil umfasst den zweiten. Weitere Mengenangaben können dazwischenliegen.',
+      'The first part takes scope over the second. Quantifiers may intervene.');
+  ledger.push(item('scope',quantifier?L('Einschränkung','Restriction'):L('Reichweite','Scope'),
+    context+'  →  '+child.text,description,[parent,...child.refs],hole));
+ }
+ return {items,cards,force,confirmation,ledger,heading};
+
+}
+
+let semanticMode='simple';
+const selectedMeaning=new WeakMap();
+function semanticButton(n){
+ return '<button type="button" class="meaning-node '+n.kind+'" data-item="'+n.n+'" aria-pressed="false">'+
+   '<small>'+esc(n.label)+'</small><strong lang="de">'+esc(n.text)+'</strong></button>';
+}
+function meaningDiagram(map){
+ const {cards,confirmation,ledger}=map;
+ const branch=n=>semanticButton(n)+n.children.map(child=>
+   '<div class="meaning-twig">'+branch(child)+'</div>').join('');
+ const statements=cards.map(({cols,features,links,clause,number,parent,quoted})=>{
+  const title=cards.length>1?L('Teil ','Part ')+number:'';
+  const caption=[title,...features].filter(Boolean).join(' · ');
+  const context=links.map(n=>'<button class="meaning-context" data-item="'+n.n+'" aria-pressed="false">'+
+    esc(n.label)+' <b>'+esc(n.text)+'</b>'+(n.to?L(' · Teil ',' · Part ')+n.to.number:'')+'</button>').join('');
+  const phrase=clause&&clause!==parent?.clause&&!quoted?'<div class="meaning-quote" lang="de">'+esc(clause.text)+'</div>':'';
+  return '<section class="meaning-frame" data-frame="'+number+'">'+
+    (caption||context?'<div class="meaning-caption">'+esc(caption)+context+'</div>':'')+phrase+
+    '<div class="meaning-chain" data-size="'+cols.length+'">'+cols.map(n=>
+     '<div class="meaning-col">'+branch(n)+'</div>').join('')+'</div></section>';
+ }).join('');
+ const fallback=statements?'':map.items.filter(n=>n!==confirmation&&n.kind==='person').map(semanticButton).join('');
+ const entries=ledger.map(n=>'<button class="meaning-entry" data-item="'+n.n+'" aria-pressed="false">'+
+   '<span>'+esc(n.label)+'</span><strong>'+esc(n.text)+'</strong></button>').join('');
+ return '<div class="meaning-map">'+(statements||(fallback?'<div class="meaning-terms">'+fallback+'</div>':''))+
+    (confirmation?'<div class="meaning-tag">'+semanticButton(confirmation)+'</div>':'')+'</div>'+
+   '<details class="meaning-ledger" '+(!statements&&!fallback&&!confirmation?'open':'')+'><summary>'+
+    L('Alle Beziehungen und ihre Reichweite','All relations and their scope')+' · '+ledger.length+'</summary>'+
+    '<p>'+L('Die Pfeile verbinden Ausdrücke mit ihren Bezügen. Auch Beziehungen ohne eigenes Wort stehen hier.',
+     'Arrows link expressions to their referents. Relations without a word of their own are included.')+'</p>'+entries+'</details>';
+}
+
+function alternativeReading(selected,row){
+ if(comparing)return;
+ if(selected.slot){
+  const origin=selected.proof[0];
+  for(const [id,group] of groups){
+   if(id===row.group)continue;
+   const rank=group.members[0],m=meaningOf(rows[rank]);
+   // A different predicate or a different occurrence is not a resolution.
+   const v=m.rels.find(r=>r.name===origin.name&&r.a===origin.a&&r.b===origin.b);
+   if(!v||!/^x/.test(v[selected.slot]))continue;
+   const card=meaningMap(m,{withLedger:false}).cards.find(c=>c.v===v);
+   const other=card?.cols.find(n=>n.kind==='person'&&n.id===v[selected.slot]&&n.proof[0].word);
+   if(other)return {rank,other,text:L('Mit einer Lesart mit „'+other.text+'“ vergleichen','Compare a reading with “'+other.text+'”')};
+  }
+ }
+ if(!selected.attachment)return;
+ const {key,anchor}=selected.attachment;
+ for(const [id,group] of groups){
+  if(id===row.group)continue;
+  const rank=group.members[0];
+  const m=meaningOf(rows[rank]);
+  const prep=m.rels.find(r=>[r.a,r.b,r.name].join('/')===key);
+  if(!prep||m.rels.some(r=>r.ARG0===prep.ARG1&&r.a===anchor))continue;
+  const other=meaningMap(m,{withLedger:false}).items.find(n=>n.attachment?.key===key&&n.attachment.anchor!==anchor);
+  if(other)return {rank,other,text:L('Anderen Bezug vergleichen · „'+other.attachment.target+'“','Compare alternative link · “'+other.attachment.target+'”')};
+ }
+}
+
+function meaningEvidence(node,m){
+ const {proof,id}=node;
+ const link=m.scope.get(id);
+ const ids=[id,link].filter(Boolean);
+ const connected=proof.filter(r=>r.args.some(([,v])=>ids.includes(v)));
+ const hint=node.attachment?L('Bei „'+proof[0].word+'“ steht unter ARG1 dieselbe Kennung wie bei „'+node.attachment.target+'“ unter ARG0. So erkennt man den Bezug.',
+   'ARG1 of “'+proof[0].word+'” matches ARG0 of “'+node.attachment.target+'”. The shared identifier shows the link.'):
+  link?L('Die Bedingung „'+id+' qeq '+link+'“ verbindet die beiden Bedeutungsbereiche.',
+  'The constraint “'+id+' qeq '+link+'” connects the two scopes.'):
+  connected.length>1?L('Die markierte Kennung '+id+' zeigt, wo ACE denselben Bezug verwendet.',
+   'The highlighted identifier '+id+' shows where ACE uses the same reference.'):
+  L('Hier steht die zugrunde liegende Bedeutungsbeziehung aus ACE.','This is the underlying semantic relation from ACE.');
+ return '<details class="meaning-evidence"><summary>'+L('Blick hinter die Kulissen','Behind the scenes')+'</summary>'+
+  '<p>'+esc(hint)+'</p>'+proof.map(r=>meaningRelation(r,m,ids)).join('')+
+  '<button class="meaning-link" data-proof>'+L('In der vollständigen MRS zeigen','Show in full MRS')+' →</button></details>';
+}
+
+function meaningRelation(r,m,ids=[]){
+ return '<div class="rel"><span class="word" lang="de">'+esc(r.word||'–')+'</span><code tabindex="0" data-term="PRED">'+esc(r.name)+'</code><div class="args">'+
+   r.args.map(([k,v])=>'<button class="arg'+(ids.includes(v)?' mark':'')+'" data-v="'+esc(v)+'" data-props="'+esc(m.props.get(v)||'')+'" data-term="'+esc(k)+'">'+esc(k+' '+v)+'</button>').join('')+'</div></div>';
+}
+
+function showSemantics(area,row){
+ const m=meaningOf(row),map=meaningMap(m),simple=semanticMode==='simple'&&map.items.length>0;
+ area.classList.add('semantic-view');
+ const count=groups.size;
+ area.innerHTML='<div class="meaning-bar"><div class="meaning-modes">'+
+  '<button data-display="simple" aria-pressed="'+simple+'" '+(!map.items.length?'disabled':'')+'>'+L('Einfach erklärt','Plain language')+'</button>'+
+  '<button data-display="mrs" aria-pressed="'+!simple+'">'+L('MRS im Detail','MRS details')+'</button></div>'+
+  '<span>'+L('Bedeutung '+row.group+' von '+count,'Meaning '+row.group+' of '+count)+'</span></div>'+
+  '<div class="meaning-body"></div>';
+ const body=area.lastElementChild;
+ const mode=next=>{
+  const side=Array.from(document.querySelectorAll('.semantic-view')).indexOf(area);
+  semanticMode=next;
+  render();
+  document.querySelectorAll('.meaning-modes [aria-pressed=true]')[side]?.focus({preventScroll:true});
+ };
+ for(const b of area.querySelectorAll('[data-display]'))b.onclick=()=>{
+  if(b.getAttribute('aria-pressed')==='false')mode(b.dataset.display);
+ };
+ const saved=selectedMeaning.get(row);
+ const first=map.items[saved]||(map.cards.length>1&&map.cards[0].action)||map.confirmation||map.items.find(n=>n.kind==='negative')||
+    map.items.find(n=>n.attachment)||map.cards[0]?.action||map.items[0];
+ if(!simple){
+  if(!map.items.length)body.innerHTML='<p>'+L('Für diese Lesart zeigt ACE nur die Detailansicht.','Only the detailed view is available for this reading.')+'</p>';
+  const details=document.createElement('div');body.append(details);
+  showRelations(details,row,m,saved!==undefined?first?.id:null);
+  return;
+ }
+ body.innerHTML='<div class="meaning-title"><h2>'+esc(map.heading)+'</h2>'+(map.force?'<span>'+esc(map.force)+'</span>':'')+'</div>'+
+   meaningDiagram(map)+'<div class="meaning-note" aria-live="polite"></div>';
+ const note=body.querySelector('.meaning-note');
+ function select(node){
+  const open=note.querySelector('details')?.open;
+  const selected=body.querySelector('[data-item="'+node.n+'"]');
+  const frame=selected.closest('.meaning-frame');
+  if(selected.matches('.meaning-entry')){
+   selected.closest('details').open=true;selected.after(note);
+  }else if(frame&&map.cards.length>1){
+   frame.append(note);
+  }else body.querySelector('.meaning-map').after(note);
+  const jumps=(node.destinations||(node.to?[node.to]:[])).map(c=>
+   '<button class="meaning-link" data-jump="'+c.number+'">'+esc(L('Zu Teil ','Go to part ')+c.number+' · '+c.action.text)+' →</button>').join('');
+  body.querySelectorAll('[data-item]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.item===node.n)));
+  const alternate=alternativeReading(node,row);
+  const title=node.attachment?L('Bezug zu „'+node.attachment.target+'“','Linked to “'+node.attachment.target+'”'):node.label+' · '+node.text;
+  note.innerHTML='<div class="meaning-explain"><strong>'+esc(title)+'</strong><p>'+esc(node.tip)+'</p>'+
+    (alternate?'<button class="meaning-link" data-alternate>'+esc(alternate.text)+' →</button>':'')+
+    jumps+'</div>'+meaningEvidence(node,m);
+  const details=note.querySelector('details');
+  details.open=!!open;
+  details.ontoggle=()=>{if(details.open&&details.getBoundingClientRect().bottom>area.getBoundingClientRect().bottom)details.scrollIntoView({block:'nearest'})};
+  note.querySelector('[data-proof]').onclick=()=>{selectedMeaning.set(row,node.n);mode('mrs')};
+  if(alternate)note.querySelector('[data-alternate]').onclick=()=>{
+   selectedMeaning.set(row,node.n);selectedMeaning.set(rows[alternate.rank],alternate.other.n);
+   comparing=true;choose(1,alternate.rank);
+   document.querySelectorAll('.semantic-view [data-item][aria-pressed=true]').forEach(el=>el.scrollIntoView({block:'nearest'}));
+  };
+ }
+ select(first);
+ body.onclick=e=>{
+  const jump=e.target.closest('[data-jump]');
+  if(jump){
+   const frame=body.querySelector('[data-frame="'+jump.dataset.jump+'"]');
+   const action=frame.querySelector('.meaning-node.event');
+   action.focus({preventScroll:true});action.click();frame.scrollIntoView({block:'start'});
+   return;
+  }
+  const button=e.target.closest('[data-item]');
+  if(button){
+   selectedMeaning.set(row,+button.dataset.item);select(map.items[+button.dataset.item]);
+   if(note.getBoundingClientRect().top>area.getBoundingClientRect().bottom-80)note.firstElementChild.scrollIntoView({block:'nearest'});
+  }
+  const arg=e.target.closest('.arg');
+  if(arg)note.querySelectorAll('.arg').forEach(b=>b.classList.toggle('mark',b.dataset.v===arg.dataset.v));
+ };
+}
+
+function showRelations(area,row,m,focus){
+ const annotated=text=>esc(text).replace(/([\w-]+):\s+([\w+-]+)/g,
+   '<span tabindex="0" data-term="$1" data-v="$2">$&</span>');
+ area.innerHTML='<h3 tabindex="0" data-term="MRS">MRS '+row.group+' · '+m.rels.length+' Relationen</h3><div class="meta"></div>'+
+  m.rels.map(r=>meaningRelation(r,m)).join('')+
+  '<p class="meta" data-term="HCONS" tabindex="0">Skopusbedingungen</p><pre>'+esc(m.hcons||'–').replace(/h\d+ qeq h\d+/g,'<span tabindex="0" data-term="qeq">$&</span>')+'</pre>';
+ let selected;
+ function mark(id){
+  selected=id;
+  const ids=new Set([id,m.scope.get(id)].filter(Boolean));
+  area.querySelectorAll('.arg').forEach(b=>b.classList.toggle('mark',ids.has(b.dataset.v)));
+  area.querySelectorAll('.rel').forEach(b=>b.classList.toggle('hit',!!b.querySelector('.mark')));
+  area.querySelectorAll('[data-term=qeq]').forEach(b=>b.classList.toggle('hit',b.textContent.split(' ').includes(id)));
+  area.querySelector('.meta').innerHTML=id?esc(id)+' · '+annotated(m.props.get(id)||L('Alle Vorkommen markiert','All occurrences highlighted')):annotated(m.header);
+  translateUI(area);
+ }
+ mark(focus);
+ if(focus)area.querySelector('.rel.hit')?.scrollIntoView({block:'nearest'});
+ area.onclick=e=>{if(e.target.matches('.arg'))mark(selected===e.target.dataset.v?null:e.target.dataset.v)};
+}

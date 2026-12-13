@@ -64,6 +64,14 @@ Try *Der Mann sieht die Frau mit dem Fernglas, nicht wahr?* The tree groups the 
 
 The rules require a literal comma, a lowercase tag and one final question mark. They support *nicht wahr*, *oder*, *oder nicht* and *stimmt’s* (either apostrophe) after a complete verb-second clause, coordinated clauses or a predicative adjective such as *Schön, oder?* A verb-first yes/no question accepts only *oder nicht?* The geographical name *Oder* requires capitalization. Existing independent analyses, for example of *nicht wahr* as a negated adjective, remain available.
 
+### Exploring a reading
+
+Open **Semantics → Plain language**. Select a participant, event or modifier to read its explanation. The diagram follows shared MRS arguments, so a phrase such as *mit dem Fernglas* can appear under the verb in one reading and under a noun in another. The comparison link selects a reading with a different attachment when available. **Behind the scenes** shows the supporting predicates and highlights the linked identifiers. **MRS details** lists every relation and the scope constraints. **Raw data** preserves the exact ACE output.
+
+The heading reflects the selected reading. For multi-clause sentences, follow the numbered links between predicates. Clause quotations come from the corresponding syntax tree. The links themselves follow shared MRS arguments, coordination indices, labels and qeq constraints. **All relations and their scope** includes entries without surface words and predicates without a dedicated explanation. Select an entry to inspect its evidence.
+
+The prompts use GG verb frames when available. An open role means that this reading does not give an explicit referent. Where another reading fills the same role of the same predicate, you can compare the two. The view makes no guesses about who a pronoun refers to without a shared reference. No text is sent to an external service. Run `node explorer/test_semantics.cjs` with a built parser and the question-tag patch to check the view against live ACE readings.
+
 ### Filtering spurious ambiguity
 
 The filter above the analysis list remembers your choice on this device. **All analyses** keeps the ACE order. **One per meaning** shows the highest-ranked analysis of each MRS group. **Grouped** lets you expand individual groups and compare their syntactic alternatives. Search uses original ranks and rule names. The full JSON export retains every loaded analysis.

@@ -23,7 +23,8 @@ LIMIT = 500
 PORT = 8765
 IDENTITY = b'ACE Explorer / 1'
 LOCK = threading.Lock()
-STATIC = {'/glossary.js': ('glossary.js', 'text/javascript'),
+STATIC = {'/semantics.js': ('semantics.js', 'text/javascript'),
+          '/glossary.js': ('glossary.js', 'text/javascript'),
           '/language.js': ('language.js', 'text/javascript'),
           '/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'),
           '/style.css': ('style.css', 'text/css'), '/logo.svg': ('logo.svg', 'image/svg+xml')}

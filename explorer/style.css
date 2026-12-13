@@ -269,3 +269,99 @@ dialog::backdrop{background:#14213b45;backdrop-filter:blur(3px)}
  #count{font-size:11px;padding:3px 4px}
  #filter{width:100%}
 }
+
+/* Semantics. Each modifier is drawn in the column of its MRS argument. */
+.semantic-view{container-type:inline-size;padding:0;scroll-padding-top:64px}
+.meaning-bar,.meaning-title,.meaning-chain,.meaning-tag,.meaning-terms,.meaning-modes{display:flex;align-items:center}
+.meaning-bar{position:sticky;top:0;background:white;z-index:2;padding:12px 20px;gap:10px;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #e9edf4}
+.meaning-bar>span,.meaning-caption,.meaning-ledger p{font-size:12px;color:#586680}
+.meaning-modes{border-radius:9px;background:#eff2f8;padding:3px;gap:2px}
+.meaning-modes button{font-size:12px;padding:6px 12px;color:#56627c;border-radius:7px}
+.meaning-modes button[aria-pressed=true]{background:white;color:#393fc3;box-shadow:0 1px 3px #1424411a;font-weight:600}
+.meaning-body{max-width:920px;margin:0 auto;padding:15px clamp(16px,4cqw,38px) 24px;line-height:1.55;overflow-wrap:anywhere}
+.meaning-title{justify-content:space-between;gap:10px;margin-bottom:14px}
+.meaning-title h2{margin:0;font-size:20px;letter-spacing:-.5px;line-height:1.2}
+.meaning-title>span{flex:none;white-space:nowrap;font-size:12px;padding:3px 9px;color:#3b4e7c;background:#f0f4fb;border-radius:7px}
+.meaning-map{background:radial-gradient(#dee3ed .7px,transparent .9px) 0 0 / 14px 14px,#fafbfd;border:1px solid #e0e5ef;border-radius:14px}
+.meaning-frame{padding:14px 24px 20px}
+.meaning-frame+.meaning-frame{border-top:1px dashed #ccd5e3}
+.meaning-caption{font-weight:500;margin:0 0 14px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.meaning-frame{scroll-margin-top:6px}
+.meaning-context{white-space:normal;flex-wrap:wrap;text-align:left;justify-content:flex-start;padding:4px 9px;gap:5px;background:#edf1ff;color:#334da5;border:1px solid #d3daf9;font-size:12px}
+.meaning-context[aria-pressed=true],.meaning-context:enabled:hover{border-color:#4e65be}
+.meaning-quote{border-left:3px solid #b5bfe9;margin:0 0 14px;padding-left:11px;font-size:14px;color:#354569}
+.meaning-node.open{--bg:#f8f9fc;--ink:#586887;--border:#9caac0;border-style:dashed}
+.meaning-twig .meaning-twig{margin-left:min(10%,14px)}
+.meaning-twig .meaning-twig .meaning-node strong{font-size:14px}
+.meaning-ledger{margin-top:14px;border:1px solid var(--line);border-radius:11px;font-size:13px;padding:0 16px}
+.meaning-ledger>summary{font-weight:500;cursor:pointer;color:#3f4e70;padding:12px 0}
+.meaning-ledger>summary:hover{color:var(--blue)}
+.meaning-ledger p{margin:0 0 10px}
+.meaning-entry{display:grid;grid-template-columns:25% 1fr;gap:10px;align-items:baseline;white-space:normal;text-align:left;width:100%;border-top:1px solid #e9ecf3;border-radius:0;padding:10px 7px}
+.meaning-entry span{color:#536483;font-size:12px}
+.meaning-entry strong{font-weight:500}
+.meaning-entry[aria-pressed=true]{background:var(--soft);color:#3847ac}
+.meaning-frame .meaning-note,.meaning-ledger .meaning-note{background:white}
+.meaning-ledger .meaning-note{margin:8px 0}
+.meaning-explain .meaning-link+.meaning-link{margin-left:7px}
+.meaning-chain[data-size="5"]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+.meaning-chain[data-size="5"] .meaning-col:before{display:none}
+.meaning-chain,.meaning-tag,.meaning-terms{justify-content:center;gap:clamp(15px,4cqw,42px);align-items:stretch}
+.meaning-col{display:flex;flex:1;flex-direction:column;max-width:242px;min-width:0;position:relative}
+.meaning-node{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;white-space:normal;gap:3px;
+  --ink:#096a5b;--border:#a0d8ca;--bg:#edfaf6;background:var(--bg);color:var(--ink);
+  border:1px solid var(--border);border-radius:11px;padding:13px 15px;line-height:1.3;box-shadow:0 2px 3px #18254306;min-height:74px}
+.meaning-node small{font-weight:500;font-size:12px}
+.meaning-node strong{font-weight:600;font-size:clamp(16px,2.1cqw,20px);letter-spacing:-.3px;max-width:100%}
+.meaning-node.event{--ink:#6836ac;--border:#c8afea;--bg:#f5efff}
+.meaning-node.extra{--ink:#91500a;--border:#efc481;--bg:#fff6e7}
+.meaning-node.clause,.meaning-node.question{--ink:#374fb2;--border:#b0bff7;--bg:#eef3ff}
+.meaning-node.negative{--ink:#9f303a;--border:#f1a9b0;--bg:#fff2f3}
+.meaning-node:hover:enabled,.meaning-node[aria-pressed=true]{background:var(--bg);border-color:var(--ink);box-shadow:0 0 0 2px white,0 0 0 3px var(--ink)}
+.meaning-col+.meaning-col:before{content:"";position:absolute;right:100%;top:37px;width:clamp(15px,4cqw,42px);height:1.5px;background:#abb8cb}
+.meaning-twig{margin-top:22px;position:relative;min-width:0}
+.meaning-twig .meaning-node{width:100%}
+.meaning-twig:before{content:"";height:24px;width:1.5px;position:absolute;bottom:calc(100% + 1px);background:#abb8cb;left:50%}
+.meaning-tag,.meaning-terms{padding:16px;flex-wrap:wrap;gap:12px}
+.meaning-tag{border-top:1px dashed #ccd5e3}
+.meaning-note{margin-top:13px;border:1px solid var(--line);border-radius:12px}
+.meaning-explain{padding:13px 20px}
+.meaning-explain strong{font-size:16px;letter-spacing:-.2px}
+.meaning-explain p,.meaning-evidence p{margin:5px 0 0;color:#485873}
+.meaning-link{white-space:normal;text-align:left;color:#4047c9;font-weight:600;font-size:13px;margin:9px 0 -4px -6px;padding:5px 6px}
+.meaning-evidence{border-top:1px solid #e5e9f1;padding:0 20px;font-size:13px}
+.meaning-evidence[open]{padding-bottom:16px}
+.meaning-evidence summary{cursor:pointer;padding:12px 0;font-weight:500;color:#465574}
+.meaning-evidence summary:hover{color:var(--blue)}
+.meaning-evidence p{margin:0 0 5px}
+.meaning-evidence .arg{white-space:normal}
+.meaning-evidence .arg.mark:hover,.semantic-view .arg.mark:hover{background:var(--blue)}
+.semantic-view [data-term=qeq].hit{color:white;background:var(--blue)}
+@container (max-width:580px){
+ .meaning-body{padding:15px 14px}
+ .meaning-bar{padding:8px 12px}
+ .meaning-title h2{font-size:17px}
+ .meaning-frame{padding:12px 14px 17px}
+ .meaning-node{padding:9px;min-height:64px}
+ .meaning-node small{font-size:11px}
+ .meaning-node strong{font-size:15px}
+ .meaning-col+.meaning-col:before{top:32px}
+ .meaning-explain{padding:12px 14px}
+ .meaning-evidence{padding:0 14px}
+ .meaning-chain[data-size="4"]{display:grid;grid-template-columns:1fr 1fr}
+ .meaning-chain[data-size="4"] .meaning-col:before{display:none}
+}
+@container (max-width:405px){
+ .meaning-bar>span{display:none}
+ .meaning-frame{padding:12px}
+ .meaning-title{flex-direction:column-reverse;align-items:start;gap:6px}
+ .meaning-entry{grid-template-columns:1fr;gap:1px}
+ .meaning-ledger{padding:0 9px}
+ .meaning-chain,.meaning-chain[data-size="4"]{display:flex;flex-direction:column;gap:10px}
+ .meaning-col{max-width:none}
+ .meaning-col+.meaning-col:before{display:none}
+ .meaning-node{min-height:0;display:grid;grid-template-columns:minmax(72px,36%) 1fr;align-items:center;gap:8px}
+ .meaning-twig{margin:10px 0 0 16px}
+ .meaning-twig:before{width:12px;height:calc(50% + 11px);bottom:50%;left:-14px;background:none;border:solid #b3c2d6;border-width:0 0 1px 1px;border-radius:0 0 0 5px}
+ .meaning-tag .meaning-node{width:100%}
+}

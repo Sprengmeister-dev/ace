@@ -1,0 +1,151 @@
+// Run with Node and a local ACE build. Exercise the same MRS strings as the UI.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const {execFileSync}=require('node:child_process');
+const app=vm.createContext({esc:value=>String(value).replaceAll('"','&quot;')});
+for(const file of ['language.js','glossary.js','semantics.js']){
+ vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),app,{filename:file});
+}
+const examples=fs.readFileSync(path.join(__dirname,'../apple-silicon/gg.txt'),'utf8').trim().split('\n');
+const [sleep,garden,binoculars,believe,where,long]=examples;
+const fronted='Die Frau sieht der Mann.',negative='Der Mann sieht die Frau nicht.';
+const passive='Die Frau wird vom Mann gesehen.',dative='Die Frau gibt dem Kind das Buch.';
+const together='Der Mann und die Frau schlafen.',tag=binoculars.slice(0,-1)+', nicht wahr?';
+const samples=[...examples,fronted,negative,passive,dative,together,tag];
+const data=new Map(samples.map(s=>[s,[]]));
+function parseBatch(samples){
+ const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
+  cwd:path.join(__dirname,'..'),encoding:'utf8',env:{...process.env,LC_ALL:'en_US.UTF-8'},
+  input:samples.join('\n')+'\n',maxBuffer:12e6,stdio:['pipe','pipe','pipe']
+ });
+ let sentence;
+ for(const line of out.split('\n')){
+  if(line.startsWith('SENT: '))sentence=line.slice(6);
+  if(!line.startsWith('[ LTOP:'))continue;
+  const m=app.readMeaning(line,sentence);
+  assert.equal(m.rels.length,(line.match(/<-?\d+:-?\d+>/g)||[]).length);
+  assert.ok(app.meaningMap(m).items.length);
+  data.get(sentence).push(m);
+ }
+ return out;
+}
+const out=parseBatch(samples);
+const model=(s,i=0)=>app.meaningMap(data.get(s)[i]);
+const columns=s=>Array.from(model(s).cards[0].cols,n=>n.text);
+const pp=(s,i)=>model(s,i).items.find(n=>n.attachment);
+assert.equal(data.get(long).length,264);
+assert.equal(data.get(binoculars).length,3);
+assert.equal(pp(binoculars,0).attachment.target,'sieht');
+assert.equal(pp(binoculars,1).attachment.target,'sieht');
+assert.equal(pp(binoculars,2).attachment.target,'die Frau');
+assert.match(pp(binoculars,0).tip,/Womit sieht der Mann die Frau\?/);
+assert.match(pp(binoculars,2).tip,/die Frau mit dem Fernglas/);
+assert.equal(pp(garden).text,'im Garten');
+assert.deepEqual(columns(sleep),['Der Hund','schläft']);
+assert.deepEqual(columns(fronted),['der Mann','sieht','Die Frau']);
+assert.deepEqual(columns(together),['Der Mann und die Frau','schlafen']);
+assert.deepEqual(columns(passive),['Die Frau','gesehen','vom Mann']);
+assert.equal(model(dative).items.find(n=>n.text==='dem Kind').label,'Wem?');
+assert.equal(model(negative).cards[0].action.children[0].kind,'negative');
+assert.equal(model(where).force,'Frage');
+assert.equal(model(believe).cards[1].action.children[0].text,'morgen');
+assert.equal(model(tag).confirmation.text,'nicht wahr?');
+assert.equal(pp(tag).attachment.target,'sieht');
+// Recompute coverage from the live output instead of checking only the
+// number of readings. Every predicate and scope edge needs a clickable proof.
+function verifyCoverage(m){
+ const map=app.meaningMap(m);
+ const html=app.meaningDiagram(map);
+ const buttons=[...html.matchAll(/data-item="(\d+)"/g)].map(match=>+match[1]);
+ assert.equal(new Set(buttons).size,buttons.length);
+ assert.equal(buttons.length,map.items.length);
+ assert.ok(map.heading);
+ assert.equal(map.ledger.length,m.rels.length+m.scope.size);
+ for(const [i,r] of m.rels.entries())assert.equal(map.ledger[i].proof[0],r);
+ for(const h of m.scope.keys())assert.ok(map.ledger.some(n=>n.kind==='scope'&&n.id===h));
+ for(const n of map.items){
+  assert.ok(n.text&&n.tip&&n.proof.length,n.label);
+  assert.ok(n.proof.every(r=>m.rels.includes(r)));
+  assert.ok(!n.text.includes('undefined')&&!n.tip.includes('undefined'));
+ }
+}
+for(const readings of data.values())for(const m of readings)verifyCoverage(m);
+assert.match(model(sleep).heading,/Hund/);
+assert.match(model(tag).heading,/bestätigt/);
+assert.match(model(where).heading,/Ort/);
+assert.match(model(negative).heading,/verneint/);
+assert.match(model(believe).heading,/Satzteile/);
+assert.match(model(binoculars).heading,/mit dem Fernglas/);
+assert.equal(model(long).cards[0].cols.find(n=>n.text==='mir').label,'Wem?');
+assert.ok(model(long).cards.some(c=>c.links.some(n=>n.label==='Relativsatz zu'&&n.text==='Der Mann')));
+const openSlot=model(long).items.find(n=>n.kind==='open');
+assert.ok(openSlot);
+app.rows=data.get(long).map((m,i)=>({mrs:'',group:i+1}));
+app.groups=new Map(app.rows.map((r,i)=>[r.group,{members:[i]}]));
+app.comparing=false;
+app.readings=data.get(long);
+vm.runInContext('rows.forEach((r,i)=>meaningCache.set(r,readings[i]))',app);
+assert.equal(app.alternativeReading(openSlot,app.rows[0]).other.text,'er');
+assert.ok(model(long).items.some(n=>n.label==='Wessen?'));
+
+// Use an unrelated vocabulary and different statement types. Do not
+// couple the assertions to a particular rank of an ambiguous attachment.
+const nested='Er sagt, dass sie glaubt, dass er kommt.';
+const reason='Der Hund schläft, weil er müde ist.';
+const conditional='Wenn er kommt, schläft sie.';
+const shared='Sie verspricht ihm, zu kommen.';
+const coordinated='Ich hoffe, dass er kommt und dass sie bleibt.';
+const deep='Die Frau sieht den Mann mit dem Hund im Garten.';
+const scoped='Ich glaube, dass der Mann nicht kommt.';
+const adjunct='Die Frau wartet auf den Bus.';
+const genitive='Der Hund des Mannes schläft.';
+const together2='Der Mann sieht die Frau und grüßt sie.';
+const person='Wer schläft?';
+const chain='Er kann nicht kommen.';
+const other='Er öffnet die Tür mit dem Schlüssel.';
+const varied=[nested,reason,conditional,shared,coordinated,deep,scoped,adjunct,genitive,together2,person,chain,other];
+for(const s of varied)data.set(s,[]);
+parseBatch(varied);
+for(const s of varied){
+ assert.ok(data.get(s).length,s);
+ for(const m of data.get(s))verifyCoverage(m);
+}
+assert.equal(model(nested).cards[2].parent.v.lemma,'glauben');
+assert.equal(model(nested).cards[1].parent.v.lemma,'sagen');
+assert.ok(model(reason).cards.some(c=>c.v.lemma==='müde'&&c.links.some(l=>l.label.includes('Grund'))));
+assert.ok(model(conditional).cards.some(c=>c.v.lemma==='kommen'&&c.parent?.v.lemma==='schlafen'));
+assert.equal(model(shared).cards[0].cols[0].id,model(shared).cards[1].cols[0].id);
+assert.equal(model(coordinated).cards[0].cols.find(c=>c.destinations).destinations.length,2);
+assert.ok(data.get(deep).some(m=>app.meaningMap(m).items.some(n=>n.text==='mit dem Hund'&&n.children.some(c=>c.text==='im Garten'))));
+assert.ok(model(scoped).cards[1].action.children.some(c=>c.kind==='negative'));
+assert.equal(model(scoped).cards[1].parent.v.lemma,'glauben');
+assert.ok(model(adjunct).items.some(n=>n.text==='auf den Bus'));
+assert.ok(model(genitive).items.some(n=>n.text==='des Mannes'));
+assert.ok(model(together2).cards[1].links.length);
+assert.equal(model(person).cards[0].cols[0].text,'Wer');
+assert.equal(model(chain).cards[1].parent.v.lemma,'können');
+assert.match(model(other).heading,/Schlüssel/);
+
+// Change variable names and the order of the MRS list. Unknown predicates
+// must remain accessible, including their links to known entities.
+const first=out.split('\n').find(s=>s.startsWith('[ LTOP:'));
+const changed=app.readMeaning(first.replace(/\b([hex])(\d+)\b/g,(_,k,n)=>k+(+n+700)),sleep);
+changed.rels.reverse();
+verifyCoverage(changed);
+assert.deepEqual(Array.from(app.meaningMap(changed).cards[0].cols,n=>n.text),columns(sleep));
+const strange=app.readMeaning('[ LTOP: h0 INDEX: e31 [ e SF: prop ] RELS: < [ "_mond_n_rel"<0:4> LBL: h4 ARG0: x23 ] [ "unknown_relation"<5:12> LBL: h42 ARG0: e31 ARG1: x23 ] > HCONS: < h0 qeq h42 > ]','Mond glitzert');
+verifyCoverage(strange);
+assert.ok(app.meaningMap(strange).ledger[1].text.includes('Mond'));
+assert.equal(app.meaningMap(strange).heading,'Bedeutung und Bezüge');
+
+vm.runInContext("language='en'",app);
+assert.match(model(tag).heading,/confirmed/);
+assert.match(model(where).heading,/location/);
+assert.match(model(nested).heading,/parts/);
+assert.equal(model(tag).force,'Tag question');
+assert.equal(model(dative).items.find(n=>n.text==='dem Kind').label,'To whom?');
+assert.match(pp(binoculars,0).tip,/instrument/);
+assert.match(app.english('Die MRS-Ausgaben unterscheiden sich. Baustein anklicken, um seine Rolle zu verstehen.'),/differ\. Select a block/);
+console.log('Verified '+[...data.values()].flat().length+' readings across '+data.size+' inputs.');
