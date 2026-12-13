@@ -1,0 +1,922 @@
+GG 1318 | 17 | Subject gaps and coordination after Hoehle
+Modified by Nicolai Kilian on 2026-12-13.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/coord-ellipsis-types.tdl b/coord-ellipsis-types.tdl
+index 9a89938..441ce37 100644
+--- a/coord-ellipsis-types.tdl
++++ b/coord-ellipsis-types.tdl
+@@ -11,6 +11,7 @@ cc-selection := gg-content-verb-rels &
+  [ --SECOND-ACTOR *top*, --SECOND-THEME *top* ].
+ 
+ cc-frame := *avm* &
++ [ --PAIRING coordform ] &
+  [ --SUBJ-L complete-ref-comp-noun-synsem &
+      [ QUE <! !>, LOC [ UNIAGR n-n-g & [ CAS struc-nom ], CAT.HEAD.TOP + ],
+        LOC.CONT.HOOK.INDEX #s ],
+@@ -18,10 +19,10 @@ cc-frame := *avm* &
+      [ QUE <! !>, LOC [ UNIAGR n-n-g & [ CAS struc-nom ], CAT.HEAD.TOP + ],
+        LOC.CONT.HOOK.INDEX #t ],
+    --OBJ-L complete-ref-comp-noun-synsem &
+-     [ QUE <! !>, LOC [ UNIAGR da-n-g & [ CAS #case ], --SUBJECT-ONLY -,
++     [ QUE <! !>, LOC [ UNIAGR da-n-g, --SUBJECT-ONLY -,
+                        CONT.HOOK.INDEX #o ] ],
+    --OBJ-R complete-ref-comp-noun-synsem &
+-     [ QUE <! !>, LOC [ UNIAGR da-n-g & [ CAS #case ], --SUBJECT-ONLY -,
++     [ QUE <! !>, LOC [ UNIAGR da-n-g, --SUBJECT-ONLY -,
+                        CONT.HOOK.INDEX #p ] ],
+    --VERB-L event-rel & [ ARG0 #e1 & event & [ E tensed, SF prop-or-ques, --PSV non-apsv ],
+                            ARG1 #s, ARG2 #o, LBL #l1 ],
+@@ -35,6 +36,7 @@ cc-frame := *avm* &
+ ;;; slots of two independently selected objects would spuriously
+ ;;; identify the two subjects' person, number and gender.
+ cc-same-verb := cc-frame &
++ [ --OBJ-L.LOC.UNIAGR.CAS #case, --OBJ-R.LOC.UNIAGR.CAS #case ] &
+  [ --SOURCE cc-selection & [ LIST.FIRST #v, --SECOND-ACTOR #subj, --SECOND-THEME #obj ],
+    --SUBJ-R #subj, --OBJ-R #obj,
+    --VERB-L #v & [ PRED #pred ], --VERB-R.PRED #pred,
+@@ -68,6 +70,8 @@ cc-common := cc-head &
+ 
+ ;;; Each step consumes overt material. No zero-width lexical entries.
+ cc-step := unheaded-binary-rule & no-commapair-binary-rule-type &
++ [ SYNSEM.PUNCT.--LEFT_SISTER_RPUNCT #left,
++   ARGS.FIRST.SYNSEM.PUNCT.--LEFT_SISTER_RPUNCT #left ] &
+  collect-2-liszt & got-no-rpunct-msgpred-rule-type &
+  [ SYNSEM [ LOC [ CAT.HEAD cc-head, COORD na, CONT.HOOK._LTOPS <! !> ],
+             LEX -, LPER #l, RPER #r, QUE <! !>, V2 non_v2 ],
+@@ -75,7 +79,7 @@ cc-step := unheaded-binary-rule & no-commapair-binary-rule-type &
+ 
+ cc-open := cc-step &
+  [ SYNSEM.LOC.CAT.HEAD cc-start &
+-          [ --PARALLEL [ --SUBJ-R #subj, --CONNECTIVE #c ] ],
++          [ --PARALLEL [ --PAIRING normal-coord, --SUBJ-R #subj, --CONNECTIVE #c ] ],
+    ARGS < [ SYNSEM [ LEX +, LOC [ CAT.HEAD coord-head & [ COORDFORM normal-coord ],
+                                   CONT [ KEY #c, RELS <! #c !> ] ] ] ],
+           [ SYNSEM #subj, KEY-ARG + ] > ].
+@@ -112,12 +116,14 @@ cc-second-object := cc-extend-right &
+ ;;; Use the unsaturated lexical sign and require both selected NPs and
+ ;;; exactly one verbal EP. A fronted particle can leave VCOMP empty
+ ;;; while still requiring a filler. No such dependency may escape.
+-cc-main := sign &
++cc-lexical := sign &
+  [ SYNSEM [ LEX +, NONLOC contains-no-slash,
+-            LOC [ CAT [ HEAD [ AUX - ], UCOMPS <>, VCOMP <>,
+-                        SUBCAT <! saturated-ref-comp-noun-synsem !> ],
++            LOC [ CAT [ HEAD [ AUX - ], UCOMPS <>, VCOMP <> ],
+                   CONT [ RELS <! event-rel !>, HCONS <! !> ] ] ] ].
+ 
++cc-main := cc-lexical &
++ [ SYNSEM.LOC.CAT.SUBCAT <! saturated-ref-comp-noun-synsem !> ].
++
+ cc-finite := cc-main & v1-fin-lrule-no-rb.
+ 
+ cc-participle := cc-main & perfective-non-fin-lrule &
+@@ -182,22 +188,33 @@ cc-left-verb := cc-extend-left &
+                                      CONT.RELS <! #v !> ] ],
+           [ SYNSEM.LOC.CAT.HEAD cc-common ] > ].
+ 
+-cc-finish := basic-coordination-rule-type & no-commapair-binary-rule-type &
++cc-clause := basic-coordination-rule-type & no-commapair-binary-rule-type &
+  [ SYNSEM complete-comp-fin-verb-synsem &
+-          [ LOC [ CAT.HEAD initial_+_fin-verb-head, COORD +, SGF sgf-lor-lee-,
++          [ LOC [ CAT.HEAD fin-verb-head, COORD +, SGF sgf-lor-lee-,
+                   ADJUNCTION unmodifiable,
+                   ANC anc-inher & [ SELF <! !>, ACTIVE <! !>, INERT <! !> ],
+                   CONT [ KEY #c & [ ARG0 #e, LBL #lbl ], HOOK [ INDEX #e, LTOP #lbl ] ] ],
+-            LPER #l, RPER +, V2 v2, PHRASE +, QUE <! !> ],
+-   ARGS < [ SYNSEM #s & [ LPER #l ], VF + ],
+-          [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD cc-end &
+-            [ --PARALLEL [ --SUBJ-L #s, --CONNECTIVE #c,
+-                           --VERB-L [ ARG0 #e1, ARG1 #x, LBL #l1 ],
+-                           --VERB-R [ ARG0 #e2, ARG1 #y, LBL #l2 ] ] ] ] >,
+-   C-CONT [ RELS [ LAST #end ], HCONS <! !> ],
++            LPER #l, PHRASE +, QUE <! !> ],
++   ARGS < [ SYNSEM.LPER #l ],
++          [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD cc-head &
++            [ --PARALLEL.--CONNECTIVE #c ] ] >,
++   C-CONT.HCONS <! !> ].
++
++cc-initial := cc-clause &
++ [ SYNSEM [ LOC.CAT.HEAD initial_+_fin-verb-head, RPER +, V2 v2 ],
++   ARGS < [ VF + ],
++          [ SYNSEM.LOC.CAT.HEAD.--PARALLEL
++            [ --VERB-L [ ARG0 #e1, LBL #l1 ], --VERB-R [ ARG0 #e2, LBL #l2 ] ] ] >,
++   C-CONT.RELS.LAST #end,
+    --TOPICS *diff-list* & [ LAST #end ] &
+-                 <! [ PRED topic-or-focus_d_rel, LBL #l1, ARG0 event, ARG1 #e1, ARG2 #x ],
+-                    [ PRED topic-or-focus_d_rel, LBL #l2, ARG0 event, ARG1 #e2, ARG2 #y ] !> ].
++                 <! [ PRED topic-or-focus_d_rel, LBL #l1, ARG0 event, ARG1 #e1 ],
++                    [ PRED topic-or-focus_d_rel, LBL #l2, ARG0 event, ARG1 #e2 ] !> ].
++
++cc-finish := cc-initial &
++ [ ARGS < [ SYNSEM #s ],
++          [ SYNSEM.LOC.CAT.HEAD cc-end &
++            [ --PARALLEL [ --PAIRING normal-coord, --SUBJ-L #s, --VERB-L.ARG1 #x, --VERB-R.ARG1 #y ] ] ] >,
++   --TOPICS <! [ ARG2 #x ], [ ARG2 #y ] !> ].
+ 
+ cc-with-copy := cc-finish &
+  [ ARGS.REST.FIRST.SYNSEM.LOC.CAT.HEAD cc-copy & [ --PARALLEL.--VERB-R #v ],
+@@ -206,3 +223,267 @@ cc-with-copy := cc-finish &
+ cc-with-object := cc-finish &
+  [ ARGS.REST.FIRST.SYNSEM.LOC.CAT.HEAD cc-shared,
+    C-CONT.RELS #topics, --TOPICS #topics ].
++
++;;; Shared SGF constraints from Crysmann (2003–2006), DFKI GmbH.
++;;; Only the right subject dependency is discharged. No object, PP or
++;;; adjunct gap can be identified with it. LOR and LEE share an index.
++sgf-common := coordination-rule-type &
++ [ SYNSEM complete-synsem &
++   [ LOC [ CAT #cat & [ HEAD fin-verb-head ], CONT [ KEY #key, HOOK [ LTOP #l, INDEX #index ] ],
++           ADJUNCTION #adj, COORD +, SGF sgf-lor-lee- ],
++     NONLOC undef-nonlocs, QUE #que, V2 #v2 ],
++   C-CONT [ HCONS <! !>, RELS <! !> ],
++   ARGS < [ SYNSEM complete-synsem &
++            [ LOC [ CAT #cat & [ EXTRA-POSS xposs ], CONT #lcont, ADJUNCTION #adj,
++                    SGF sgf-lor+ & [ --WH-ARG #tail, LOR < #subj > ] ],
++              QUE #que, V2 #v2, --LAST-SCOPE #scope ],
++            SIGNPUNCT.PAIRED #paired ],
++          [ SYNSEM saturated-synsem &
++            [ LOC [ CAT.HEAD coord-head &
++                     [ SPEC saturated-synsem &
++                       [ LOC [ CAT [ HEAD initial_+_fin-verb-head, EXTRA-POSS x_+ ], CONT #lcont ] ],
++                       COORDFORM normal-coord ],
++                    CONT [ KEY #key, HOOK [ LTOP #l, INDEX #index ] ],
++                    SGF sgf-lee+ & [ --TAIL #tail, --LEFT-PAIR #paired, --LEFT-SCOPE #scope,
++                                     LEE < #subj & non_refl_ind > ] ],
++              NONLOC contains-slash &
++                 [ SLASH #sl, _SLASH #sl & <! [ ANC [ ACTIVE <! !>, INERT <! !>, SELF <! !> ],
++                                               CONT.HOOK.INDEX #subj ] !> ] ],
++            KEY-ARG + ] > ].
++
++;;; Höhle (1983), (2b). Both non-initial clauses use the same
++;;; lexical frame. No V2 topic or independent matrix punctuation.
++cc-final-main := cc-main & fin-lrule.
++cc-final-edge := cc-head.
++cc-final-end := cc-head.
++cc-final-verb := cc-step & non-head-dtr-sign &
++ [ SYNSEM.LOC.CAT.HEAD cc-final-edge &
++    [ --PARALLEL cc-recovered & [ --SUBJ-L.LOC #s, --OBJ-L.LOC #o, --SOURCE #rels ] ],
++   NON-HEAD-DTR cc-final-main &
++     [ SYNSEM.LOC [ CAT [ SUBJ < ref-comp-noun-synsem & [ LOC #s ] >,
++                          SUBCAT.LIST.FIRST.LOC #o ],
++                    CONT.RELS #rels ] ] ].
++
++cc-gap-final := cc-final-verb & cc-extend-left &
++ [ NON-HEAD-DTR #v, ARGS < #v, [ SYNSEM.LOC.CAT.HEAD cc-bare-pair ] > ].
++
++;;; Shared overt inflection has to be compatible with both subjects.
++cc-share-final := cc-final-verb & cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD.--PARALLEL
++   [ --SUBJ-L.LOC.UNIAGR.PNG.PN #pn, --SUBJ-R.LOC.UNIAGR.PNG.PN #pn ],
++   NON-HEAD-DTR #v, ARGS < [ SYNSEM.LOC.CAT.HEAD cc-bare-pair ], #v > ].
++
++cc-final-object := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-final-end & [ --PARALLEL.--OBJ-L #o ],
++   ARGS < [ SYNSEM #o ], [ SYNSEM.LOC.CAT.HEAD cc-final-edge ] > ].
++
++cc-embedded := cc-clause &
++ [ SYNSEM [ LOC [ CAT.HEAD v-final-head & [ --SUB + ], CONT.HOOK.INDEX.--SUB + ],
++            V2 non_v2, RPER #p ],
++   ARGS < [ VF - ],
++          [ SYNSEM [ RPER #p, LOC.CAT.HEAD cc-final-end &
++                      [ --PARALLEL.--VERB-R #v ] ] ] >,
++   C-CONT.RELS <! #v !> ].
++
++cc-final-clause := cc-embedded &
++ [ ARGS < [ SYNSEM #s ],
++          [ SYNSEM.LOC.CAT.HEAD.--PARALLEL.--SUBJ-L #s ] > ].
++
++;;; Contrastive object first. The order in the second pair determines
++;;; which of its two overt NPs provides the contrasting topic.
++cc-object-start := cc-head.
++cc-inverse-pair := cc-head.
++cc-inverse-end := cc-head.
++cc-open-object := cc-step &
++ [ SYNSEM.LOC.CAT.HEAD cc-object-start &
++          [ --PARALLEL [ --OBJ-R #obj, --CONNECTIVE #c ] ],
++   ARGS < [ SYNSEM [ LEX +, LOC [ CAT.HEAD coord-head & [ COORDFORM normal-coord ],
++                                  CONT [ KEY #c, RELS <! #c !> ] ] ] ],
++          [ SYNSEM #obj, KEY-ARG + ] > ].
++
++cc-inverse-right := cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD cc-inverse-pair & [ --PARALLEL.--SUBJ-R #s ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-object-start ], [ SYNSEM #s ] > ].
++
++cc-inverse-left := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-inverse-end & [ --PARALLEL.--SUBJ-L #s ],
++   ARGS < [ SYNSEM #s ], [ SYNSEM.LOC.CAT.HEAD cc-inverse-pair ] > ].
++
++cc-inverse-verb := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-inverse-verb-head &
++   [ --PARALLEL cc-recovered & [ --SUBJ-L.LOC #s, --OBJ-L.LOC #o, --SOURCE #rels ] ],
++   ARGS < cc-finite &
++          [ SYNSEM.LOC [ CAT [ SUBJ < ref-comp-noun-synsem & [ LOC #s ] >,
++                               SUBCAT.LIST.FIRST.LOC #o ],
++                         CONT.RELS #rels ] ],
++          [ SYNSEM.LOC.CAT.HEAD cc-inverse-end ] > ].
++cc-inverse-verb-head := cc-head.
++
++cc-fronted := cc-initial &
++ [ ARGS < [ SYNSEM #o & [ --CASE-CUE + ] ],
++          [ SYNSEM.LOC.CAT.HEAD cc-inverse-verb-head &
++            [ --PARALLEL [ --OBJ-L #o, --VERB-L.ARG2 #x,
++                           --VERB-R #v & [ ARG2 #y ] ] ] ] >,
++   C-CONT.RELS.LIST < #v . #rest >,
++   --TOPICS [ LIST #rest ] & <! [ ARG2 #x ], [ ARG2 #y ] !> ].
++
++;;; Höhle (9a,b). One NP is interpreted twice. Require the participle
++;;; between the two objects to keep adjacent NP coordination ordinary.
++
++cc-split-tail := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-with-participle &
++     [ --PARALLEL cc-gap-perfect & [ --SUBJ-L #np & [ LOC #s ], --SUBJ-R #np,
++                                     --OBJ-R.--NAME-MOD -, --OBJ-L.LOC #o, --SOURCE #rels ] ],
++   ARGS < cc-participle &
++     [ SYNSEM.LOC [ CAT [ HEAD.SUBJ.FIRST.LOC #s, SUBCAT.LIST.FIRST.LOC #o ],
++                    CONT.RELS #rels ] ],
++          [ SYNSEM.LOC.CAT.HEAD cc-object-start ] > ].
++
++cc-split-base := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-simple-objects &
++    [ --PARALLEL cc-recovered & [ --OBJ-L #o & [ LOC.CONT.HOOK.INDEX #x & non_refl_ind ],
++                                  --OBJ-R.LOC.CONT.HOOK.INDEX #x ] ],
++   ARGS < [ SYNSEM #o ], [] > ].
++
++cc-split-subject := cc-split-base &
++ [ ARGS.REST.FIRST.SYNSEM.LOC.CAT.HEAD cc-start &
++   [ --PARALLEL.--SUBJ-R.--CASE-CUE + ] ].
++
++;;; Höhle (13) vs (15). Correlative markers bracket the two subjects.
++;;; They cannot introduce a second subject/object pair. The initial
++;;; marker supplies the relation, the final marker checks its partner.
++cc-prefix := cc-head.
++cc-suffix := cc-head.
++cc-first-marker := cc-step &
++ [ SYNSEM.LOC.CAT.HEAD cc-prefix &
++    [ --PARALLEL [ --SUBJ-L #s, --CONNECTIVE #c, --PAIRING #pair ] ],
++   ARGS < [ SYNSEM [ LEX +, LOC [ CAT.HEAD coord-head & [ COORDFORM #pair & initial-binary-coord ],
++                                CONT [ KEY #c, RELS <! #c !> ] ] ] ],
++          [ SYNSEM #s, KEY-ARG + ] > ].
++
++cc-last-marker := cc-step &
++ [ SYNSEM.LOC.CAT.HEAD cc-suffix &
++    [ --PARALLEL [ --SUBJ-R #s, --PAIRING initial-binary-coord &
++                    [ _MYCOORDFORM #first, _DEPCOORDFORM #last ] ] ],
++   ARGS < [ SYNSEM [ LEX +, LOC [ CAT.HEAD coord-head &
++                    [ COORDFORM final-binary-coord &
++                      [ _MYCOORDFORM #last, _DEPCOORDFORM #first ] ],
++                    CONT.RELS <! !> ] ] ], [ SYNSEM #s, KEY-ARG + ] > ].
++
++cc-correlative := cc-initial &
++ [ ARGS < [ SYNSEM.LOC.CAT.HEAD cc-prefix & [ --PARALLEL #frame ] ],
++          [ SYNSEM.LOC.CAT.HEAD cc-copy &
++            [ --PARALLEL #frame & [ --VERB-L.ARG1 #x, --VERB-R #v & [ ARG1 #y ] ] ] ] >,
++   C-CONT.RELS.LIST < #v . #rest >,
++   --TOPICS [ LIST #rest ] & <! [ ARG2 #x ], [ ARG2 #y ] !> ].
++
++;;; A three-place lexical sign selects the recipient before the theme.
++;;; Surface order is fixed independently by the two construction paths.
++cc-transfer := cc-recovered &
++ [ --OBJ-L.LOC.UNIAGR a-n-g & [ CAS struc-acc ],
++   --OBJ-R.LOC.UNIAGR a-n-g & [ CAS struc-acc ],
++   --DAT-L complete-ref-comp-noun-synsem &
++     [ QUE <! !>, LOC [ UNIAGR d-n-g & [ CAS lex-dat ], CONT.HOOK.INDEX #x & non_refl_ind ] ],
++   --DAT-R complete-ref-comp-noun-synsem &
++     [ QUE <! !>, LOC [ UNIAGR d-n-g & [ CAS lex-dat ], CONT.HOOK.INDEX #y & non_refl_ind ] ],
++   --VERB-L.ARG3 #x, --VERB-R.ARG3 #y ].
++
++cc-three := cc-lexical &
++ [ SYNSEM.LOC.CAT [ SUBJ < ref-comp-noun-synsem >,
++                    SUBCAT <! saturated-ref-comp-noun-synsem, saturated-ref-comp-noun-synsem !> ] ].
++cc-three-final := cc-three & fin-lrule.
++cc-three-initial := cc-three & v1-fin-lrule-no-rb.
++cc-dat-right := cc-head.
++cc-acc-right := cc-head.
++cc-acc-left := cc-head.
++cc-dat-left := cc-head.
++cc-three-edge := cc-head.
++cc-dat-verb := cc-head.
++cc-final-theme := cc-head.
++cc-three-step := cc-step & non-head-dtr-sign &
++ [ SYNSEM.LOC.CAT.HEAD.--PARALLEL cc-transfer &
++    [ --SUBJ-L.LOC #s, --DAT-L.LOC #d, --OBJ-L.LOC #o, --SOURCE #rels ],
++   NON-HEAD-DTR.SYNSEM.LOC [ CAT [ SUBJ.FIRST.LOC #s, SUBCAT <! [ LOC #d ], [ LOC #o ] !> ],
++                             CONT.RELS #rels ] ].
++cc-recipient-right := cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD cc-dat-right & [ --PARALLEL cc-transfer & [ --DAT-R #d ] ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-start ], [ SYNSEM #d ] > ].
++cc-theme-right := cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD cc-acc-right & [ --PARALLEL.--OBJ-R #o ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-dat-right ], [ SYNSEM #o ] > ].
++cc-theme-left := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-acc-left & [ --PARALLEL.--OBJ-L #o ],
++   ARGS < [ SYNSEM #o ], [ SYNSEM.LOC.CAT.HEAD cc-acc-right ] > ].
++cc-recipient-left := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-dat-left & [ --PARALLEL.--DAT-L #d ],
++   ARGS < [ SYNSEM #d ], [ SYNSEM.LOC.CAT.HEAD cc-acc-left ] > ].
++cc-three-v2 := cc-extend-left & cc-three-step &
++ [ SYNSEM.LOC.CAT.HEAD cc-copy, NON-HEAD-DTR #v,
++   ARGS < #v & cc-three-initial, [ SYNSEM.LOC.CAT.HEAD cc-dat-left ] > ].
++
++;;; (8) Single subject, paired themes and recipients.
++cc-theme-first := cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD cc-final-theme &
++    [ --PARALLEL cc-transfer & [ --SUBJ-L #s, --SUBJ-R #s, --DAT-R #d ] ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-object-start ], [ SYNSEM #d ] > ].
++cc-three-gap := cc-extend-left & cc-three-step &
++ [ SYNSEM.LOC.CAT.HEAD cc-three-edge, NON-HEAD-DTR #v,
++   ARGS < #v & cc-three-final, [ SYNSEM.LOC.CAT.HEAD cc-final-theme ] > ].
++cc-final-recipient := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-final-edge & [ --PARALLEL cc-transfer & [ --DAT-L #d ] ],
++   ARGS < [ SYNSEM #d ], [ SYNSEM.LOC.CAT.HEAD cc-three-edge ] > ].
++
++;;; (7) An initial shared theme within the complementizer's scope.
++cc-three-share := cc-extend-right & cc-three-step &
++ [ SYNSEM.LOC.CAT.HEAD cc-dat-verb &
++    [ --PARALLEL [ --OBJ-L #o & [ LOC.CONT.HOOK.INDEX non_refl_ind ], --OBJ-R #o,
++                    --SUBJ-L.LOC.UNIAGR.PNG.PN #pn, --SUBJ-R.LOC.UNIAGR.PNG.PN #pn ] ],
++   NON-HEAD-DTR #v, ARGS < [ SYNSEM.LOC.CAT.HEAD cc-dat-right ], #v & cc-three-final > ].
++cc-before-shared := cc-head.
++cc-shared-theme := cc-head.
++cc-before-dative := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-before-shared & [ --PARALLEL cc-transfer & [ --DAT-L #d ] ],
++   ARGS < [ SYNSEM #d ], [ SYNSEM.LOC.CAT.HEAD cc-dat-verb ] > ].
++cc-before-subject := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-shared-theme & [ --PARALLEL.--SUBJ-L #s ],
++   ARGS < [ SYNSEM #s ], [ SYNSEM.LOC.CAT.HEAD cc-before-shared ] > ].
++cc-shared-theme-clause := cc-clause &
++ [ SYNSEM [ LOC [ CAT.HEAD v-final-head & [ --SUB + ], CONT.HOOK.INDEX.--SUB + ],
++            V2 non_v2, RPER #p ],
++   ARGS < [ SYNSEM #o, VF - ], [ SYNSEM [ RPER #p, LOC.CAT.HEAD cc-shared-theme &
++           [ --PARALLEL [ --OBJ-L #o, --VERB-R #v ] ] ] ] >,
++   C-CONT.RELS <! #v !> ].
++
++;;; (9c) Two overt participles. One fronted VP and one final VP
++;;; share a finite auxiliary and a subject, but no verb predicate.
++cc-two-parts := cc-frame &
++ [ --VERB-L.ARG0.E #tam & [ PERFECTIVE + ], --VERB-R.ARG0.E #tam ].
++cc-last-vp := cc-head.
++cc-vp-subj := cc-head.
++cc-vp-aux := cc-head.
++cc-first-vp := cc-head.
++cc-right-part := cc-extend-right &
++ [ SYNSEM.LOC.CAT.HEAD cc-last-vp &
++   [ --PARALLEL cc-two-parts & [ --SUBJ-R.LOC #s, --OBJ-R.LOC #o, --VERB-R #v ] ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD cc-object-start ],
++          cc-participle & [ SYNSEM.LOC [ CAT [ HEAD.SUBJ.FIRST.LOC #s, SUBCAT.LIST.FIRST.LOC #o ],
++                                         CONT.RELS <! #v !> ] ] > ].
++cc-between-subject := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-vp-subj &
++    [ --PARALLEL [ --SUBJ-L #s, --SUBJ-R #s ] ],
++   ARGS < [ SYNSEM #s ], [ SYNSEM.LOC.CAT.HEAD cc-last-vp ] > ].
++cc-between-aux := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-vp-aux & [ --PARALLEL [ --SUBJ-L.LOC #s, --VERB-L.ARG0 #e ] ],
++   ARGS < cc-aux & [ SYNSEM.LOC [ CAT.SUBCAT.LIST.FIRST.LOC.CAT.HEAD.V1.CAT.SUBJ.FIRST.LOC #s,
++                                  CONT.HOOK.INDEX #e ] ],
++          [ SYNSEM.LOC.CAT.HEAD cc-vp-subj ] > ].
++cc-left-part := cc-extend-left &
++ [ SYNSEM.LOC.CAT.HEAD cc-first-vp &
++   [ --PARALLEL [ --SUBJ-L.LOC #s, --OBJ-L.LOC #o, --VERB-L #v ] ],
++   ARGS < cc-participle & [ SYNSEM.LOC [ CAT [ HEAD.SUBJ.FIRST.LOC #s, SUBCAT.LIST.FIRST.LOC #o ],
++                                        CONT.RELS <! #v !> ] ],
++          [ SYNSEM.LOC.CAT.HEAD cc-vp-aux ] > ].
++cc-split-vp := cc-initial &
++ [ ARGS < [ SYNSEM #o ], [ SYNSEM.LOC.CAT.HEAD cc-first-vp &
++           [ --PARALLEL [ --OBJ-L #o, --VERB-L.ARG0 #x, --VERB-R.ARG0 #y ] ] ] >,
++   C-CONT.RELS #topics, --TOPICS #topics & <! [ ARG2 #x ], [ ARG2 #y ] !> ].
+diff --git a/coord-ellipsis.tdl b/coord-ellipsis.tdl
+index 1e9bbad..f7b953d 100644
+--- a/coord-ellipsis.tdl
++++ b/coord-ellipsis.tdl
+@@ -22,3 +22,46 @@ sharing-verb := cc-right-verb.
+ sharing-object := cc-shared-object.
+ sharing-left := cc-left-verb.
+ coord-shared-object := cc-with-object.
++
++gapping-final := cc-gap-final.
++sharing-final := cc-share-final.
++final-objects := cc-final-object.
++coord-final-gap := cc-final-clause.
++
++object-und := cc-open-object & [ ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.COORDFORM und-coord ].
++object-oder := cc-open-object & [ ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.COORDFORM oder-coord ].
++object-pair := cc-inverse-right.
++inverse-subjects := cc-inverse-left.
++inverse-finite := cc-inverse-verb.
++coord-fronted-gap := cc-fronted.
++
++split-subject := cc-split-subject.
++split-object := cc-split-tail.
++remnant-aber := cc-open &
++ [ SYNSEM.PUNCT.--LEFT_SISTER_RPUNCT advers_comma_punct_min & [ PUNCTACCURACY strictpunct ],
++   SIGNPUNCT.--LEFT_SISTER_PAIRED.FIRST no_ppair_min,
++   ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.COORDFORM aber-coord ].
++split-weder := cc-first-marker & [ ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.COORDFORM weder-coord ].
++split-sowohl := cc-first-marker & [ ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.COORDFORM sowohl-coord ].
++split-marker := cc-last-marker.
++split-pair := cc-split-base & [ ARGS.REST.FIRST.SYNSEM.LOC.CAT.HEAD cc-suffix ].
++coord-correlative := cc-correlative.
++
++recipient-right := cc-recipient-right.
++theme-right := cc-theme-right.
++theme-left := cc-theme-left.
++recipient-left := cc-recipient-left.
++gapping-transfer := cc-three-v2.
++theme-first := cc-theme-first.
++gapping-three-final := cc-three-gap.
++final-recipient := cc-final-recipient.
++shared-three-final := cc-three-share.
++before-dative := cc-before-dative.
++before-subject := cc-before-subject.
++coord-shared-theme := cc-shared-theme-clause.
++
++split-vp-right := cc-right-part.
++split-vp-subject := cc-between-subject.
++split-vp-aux := cc-between-aux.
++split-vp-left := cc-left-part.
++coord-split-vp := cc-split-vp.
+diff --git a/le-types.tdl b/le-types.tdl
+index 2e5c825..c661dab 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -997,7 +997,13 @@ trans-refl-nerg-particle-verb-le :=
+ 								     arg2 #ref2 ]
+ 								    ]]]].
+ 
+-trans-nerg-str-verb-le :=   
++;;; A locally bound personal reflexive gets person/number from its
++;;; subject even if that subject is realised in the other conjunct.
++local-object-binder := verb-reg-subj-lex &
++ [ SYNSEM.LOC.CAT [ SUBJ.FIRST.LOC.CONT.HOOK.INDEX.PNG #png,
++                     SUBCAT.LIST.FIRST.--LOCAL-BINDER #png ] ].
++
++trans-nerg-str-verb-le := local-object-binder &
+ 			trans-nerg-str-verb-lex & 
+ 			verb-reg-subj-lex &
+ 			reg-comp-lex &
+@@ -1085,7 +1091,7 @@ trans-nerg-str-particle-verb-le :=
+ 							  ]]]].
+ 
+ 
+-trans-nerg-lex-verb-le :=   
++trans-nerg-lex-verb-le := local-object-binder &
+ 			trans-nerg-lex-verb-lex & 
+ 			verb-reg-subj-lex &
+ 			reg-comp-lex &
+@@ -3434,7 +3440,16 @@ fin-advers-coord-conj-le := fin-coord-conj-le & advers-coord-lex.
+ 			    ].
+ nom-coord-conj-le := *nom-coord-conj-le*.
+ 
++;;; Corrective sondern is distinct from the final member of the
++;;; paired nicht ... sondern conjunction. Only SGF requires this gate.
++corrective-coord := normal-coord & advers-coord.
++corrective-conj-le := sgf-coord-lex & reg-keyrel-keysort-lex & advers-coord-lex &
++ [ SYNSEM [ LKEYS.KEYFORM corrective-coord,
++            LOC [ CAT.HEAD.COORDFORM corrective-coord, COORD corrective-coord,
++                  SGF [ --LEFT-PAIR no_ppair_min, --LEFT-SCOPE < "_neg_a_rel" > ] ] ] ].
++
+ sgf-coord-conj-le :=
++ [ SYNSEM.LOC.SGF.--LEFT-PAIR ppair_min ] &
+ 		    sgf-coord-lex & 
+ 		    reg-keyrel-keysort-lex &
+ 		    non_advers-coord-lex &
+@@ -3468,7 +3483,12 @@ fin-coord-conj-le :=
+ 				    keyform #coordform]
+ 				 ]].
+ 
+-mod-if-vlast-clause-le :=
++;;; Only the conditional/temporal introducers select a mixed-order
++;;; clause as well as the regular final clause (Höhle 1990).
++mod-if-vlast-clause-le := mixed-order-subordinator-le &
++ [ SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC.SGF.--MIXED - ].
++
++mixed-order-subordinator-le :=
+ 			 subordination-vlast-sub-sign-lex &
+ 			 reg-keyrel-lex.
+ 			 
+@@ -3479,6 +3499,7 @@ mod-if-v2-clause-le :=
+ 
+ 
+ mod-and-vlast-clause-le :=
++ [ SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC.SGF.--MIXED - ] &
+ 			  subordination-vlast-and-sign-lex &
+ 			  reg-keyrel-lex.
+ 
+@@ -3567,6 +3588,7 @@ prefix_+vc-le :=
+ 
+ 
+ non-mod-comp-le :=
++ [ SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC.SGF.--MIXED - ] &
+ 		  non-mod-comp-lex & 
+ 		  comma-sign &
+ 		  [ synsem [loc [cat.head.cform #form,
+diff --git a/lexicon.tdl b/lexicon.tdl
+index 6df784e..53ea0ca 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -13324,7 +13324,7 @@ als_sprep-kokom := comp-prep-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-als_subord := mod-if-vlast-clause-le &
++als_subord := mixed-order-subordinator-le &
+  [ MORPH.LIST.FIRST.STEM < "als" >,
+    SYNSEM.LKEYS [ KEYREL "_als-subord_x_rel",
+                     MCLASS pclass ],
+@@ -23702,7 +23702,7 @@ anzeige-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ anzeigen-i := trans-nerg-str-particle-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "anzeig" >,
++ [ MORPH.LIST.FIRST.STEM < "zeig" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+                     --VCOMPFORM an-sp-form,
+@@ -85854,6 +85854,15 @@ damaszener-unflex-att := adj-non-prd-unflex-le &
+    SYNSEM.LKEYS.KEYREL "_Damaszener_a_rel",
+    TOKENS.+LIST *native-trait-list* ].
+ 
++tante-n := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Tante" >,
++   SYNSEM.LKEYS [ --SUBJOPT -,
++                    KEYAGR c-n-f,
++                    KEYREL "_tante_n_rel",
++                    KEYSORT human,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ dame-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Dame" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+@@ -127157,6 +127166,7 @@ erübrigen-r-v := intrans-refl-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ es-acc-pis := pers-pron-top-_le &
++ [ SYNSEM.--CASE-CUE - ] &
+  [ MORPH.LIST.FIRST.STEM < "es" >,
+    SYNSEM.LKEYS [ KEYAGR a-s-n,
+                     KEYAGR2 3-n-g,
+@@ -127192,6 +127202,7 @@ es-expl-nom := es-expl-sign &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ es-nom-pis := pers-pron-le &
++ [ SYNSEM.--CASE-CUE - ] &
+  [ MORPH.LIST.FIRST.STEM < "es" >,
+    SYNSEM.LKEYS [ KEYAGR n-s-n,
+                     KEYAGR2 3-n-g,
+@@ -128220,6 +128231,7 @@ eu-weit-isect-prd := adj-prd-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ euch-pis := pers-pron-le &
++ [ SYNSEM.--CASE-CUE - ] &
+  [ MORPH.LIST.FIRST.STEM < "euch" >,
+    SYNSEM.LKEYS [ KEYAGR da-p-g,
+                     KEYAGR2 2-n-g,
+@@ -153576,6 +153588,16 @@ fuerth-ne := proper-noun-name-le &
+                     KEYTAG "Fürth" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++traenken-v := trans-nerg-str-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "tränk" >,
++   SYNSEM.LKEYS [ --COMPOPT -,
++                    --SUBJOPT -,
++                    KEYFORM haben-auxf,
++                    KEYREL "_tränken_v_n-a-haben_rel",
++                    KEYSORT action_sit,
++                    MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ fuettern-v-3725 := trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "fütter" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+@@ -186557,6 +186579,15 @@ haschisch-n := mass-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++ochse-n := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Ochse" >,
++   SYNSEM.LKEYS [ --SUBJOPT -,
++                    KEYAGR c-n-m,
++                    KEYREL "_ochse_n_rel",
++                    KEYSORT animal,
++                    MCLASS nclass-6 ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ hase-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Hase" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+@@ -248436,6 +248467,15 @@ lacanschüler-n := count-noun-le &
+                     MCLASS nclass-2 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++weinen-v1 := intrans-nerg-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "wein" >,
++   SYNSEM.LKEYS [ --SUBJOPT -,
++                    KEYFORM haben-auxf,
++                    KEYREL "_weinen_v_n-haben_rel",
++                    KEYSORT action_sit,
++                    MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ lachen-v1 := intrans-nerg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "lach" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+@@ -303328,7 +303368,7 @@ oder-fin-coord := fin-non_advers-coord-conj-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-oder-kon := ev-non_advers-coord-conj-le &
++oder-kon := sgf-coord-conj-le &
+  [ MORPH.LIST.FIRST.STEM < "oder" >,
+    SYNSEM.LKEYS [ KEYFORM oder-coord,
+                     KEYREL "_oder_coord_rel",
+@@ -377366,6 +377406,7 @@ sids-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ sie-pis-fem := pers-pron-le &
++ [ SYNSEM.--CASE-CUE - ] &
+  [ MORPH.LIST.FIRST.STEM < "sie" >,
+    SYNSEM.LKEYS [ KEYAGR na-n-g,
+                     KEYAGR2 3-s-f,
+@@ -377375,6 +377416,7 @@ sie-pis-fem := pers-pron-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ sie-pis-pl := pers-pron-le &
++ [ SYNSEM.--CASE-CUE - ] &
+  [ MORPH.LIST.FIRST.STEM < "sie" >,
+    SYNSEM.LKEYS [ KEYAGR na-n-g,
+                     KEYAGR2 3-p-g,
+@@ -382717,9 +382759,9 @@ sondermuellsammlung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-sondern-kon := ev-coord-conj-le &
++sondern-kon := corrective-conj-le &
+  [ MORPH.LIST.FIRST.STEM < "sondern" >,
+-   SYNSEM.LKEYS [ KEYFORM normal-coord,
++   SYNSEM.LKEYS [ KEYFORM corrective-coord,
+                     KEYREL "_sondern_coord_rel",
+                     KEYSORT anything,
+                     MCLASS pclass ],
+@@ -437330,6 +437372,7 @@ unruhig-isect-prd := adj-prd-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ uns-pis := pers-pron-le &
++ [ SYNSEM.--CASE-CUE - ] &
+  [ MORPH.LIST.FIRST.STEM < "uns" >,
+    SYNSEM.LKEYS [ KEYAGR da-p-g,
+                     KEYAGR2 1-n-g,
+@@ -478245,7 +478288,7 @@ wenk-ne := proper-noun-name-le &
+                     KEYTAG "WENK" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-wenn := mod-if-vlast-clause-le &
++wenn := mixed-order-subordinator-le &
+  [ MORPH.LIST.FIRST.STEM < "wenn" >,
+    SYNSEM.LKEYS [ KEYREL "_wenn_x_rel",
+                     MCLASS pclass ],
+diff --git a/misc-inflr.tdl b/misc-inflr.tdl
+index 7b9fcf0..e15d50f 100644
+--- a/misc-inflr.tdl
++++ b/misc-inflr.tdl
+@@ -96,7 +96,7 @@ DX-EIN-EM_infl_rule :=
+ 
+ dx-ein-e_infl_rule :=
+ %suffix (dein deine) (ein eine) (euer euere) (ihr ihre) (irgendein irgendeine) (jemand jemande) (kein keine) (mein meine) (niemand niemande) (sein seine) (unser unsere) (unser unsre) 
+-  dx_infl_lrule & [needs-affix +,
++  dx_infl_lrule & [SYNSEM.--CASE-CUE -, needs-affix +,
+   ARGS < [ MORPH <! [ head dx-ein-e ] !>
+          ] > 
+   ].
+@@ -131,7 +131,7 @@ DX-DEF-EM_infl_rule :=
+ 
+ dx-def-e_infl_rule :=
+ %suffix (all alle) (d-det die) (dies diese) (einig einige) (etlich etliche) (irgendwelch irgendwelche) (jed jede) (jeglich jegliche) (jen jene) (letzt letzte) (manch manche) (mehrer mehrere) (nächst nächste) (uebernächst uebernächste) (viel viele) (welch welche) (wieviel wieviele) 
+-  dx_infl_lrule & [needs-affix +,
++  dx_infl_lrule & [SYNSEM.--CASE-CUE -, needs-affix +,
+   ARGS < [ MORPH <! [ head dx-def-e ] !>
+          ] > 
+   ].
+@@ -145,7 +145,7 @@ dx-def-en_infl_rule :=
+ 
+ dx-def-das_infl_rule :=
+ %suffix (d-det das) (d-jenig dasjenige) (d-selb dasselbe) (d-selb selbe) 
+-  dx_infl_lrule & [needs-affix +,
++  dx_infl_lrule & [SYNSEM.--CASE-CUE -, needs-affix +,
+   ARGS < [ MORPH <! [ head DX-DEF-DAS ] !>
+          ] > 
+   ].
+@@ -173,7 +173,7 @@ dx-def-der-x-en_infl_rule :=
+ 
+ dx-def-die-x-e_infl_rule :=
+ %suffix (d-jenig diejenige) (d-selb dieselbe) 
+-  dx_infl_lrule & [needs-affix +,
++  dx_infl_lrule & [SYNSEM.--CASE-CUE -, needs-affix +,
+   ARGS < [ MORPH <! [ head DX-DEF-DIE-X-E ] !>
+          ] > 
+   ].
+diff --git a/rule-types.tdl b/rule-types.tdl
+index dd1aac0..80cb94c 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -598,6 +598,7 @@ price-pp-noun-rule-type :=
+   ].
+ 
+ empty-det-rule-type :=
++                      [ SYNSEM.--CASE-CUE - ] &
+                       [ SYNSEM.LOC.ADJ-ORTH #orth,
+                         ARGS.FIRST.SYNSEM.LOC.ADJ-ORTH #orth ] &
+ 		      anc-intro-sign &
+diff --git a/schemata.tdl b/schemata.tdl
+index 861686f..0c643c5 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -33,7 +33,9 @@ v1-paren-twodash := v1-paren-twodash-rule-type &
+ 
+ np-nbar := np-n1-head-rule-type.
+ 
+-det-nbar := det-n1-head-rule-type.
++;;; Retain the determiner's syncretism before syntactic case resolution.
++det-nbar := det-n1-head-rule-type &
++ [ SYNSEM.--CASE-CUE #cue, ARGS.FIRST.SYNSEM.--CASE-CUE #cue ].
+ 
+ empty-noun-modifier-rule :=
+   empty-noun-modifier-rule-type &
+@@ -101,6 +103,7 @@ rel-clause-proj :=
+ 
+ 
+ empty-det-proper-noun :=
++  [ SYNSEM.--NAME-MOD #p, ARGS.FIRST.SYNSEM.PHRASE #p ] &
+ 			empty-det-rule-type &
+ 			[poss-aff #poss-aff, 
+ 			 c-cont.rels <! [PRED "udef_q_rel"] !>, 
+@@ -198,7 +201,7 @@ h-ucomp := h-uc-rule-type & [head-dtr.synsem.loc.coord bool,
+ 
+ comparative-standard := comparative-standard-rule-type.
+ 
+-h-comp := h-comp-rule-type.
++h-comp := [ NON-HEAD-DTR.SYNSEM [ --LOCAL-BINDER #b, LOC.--BINDER-PNG #b ] ] & h-comp-rule-type.
+ 
+ #|
+ h-subj-corr := h-subj-corr-rule-type.
+@@ -215,13 +218,16 @@ coord-comp-non-v := normal-coord-comp-non-v-rule-type.
+ 
+ coord-comp-rel := coord-comp-rel-clause-rule-type.
+ 
+-coord-comp-fin := coord-comp-fin-rule-type.
++coord-comp-fin := coord-comp-fin-rule-type &
++ [ SYNSEM.LOC.SGF.--TAIL #tail, NON-HEAD-DTR.SYNSEM.LOC.SGF.--TAIL #tail,
++   HEAD-DTR.SYNSEM.LOC.CAT.HEAD.SPEC.LOC.CONT.HOOK.INDEX.SF #force,
++   NON-HEAD-DTR.SYNSEM.LOC.CONT.HOOK.INDEX.SF #force ].
+ 
+ coord-comp-nonfin := coord-comp-nonfin-rule-type.
+ 
+ coord-comp-prd := coord-comp-prd-rule-type.
+ 
+-comp-h := c-h-rule-type.
++comp-h := [ NON-HEAD-DTR.SYNSEM [ --LOCAL-BINDER #b, LOC.--BINDER-PNG #b ] ] & c-h-rule-type.
+ 
+ ucomp-h := uc-h-rule-type.
+ 
+@@ -294,13 +300,16 @@ scop-h := scop-h-rule.
+ h-extra-isect := h-extra-isect-rule.
+ h-extra-scop := h-extra-scop-rule.
+ 
+-v-scop := v-scop-rule.
++v-scop := v-scop-rule &
++ [ SYNSEM.--LAST-SCOPE < #pred >, NON-HEAD-DTR.SYNSEM.LOC.CONT.KEY.PRED #pred ].
+ 
+-v1-term-noscop := v_ini_term_no_scop_rule.
++v1-term-noscop := v_ini_term_no_scop_rule & [ SYNSEM.--LAST-SCOPE <> ].
+ 
+-v1-term-scop := v_ini_term_scop_rule.
++v1-term-scop := v_ini_term_scop_rule &
++ [ SYNSEM.--LAST-SCOPE #m, ARGS.FIRST.SYNSEM.--LAST-SCOPE #m ].
+ 
+ subj-slash-intro :=
++ [ SYNSEM.LOC [ SGF.--TAIL #tail, CAT.SUBCAT.LIST #tail ] ] &
+ 			subj-slash-intro-rule.
+ 
+ comp-slash-intro :=
+@@ -380,6 +389,7 @@ imp-get-rpunct-msgpred := imp-get-rpunct-msgpred-rule-type & [signpunct.rpunct c
+ coord-get-rpunct-msgpred := coord-get-rpunct-msgpred-rule-type.
+ 
+ filler-h := head-filler-rule-type &
++ [ SYNSEM.--LAST-SCOPE #m, HEAD-DTR.SYNSEM.--LAST-SCOPE #m ] &
+     [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ].
+ 
+ ;; Require the adjunct to modify this event, not a lower predicate
+@@ -405,6 +415,7 @@ wh-h := wh-h-rule-type &
+     [ NON-HEAD-DTR.SYNSEM.LOC.CONT [ HOOK.INDEX.SF #sf, --MSGPRED #sf ] ].
+ 
+ wh-np-h := wh-h-rule-type &
++    [ SYNSEM.LOC.SGF.--WH-ARG *cons* ] &
+     [ NON-HEAD-DTR.SYNSEM ref-noun-synsem &
+           [ LOC.CONT.HOOK.INDEX ref-ind ] ].
+ 
+diff --git a/sgf-schemata.tdl b/sgf-schemata.tdl
+index 8c35fe4..7d27a21 100644
+--- a/sgf-schemata.tdl
++++ b/sgf-schemata.tdl
+@@ -6,57 +6,13 @@
+ ;;; Copyright: DFKI GmbH
+ 
+ 
+-sgf-coord :=
+-	    coordination-rule-type & 
+-	    [synsem complete-synsem & 
+-		    [ loc [ cat #cat & 
+-				[head v1-head],
+-			    cont [key #key,
+-				  hook [ltop #l,
+-					index #index]],
+-			    adjunction unmodified-unmodifiable,
+-			    coord +,
+-			    sgf sgf-lor-lee-
+-				],
+-		      nonloc  undef-nonlocs,
+-		      que     #que,
+-		      v2 #v2
+-			  ],
+-	     C-CONT [HCONS <!  !>,
+-		     RELS <!  !>],
+-	     ARGS < [synsem complete-synsem & [loc [cat #cat & [extra-poss xposs],
+-						    cont #lcont,
+-						    adjunction unmodified-unmodifiable,
+-						    sgf sgf-lor+ & [lee <>,
+-								    lor <#subj>]
+-							],
+-					       que     #que,
+-					       v2      #v2
+-						   ],
+-		     SIGNPUNCT.PAIRED ppair_min
+-			    ],
+-		    [synsem saturated-synsem & 
+-			    [loc [cat [head coord-head & 
+-					    [ spec saturated-synsem &
+-						   [loc [cat [head initial_+_fin-verb-head,
+-							      extra-poss x_+],
+-							 cont #lcont]],
+-					      coordform normal-coord
+-						   ]
+-					    ],
+-				  cont [key #key,
+-					hook [ltop #l,
+-					      index #index]],
+-				  sgf sgf-lee+ & [lor <>,
+-						  lee <#subj & non_refl_ind>]
+-				      ],
+-			     nonloc contains-slash & [slash #sl, 
+-						      _slash #sl & <! [anc [active <! !>,
+-									    inert <! !>,
+-									    self <! !>],
+-								       cont.hook.index #subj] !>]
+-				 ],
+-		     key-arg +
+-			    ]
+-		    >
+-		    ].
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
++sgf-coord := sgf-common & [ SYNSEM.LOC [ CAT.HEAD v1-head, ADJUNCTION unmodified-unmodifiable ] ].
++
++;;; The right finite verb must have material following it.
++;;; Otherwise the regular final coordination already covers this string.
++sgf-mixed := sgf-common &
++ [ SYNSEM.LOC [ CAT.HEAD v-final-head, SGF.--MIXED + ],
++   ARGS < [ SYNSEM.LOC.CONT.HOOK.INDEX.--SUB + ],
++          [ SYNSEM.LOC [ SGF.--TAIL *cons*, CAT.HEAD.COORDFORM und-coord ] ] > ].
+diff --git a/synsem-types.tdl b/synsem-types.tdl
+index 696cc1f..63a6af3 100644
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -102,7 +102,8 @@ local :=
+ 
+ 
+ 
+-sgf-type := *avm* & [lor *list*,
++sgf-type := *avm* & [--LEFT-PAIR basic_punctpair_min, --LEFT-SCOPE *top*, --MIXED bool, --TAIL *top*, --WH-ARG *top*,
++                     lor *list*,
+                      lee *list*].
+ 
+ sgf-lor- := sgf-type & [lor <>].
+@@ -204,6 +205,7 @@ synsem_min1 :=
+ 	     lkeys lexkeys_min].
+ 
+ synsem := synsem_min1 &
++          [ --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --LAST-SCOPE *top* ] &
+ 	  [  ellipse      bool,
+ 	     lex-complete bool,
+ 	     cat-change   bool,
+diff --git a/Version.lisp b/Version.lisp
+index b1e69f1..b6cb14f 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1317)")
++(defparameter *grammar-version* "GG (1318)")

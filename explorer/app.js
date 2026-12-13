@@ -351,16 +351,17 @@ function wrapTree(root,side){
  const full=$('mode').value==='full', other=comparing&&structure(rows[ranks[1-side]]);
  const teaching=$('mode').value==='teaching'?teachingLabels(root):null;
  function wrap(node,depth,spansSentence){
-   const chain=[node];
+   const chain=[node.source||node];
    let last=node;
-   while(!full&&last.children.length===1){last=last.children[0];chain.push(last)}
+   while(!full&&!node.source&&last.children.length===1){last=last.children[0];chain.push(last)}
    const branch=last.children.length>0, folded=branch&&folds[side].has(node.id);
    const delta=comparing&&chain.some(x=>!other.has(signature(x)));
-   const display=teaching?.get(node);
+   const display=node.display||teaching?.get(node);
+   const children=(!full&&!comparing&&coordinationGroups(last,words))||last.children;
    const title=full?node.rule:display||node.label;
    const whole=folded&&spansSentence;
    const caption=whole?result.sentence:folded?words(node):last.word;
-   return {node,chain,depth,branch,folded,delta,title,display,caption,whole,children:folded?[]:last.children.map(c=>wrap(c,depth+1,spansSentence&&last.children.length===1))};
+   return {node,chain,depth,branch,folded,delta,title,display,caption,whole,children:folded?[]:children.map(c=>wrap(c,depth+1,spansSentence&&children.length===1))};
  }
  return wrap(root,0,true);
 }
@@ -482,9 +483,9 @@ function dependencyLayer(links,nodes,baseline,width){
   if(!a||!b||a===b)continue;
   const next=anchors.get(link.before);
   if(link.before&&(!next||next===b||next===a))continue;
-  const arc={...link,a,b,next};
+  const arc={...link,a,b,next,gap:next||link.finalGap};
   arcs.push(arc);
-  for(const endpoint of next?[a]:[a,b]){
+  for(const endpoint of arc.gap?[a]:[a,b]){
    if(!ends.has(endpoint))ends.set(endpoint,[]);
    ends.get(endpoint).push(arc);
   }
@@ -498,7 +499,7 @@ function dependencyLayer(links,nodes,baseline,width){
  for(const arc of arcs){
   const {a,b,kind,label}=arc;
   const w=Math.min(width-12,Math.ceil(Math.max(textWidth(label),kind==='particle'?0:textWidth(english(label))))+20);
-  const stop=arc.next?(b.x+arc.next.x)/2:b.x;
+  const stop=arc.next?(b.x+arc.next.x)/2:arc.finalGap?Math.min(width-9,b.x+b.textWidth/2+12):b.x;
   arc.stop=stop;
   const mid=Math.max(w/2+4,Math.min((a.x+stop)/2,width-w/2-4));
   const start=Math.min(a.x,mid-w/2),end=Math.max(stop,mid+w/2);
@@ -506,7 +507,7 @@ function dependencyLayer(links,nodes,baseline,width){
   if(lane<0)lane=lanes.push([])-1;
   lanes[lane].push([start,end]);
   Object.assign(arc,{lane,w,mid});
-  for(const t of arc.next?[a]:[a,b])if(!t.accent)t.accent=dependencyColors[kind];
+  for(const t of arc.gap?[a]:[a,b])if(!t.accent)t.accent=dependencyColors[kind];
  }
  // Fan out links which share a word, keeping inner lines on the inside.
  function port(t,arc){
@@ -516,15 +517,15 @@ function dependencyLayer(links,nodes,baseline,width){
  }
  const svg=arcs.map(arc=>{
   const {a,b,kind,label,pair,evidence,w,mid,lane}=arc;
-  const x=port(a,arc),z=arc.next?arc.stop:port(b,arc),y=base+lane*34;
+  const x=port(a,arc),z=arc.gap?arc.stop:port(b,arc),y=base+lane*34;
   const left=bottom(a)+11,right=arc.next?Math.max(bottom(b),bottom(arc.next))+11:bottom(b)+11;
   const [ink,line,fill]=dependencyColors[kind];
   const path='M'+x+' '+left+' V'+(y-16)+' q0 16 16 16 H'+(z-16)+' q16 0 16 -16 V'+right;
   return `<g tabindex="0" role="img" class="dependency" data-term="dependency" data-kind="${kind}" data-pair="${esc(pair)}" data-evidence="${esc(evidence)}" aria-label="${esc(pair)}">
    <path d="${path}" fill="none" stroke="transparent" stroke-width="13"/>
-   <path d="${path}" class="thread" fill="none" stroke="${line}" stroke-width="2.5" stroke-linecap="round"${kind==='fronting'||arc.next?' stroke-dasharray="5 5"':''}/>
+   <path d="${path}" class="thread" fill="none" stroke="${line}" stroke-width="2.5" stroke-linecap="round"${kind==='fronting'||arc.gap?' stroke-dasharray="5 5"':''}/>
    <circle cx="${x}" cy="${left}" r="4.5" fill="${line}" stroke="white" stroke-width="1.5"/>
-   <circle cx="${z}" cy="${right}" r="${arc.next?5:4.5}" fill="${arc.next?'white':line}" stroke="${arc.next?line:'white'}" stroke-width="${arc.next?2.5:1.5}"/>
+   <circle cx="${z}" cy="${right}" r="${arc.gap?5:4.5}" fill="${arc.gap?'white':line}" stroke="${arc.gap?line:'white'}" stroke-width="${arc.gap?2.5:1.5}"/>
    <rect x="${mid-w/2}" y="${y-12}" width="${w}" height="24" rx="12" fill="${fill}" stroke="${line}"/>
    <text x="${mid}" y="${y+4.5}" fill="${ink}" style="font:650 13px system-ui,sans-serif"${kind==='particle'?'':' class="dependency-type"'}>${esc(label)}</text>
   </g>`;
@@ -534,7 +535,7 @@ function dependencyLayer(links,nodes,baseline,width){
 const gapColors=['#8b4600','#d6872c','#fff0d5'],sharingColors=['#993453','#d75b86','#ffebf1'];
 const dependencyColors={
  verbGap:gapColors,auxGap:gapColors,perfectGap:gapColors,
- sharedObject:sharingColors,sharedVerb:sharingColors,
+ sharedObject:sharingColors,sharedVerb:sharingColors,split:sharingColors,subjectGap:sharingColors,
  particle:['#6022a1','#9554d8','#f1e5ff'],
  bracket:['#1258a3','#448ae0','#e4f2ff'],
  fronting:['#006456','#169989','#dcf8f2']
@@ -980,6 +981,11 @@ async function inspect(side,t,pos=0){
  '<select aria-label="Regel der Phrase">'+t.chain.map((k,i)=>'<option value="'+i+'" '+(pos===i?'selected':'')+'>'+esc((other&&!other.has(signature(k))?'◆ ':'')+k.rule)+'</option>').join('')+'</select>'+
  '<div class="flex">'+(t.branch?'<button id="foldDetail">'+(t.folded?'Phrase ausklappen':'Phrase einklappen')+'</button>':'')+'<button id="copyAVM" data-term="AVM" disabled>AVM kopieren</button></div></div></div>'+
  '<p class="meta">Merkmale werden geladen …</p><div class="avm"></div>';
+ if(t.node.source){
+  const note=document.createElement('div');note.className='meta projection-note';
+  note.textContent=L('Vereinfachte Gruppierung. Merkmale der ACE-Regel für „'+words(n)+'“','Simplified grouping. Features of the ACE rule for “'+words(n)+'”');
+  d.querySelector('.detail-intro').append(note);
+ }
  translateUI(d);
  d.querySelector('select').onchange=e=>inspect(side,t,Number(e.target.value));
  if(t.branch)$('foldDetail').onclick=()=>toggle(side,t);
@@ -1020,8 +1026,8 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Semantik</b> · Wähle einen Baustein im Schaubild. Unter „Blick hinter die Kulissen“ siehst du die zugehörigen ACE-Daten. Die farbigen Kennungen verbinden die Einträge. Bei längeren Sätzen verbinden nummerierte Links die Teile. „Alle Beziehungen und ihre Reichweite“ erklärt auch Bezüge ohne eigenes Wort. „Offen“ bedeutet, dass diese Lesart keinen eindeutigen Bezug liefert. „MRS im Detail“ zeigt die technische Darstellung.</p>
 <p><b>Lesarten</b> · „Alle Analysen“ zeigt sämtliche Ableitungen. „Eine je Bedeutung“ zeigt die erste Analyse jeder MRS-Gruppe mit ihrem ursprünglichen Rang. „Gruppiert“ lässt dich die Varianten aufklappen. Beim Vergleich der Strukturen bleiben Variablennummern, Reihenfolge der Relationen und Textpositionen unberücksichtigt. Rollen, Eigenschaften und Bezüge müssen übereinstimmen. Der JSON-Export enthält immer alle geladenen Analysen. Die Nummern entsprechen dem Rang bei ACE. Der ACE-Score gibt keine Wahrscheinlichkeit an.</p>
 <p><b>Passiv-Ranking</b> · Bei „von der Frau gesehen“ stehen Lesarten vorn, in denen die Frau diejenige ist, die sieht. Bei „von der Brücke aus“ erhält die zusammengehörige Ortsangabe Vorrang. Über „ACE-Reihenfolge“ siehst du die ursprüngliche Sortierung. Beide Ansichten enthalten dieselben Analysen.</p>
-<p>ACE 0.9.34 · GG (1317) · bis 500 Analysen pro Satz</p>
-<p>GG © DFKI GmbH et al. · Unabhängige Weiterentwicklung von GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · Lizenz und Gewährleistungsausschluss</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1317" target="_blank" rel="noopener noreferrer">Quelltext GG 1317</a></p>`,`
+<p>ACE 0.9.34 · GG (1318) · bis 500 Analysen pro Satz</p>
+<p>GG © DFKI GmbH et al. · Unabhängige Weiterentwicklung von GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · Lizenz und Gewährleistungsausschluss</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1318" target="_blank" rel="noopener noreferrer">Quelltext GG 1318</a></p>`,`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
 <p><b>DE / CH</b> · DE looks up “weiß” and “Straße” as written. CH also looks up the entries with ß when you enter “weiss” and “Strasse”. The interface language stays the same.</p>
 <p><b>Aa</b> · The grammar checks capitalization by default. In “Lest das mal!” the word “mal” is a particle. In “Lest das Mal!” it is a noun. Select Aa to switch modes and analyze the sentence again. Both modes enforce punctuation.</p>
@@ -1036,8 +1042,8 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Semantics</b> · Select a block in the diagram. Open “Behind the scenes” to see the supporting ACE data. Highlighted identifiers link the entries. Follow numbered links between parts of longer sentences. “All relations and their scope” also includes relations without a word of their own. “Unspecified” means that the reading leaves the referent open. “MRS details” shows the technical representation.</p>
 <p><b>Readings</b> · “All analyses” shows every derivation. “One per meaning” shows the first analysis of each MRS group with its original rank. “Grouped” lets you expand each group. Structural comparison ignores variable numbering, relation order and character offsets. Roles, properties and links must match. JSON always includes all loaded analyses. Numbers show the original ACE ranks. The ACE score is not a probability.</p>
 <p><b>Passive ranking</b> · For “von der Frau gesehen” (seen by the woman), readings in which the woman does the seeing come first. For “von der Brücke aus” (from the bridge), the full viewpoint expression takes priority. Choose “ACE order” to restore the original order. Both views contain the same analyses.</p>
-<p>ACE 0.9.34 · GG (1317) · up to 500 analyses per sentence</p>
-<p>GG © DFKI GmbH et al. · Independent continuation of GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · License and warranty disclaimer</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1317" target="_blank" rel="noopener noreferrer">GG 1317 source</a></p>`));
+<p>ACE 0.9.34 · GG (1318) · up to 500 analyses per sentence</p>
+<p>GG © DFKI GmbH et al. · Independent continuation of GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · License and warranty disclaimer</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1318" target="_blank" rel="noopener noreferrer">GG 1318 source</a></p>`));
 function download(name,text,type){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type}));
  link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);

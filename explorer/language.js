@@ -3,7 +3,7 @@ let language='de';
 try{if(localStorage.getItem('ace.language')==='en')language='en'}catch{}
 const L=(de,en)=>language==='en'?en:de;
 const uiStrings=new Map(`ACE Explorer · Deutsche Grammatik|ACE Explorer · German grammar
-GG 1317 · Deutsch|GG 1317 · German
+GG 1318 · Deutsch|GG 1318 · German
 Reihenfolge der Lesarten|Reading order
 Passiv-Ranking|Passive ranking
 ACE-Reihenfolge|ACE order
@@ -40,6 +40,8 @@ Verbklammer|Verb bracket
 Hilfsverb mitgedacht|Understood auxiliary
 Verbgruppe mitgedacht|Understood verb group
 Verb mitgedacht|Understood verb
+Gemeinsames Subjekt|Shared subject
+Getrennte Satzglieder|Split conjuncts
 Gemeinsames Verb|Shared verb
 Gemeinsames Objekt|Shared object
 Voranstellung|Fronting

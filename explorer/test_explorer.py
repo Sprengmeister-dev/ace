@@ -1,4 +1,4 @@
-"""Integration tests with a locally built ACE and the German GG 1317 image."""
+"""Integration tests with a locally built ACE and the German GG 1318 image."""
 import re
 import unittest
 from server import HERE, parse
@@ -13,6 +13,18 @@ def nodes(tree):
 
 
 class ExplorerTest(unittest.TestCase):
+    def test_embedded_gapping(self):
+        for spelling in ('DE', 'CH'):
+            for conjunction in ('daß', 'dass'):
+                text = f'Ich glaube, {conjunction} Karl den Kater füttert und Heinz den Hund.'
+                rows = parse(text, spelling=spelling)['analyses']
+                self.assertEqual(len(rows), 2)
+                self.assertEqual(len({r['mrs'] for r in rows}), 1)
+                for row in rows:
+                    self.assertIn(' gapping-final ', row['udf'])
+                    self.assertEqual(row['mrs'].count('_füttern_v_n-a-haben_rel'), 2)
+                    self.assertEqual([n['word'] for n in nodes(row['tree']) if 'word' in n], text.split())
+
     def test_parallel_clause_ellipsis(self):
         for spelling, color in [('DE', 'weißen'), ('CH', 'weissen')]:
             text = f'Er hat roten und sie {color} getrunken.'

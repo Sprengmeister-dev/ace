@@ -14,6 +14,18 @@ const attribute=glossary(`
 --ADJ-N-GENDER|Fehlt das Nomen, lässt die Endung des Adjektivs Rückschlüsse auf sein grammatisches Geschlecht zu.|When the noun is omitted, the adjective ending gives clues about its grammatical gender.
 --BARE-SG-GENDER|Zeigt bei einem Adjektiv im Singular ohne Artikel und Nomen, zu welchem Genus seine Endung passt. Das beeinflusst, welche Rolle es übernehmen kann.|For a singular adjective without an article or a noun, this records the gender its ending allows. It helps determine the roles it can fill.
 --SOURCE|Das einmal genannte Verb legt die Bedeutung und die Anforderungen an beide Paare fest.|The single overt verb determines the meaning and requirements for both pairs.
+--LOCAL-BINDER|Hier stehen die Kongruenzmerkmale des Subjekts für ein örtlich gebundenes Reflexivpronomen.|Agreement features of the subject for a locally bound reflexive pronoun.
+--LEFT-SCOPE|Zeigt, ob eine Verneinung im ersten Satzteil die Korrektur mit „sondern“ erlaubt.|Checks whether negation in the first clause licenses a correction with “sondern”.
+--LEFT-PAIR|Welche Zeichensetzung der erste Satzteil für diese Verbindung braucht.|Punctuation required on the first clause for this connection.
+--LAST-SCOPE|Hält fest, welcher Ausdruck zuletzt auf die ganze Aussage bezogen wurde, etwa „nicht“.|Tracks the last expression that took scope over the clause, such as “nicht” (not).
+--NAME-MOD|Zeigt, ob ein Eigenname mit einer näheren Bestimmung verbunden wurde.|Indicates whether a proper name has been combined with a modifier.
+--PAIRING|Verknüpft zusammengehörige Bindewörter wie „weder“ und „noch“.|Matches the two parts of a paired conjunction such as “weder … noch”.
+--DAT-L|Wem wird im ersten Satzteil etwas gegeben oder gezeigt? Hier steht die Dativgruppe.|Dative phrase naming the recipient in the first clause.
+--DAT-R|Wem wird im zweiten Satzteil etwas gegeben oder gezeigt? Hier steht die Dativgruppe.|Dative phrase naming the recipient in the second clause.
+--CASE-CUE|Hilft bei der Entscheidung, ob die Form eine abweichende Reihenfolge der Satzglieder erkennen lässt.|Indicates whether the form can signal a change in argument order.
+--MIXED|Der erste Teilsatz hat das Verb am Ende, der zweite am Anfang, etwa „wenn er kommt und hat Zeit“.|The first clause ends with a verb, the next begins with one, as in “wenn er kommt und hat Zeit”.
+--TAIL|Ergänzungen des zweiten Verbs, die nach der Subjektlücke noch zu erfüllen sind.|Complements still required by the second verb after the subject gap.
+--WH-ARG|Prüft bei einem erfragten Objekt, ob das zweite Verb eine passende Ergänzung zulässt.|When the question asks for an object, checks the complement frame of the other verb.
 --PARALLEL|Ordnet jedem Satzteil ein Subjekt, ein Objekt und einen eigenen Vorgang zu.|Pairs each clause with its subject, object and separate event.
 --SUBJ-L|Das Subjekt des ersten Satzteils, etwa „er“ in „Er trinkt Tee und sie Kaffee“.|Subject of the first clause, like “er” in “Er trinkt Tee und sie Kaffee”.
 --SUBJ-R --SECOND-ACTOR|Das Subjekt im zweiten Teil. Es kann sich in Person und Zahl vom ersten unterscheiden.|Subject of the second clause. It can differ from the first in person and number.
@@ -304,7 +316,7 @@ const treeCategories=new Map(Object.entries({
  TALK:'INTERJ Q-TAG TURN',XP:'DUMMY XP ?'
 }).flatMap(([category,labels])=>labels.split(' ').map(label=>[label,category])));
 function treeCategory(label){
- const [base]=label.toUpperCase().split('/');
+ const [base]=label.toUpperCase().split(/[ /]/);
  return treeCategories.get(base)??treeCategories.get(base.split('-')[0])??'XP';
 }
 const treeLabel=glossary(`
@@ -369,7 +381,43 @@ function teachingLabels(root){
  visit(root);
  return labels;
 }
+// Project a pair of clauses without adding a token or modifying ACE's
+// derivation. Each display group retains its source for the AVM drawer.
+function coordinationGroups(n,words){
+ if(!['coord-ellipsis','coord-final-gap'].includes(n.rule))return;
+ const [subject,body]=n.children;
+ const steps=new Map();
+ for(let p=body;p?.label==='COORD-ELL';p=p.children.find(x=>x.label==='COORD-ELL'))steps.set(p.rule,p);
+ const pair=steps.get('remnant-pair')||steps.get('remnant-aux-pair')||steps.get('recipient-right');
+ const open=steps.get('remnant-und')||steps.get('remnant-oder')||steps.get('remnant-aber');
+ const obj=steps.get('gap-objects')||steps.get('perfect-objects')||steps.get('final-objects')||steps.get('recipient-left');
+ if(!pair||!open||!obj)return;
+ const [join,second]=open.children;
+ const left=[obj.children[0]],right=[pair.children[1]];
+ if(steps.has('gapping-transfer')){
+  left.push(steps.get('theme-left').children[0]);
+  right.push(steps.get('theme-right').children[1]);
+ }
+ if(body.rule!=='final-objects')left.unshift(body.children[0]);
+ if(steps.has('gapping-final'))left.push(steps.get('gapping-final').children[0]);
+ if(steps.has('gapping-perfect'))left.push(steps.get('gapping-perfect').children[0]);
+ if(steps.has('remnant-aux'))right.unshift(steps.get('remnant-aux').children[1]);
+ const end=steps.get('sharing-final')||steps.get('right-node-sharing');
+ if(end)right.push(end.children[1]);
+ function group(display,source,children){
+  return {id:display+':'+source.id,display,source,children,label:source.label,
+   start:children[0].start,end:children.at(-1).end};
+ }
+ const rightSource=end||steps.get('theme-right')||pair;
+ const result=[group('S',n,[subject,group(end?'VP ∅':'VP',body,left)]),join,
+  group('S',rightSource,[second,group(steps.has('remnant-aux')||steps.has('sharing-final')?'VP':'VP ∅',rightSource,right)])];
+ // Unknown or extended derivations must remain lossless.
+ if(result.map(words).join(' ')===words(n))return result;
+}
 function treeHint(label,display){
+ if(display==='VP ∅')return L('Verbalphrase mit mitverstandenem Verb. Das Objekt ist ausgesprochen, die passende Verbform ergibt sich aus dem anderen Satzteil.','Verb phrase with an understood verb. The object is overt and the other clause supplies the predicate.');
+ if(label==='COORD-ELL'&&display==='VP')return L('Diese Verbalphrase fasst Verb und Objekt zusammen. Die Merkmale zeigen die zugrunde liegende Koordinationsregel.','This verb phrase groups the verb and object. The features belong to the underlying coordination rule.');
+ if(label==='COORD-ELL'&&display==='S')return L('Teil der Koordination mit eigenem Subjekt und eigener Aussage. Die Merkmale zeigen die zugrunde liegende Regel.','One part of a coordination with its own subject and predication. Features show the underlying rule.');
  if(display==='VP')return L('Verbalphrase. Das Verb und seine Ergänzungen bilden hier die Aussage über das vorangestellte Subjekt. Die GG markiert dessen offene Stelle hinter dem Schrägstrich.','Verb phrase. The verb and its complements say something about the fronted subject. GG marks the subject gap after the slash.');
  if(display==='V')return L('Das Verb gehört zum vorangestellten Subjekt. Hinter dem Schrägstrich steht in der GG die Kategorie dieses Subjekts.','The verb goes with the fronted subject. The original GG label gives the subject category after the slash.');
  const [main,gap]=label.split('/');
@@ -699,6 +747,17 @@ function unitsFor(t){
  return t.replace('non-fin','nonfin').replace('non-prd','').split(/[-_]/).map(k=>names[k]).filter(Boolean).join(' · ');
 }
 function ruleHint(t){
+ if(t==='coord-correlative'||t==='split-marker')return feature('--PAIRING');
+ if(t==='coord-split-vp'||t.startsWith('split-vp-'))return L('Beide Verbgruppen teilen sich Subjekt und Hilfsverb.','Both verb phrases share the subject and auxiliary.');
+ if(/^(recipient-|theme-|gapping-transfer|final-recipient|gapping-three-final)/.test(t))return L('Beide Satzteile nennen jeweils einen Gegenstand und einen Empfänger.','Each clause specifies a theme and a recipient.');
+ if(/^(shared-three-final|before-dative|before-subject|coord-shared-theme)/.test(t))return L('Der Gegenstand am Anfang und das Verb am Ende gelten für beide Satzteile.','Both clauses share the initial object and the final verb.');
+ if(t==='sgf-mixed')return feature('--MIXED');
+ if(t==='sgf-coord')return feature('SGF');
+ if(t==='sharing-final')return L('Die Verbform am Ende passt zu beiden Subjekten.','The final verb form agrees with both subjects.');
+ if(t==='gapping-final')return L('Das Verb im Nebensatz gilt für zwei Paare aus Subjekt und Objekt.','The embedded verb serves two subject–object pairs.');
+ if(t==='coord-final-gap'||t==='final-objects')return L('Ein einziges ausgesprochenes Verb trägt zwei Aussagen im Nebensatz.','A single overt verb contributes two predications in the embedded clause.');
+ if(t.startsWith('split-'))return L('Ein Satzglied wird erst nach der Verbgruppe durch eine Alternative ergänzt.','An alternative to a constituent follows the verb group.');
+ if(/^(inverse-|object-|coord-fronted-gap)/.test(t))return L('Das Objekt steht hier vor dem Subjekt. Der Kasus bestimmt die Rollen.','The object precedes the subject here. Case identifies their roles.');
  if(t==='coord-ellipsis'||t==='coord-shared-object')return feature('--PARALLEL');
  if(t==='right-node-sharing')return L('Das Partizip am Ende beschreibt beide Vorgänge.','The final participle describes both events.');
  if(t.startsWith('sharing-'))return L('Beide Verben verlangen dasselbe Objekt im passenden Fall.','The same object must satisfy both verbs’ case requirements.');
@@ -774,7 +833,9 @@ function semanticHint(el){
    auxGap:L('Nach dem zweiten Subjekt wird eine passende Form des Hilfsverbs mitverstanden. Der offene Kreis zeigt die Stelle.','A matching auxiliary is understood after the second subject. The open circle marks its position.'),
    perfectGap:L('Im zweiten Teil sind Hilfsverb und Partizip mitgemeint. Die Linie zeigt, wo das gebeugte Hilfsverb stünde.','The auxiliary and participle are both understood in the second clause. The line marks where the finite auxiliary would appear.'),
    verbGap:L('Das Verb gilt auch für das zweite Paar. Der Kreis zeigt, wo die passende Verbform stünde.','The verb also applies to the second pair. The circle marks where the appropriate verb form would appear.'),
-   sharedVerb:L('Das Partizip am Satzende beschreibt beide Vorgänge. Jeder hat eigene Beteiligte.','The final participle describes both events. Each has its own participants.'),
+   sharedVerb:L('Das Verb am Ende beschreibt beide Vorgänge.','The final verb describes both events.'),
+   subjectGap:L('Das Subjekt des ersten Teils gilt auch für das zweite Verb. Dort wird es nicht wiederholt.','The subject of the first clause also belongs to the second verb and is not repeated.'),
+   split:L('Die beiden markierten Satzglieder erfüllen dieselbe Funktion. Dazwischen steht ein anderer Teil des Satzes.','The linked constituents have the same role and are separated by intervening material.'),
    sharedObject:L('Beide Verben beziehen sich auf dasselbe Objekt am Ende. Sein Fall passt zu beiden Verben.','Both verbs take the same final object. Its case is compatible with both verbs.'),
    bracket:L('Das gebeugte Verb und der rechte Verbteil bilden die Satzklammer. Dazwischen können weitere Satzteile stehen.','The finite verb and the verb form on the right form a bracket around intervening words.'),
    fronting:L('Der vorangestellte Ausdruck gehört als Ergänzung zu diesem Verb. Die gestrichelte Linie zeigt den Bezug über die dazwischenliegenden Wörter hinweg.','The fronted expression is an argument of this verb. The dashed line shows their link across the intervening words.')

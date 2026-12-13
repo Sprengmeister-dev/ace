@@ -24,7 +24,8 @@ const colors='Er trinkt roten und sie trinkt weissen.',withNoun='Er trinkt roten
 const result='Peter lief den Hund müde.',runner='Peter lief schneller.',nominal='Er kauft Neues.';
 const mixed='Er hat roten und sie weissen getrunken.',gap='Ich trinke Bier und du Wein.';
 const sharedObj='Peter kauft und Maria liest das Buch.';
-const samples=[...examples,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const finalGap='Ich glaube, daß Karl den Kater füttert und Heinz den Hund.';
+const samples=[...examples,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -63,6 +64,13 @@ function checkSilentHeads(en){
   number.push(cards[1].cols[0].label.split(' · ').at(-1));
  }
  assert.deepEqual(number.sort(),en?['Plural','Singular']:['Einzahl','Mehrzahl']);
+ for(const reading of data.get(finalGap)){
+  const {cards}=app.meaningMap(reading);
+  assert.equal(cards[0].cols[2].text,'füttert · Karl → den Kater · Heinz → den Hund');
+  assert.deepEqual(Array.from(cards.slice(1),c=>Array.from(c.cols,x=>x.text)),
+   [['Karl','füttert','den Kater'],['Heinz','füttern','den Hund']]);
+  assert.equal(cards[2].action.label,en?'Understood':'Mitverstanden');
+ }
  const implicit=model(gap).cards[1].action;
  assert.equal(implicit.label,en?'Understood':'Mitverstanden');
  assert.equal(implicit.text,'trinken');
