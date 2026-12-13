@@ -13,6 +13,7 @@ brew install gcc@14 boost
 patch -p1 -d /path/to/gg < apple-silicon/gg-labels.patch
 patch -p1 -d /path/to/gg < apple-silicon/gg-question-tags.patch
 patch -p1 -d /path/to/gg < apple-silicon/gg-punctuation.patch
+patch -p1 -d /path/to/gg < apple-silicon/gg-disambiguation.patch
 build/ace -g /path/to/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
 python3 apple-silicon/test.py --benchmark
@@ -72,6 +73,18 @@ Apply [gg-punctuation.patch](apple-silicon/gg-punctuation.patch) after the two e
 The analysis follows the open problems in [Kilian, chapter 8](https://www.grin.com/document/114333). REPP preserves word boundaries and quotation marks. Token mapping retains alternative readings for a colon and for a spaced ASCII hyphen between capitalized stems. GG checks matching delimiters through QPAIR. Clause type and valence determine whether a reporting verb can take the quoted content. The parenthesis rules keep a local sentence force on PAREN so the surrounding clause retains its own final mark. The GG switch stays at `strictpunct`.
 
 Try *Peter, wie sie meinte, schlief.*, *Er fragt: „Kommst du?“* and *Peter schläft (er kommt?).* An interrupted quotation currently needs one enclosing pair spanning the utterance and a matching internal pair with commas. Sentence titles with an internal question or exclamation mark and external punctuation have a dedicated apposition analysis. A single input can still have independent readings through GG's existing coordination and fragment rules.
+
+### Clause coordination and predicative adjectives
+
+Apply [gg-disambiguation.patch](apple-silicon/gg-disambiguation.patch) after the punctuation patch and rebuild each grammar image. The change affects the raw ACE derivations. The Explorer still displays all returned analyses.
+
+In *Peter schläft – er ist müde.*, the second clause enters finite coordination. The imperative rule excludes verb-second clauses. GG distinguishes an empty lexical relation list on predicative *sein* from a verb's own relations without requiring both conjuncts to agree on auxiliary status. For identity clauses, the spelling of a bare nominalized adjective must support the nominal reading. An overt determiner still licenses ellipsis, as in *Er ist der Alte.* Run `python3 explorer/test_punctuation.py` to check the readings and their semantics.
+
+The lexical filter checks the case of a single token against the spelling of a competing proper name. It suppresses *Sehr* for lowercase *sehr* only when another native entry covers the same span. A capitalized surname and mixed-case names such as *eBay* remain available.
+
+Degree and temporal modifiers can attach directly to a predicative adjective. The grammar uses GG's `_V1-HD` to exclude a redundant attachment to its projection in a split verb construction. Secondary predicates require a verbal host. A bare adjective ending cannot supply the separator in *müde, hungrig und krank*. The entry for *rund* before a cardinal allows *die rund 100 Menschen* with the approximation applied to the number.
+
+The changes can alter ACE's ranking. For cross-build comparisons with `--reference`, compile both images from the same patched grammar. For example, *Er ist sehr müde* has one analysis, while *Er ist sehr müde und hungrig* still allows two scopes for *sehr*.
 
 ### Optional local retry
 

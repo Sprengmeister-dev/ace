@@ -133,6 +133,7 @@ LEE|Die Seite, die den gemeinsamen Subjektbezug übernimmt.|Side that receives t
 COORD|Verknüpfung gleichrangiger Teile, etwa „Hund und Katze“.|Coordination of equal parts, such as “dog and cat”.
 COORDFORM _MYCOORDFORM|Form des Bindeworts in dieser Verbindung, etwa „und“.|Conjunction used for coordination, such as “und” (and).
 _DEPCOORDFORM|Passendes Gegenstück eines Bindeworts, etwa „oder“ zu „entweder“.|Matching conjunction, such as “or” paired with “either”.
+--COORD-SEP|Kann hier ein Komma oder Semikolon zwei Teile einer Aufzählung trennen? Die Adjektivendung allein liefert kein Trennzeichen.|Can a comma or semicolon separate two items here? An adjective ending alone provides no separator.
 --COORDPAIRED|Wird ein zweiteiliges Bindewort verwendet?|Is the conjunction part of a pair?
 ASYND_COORD|Reihung ohne Bindewort, etwa „eins, zwei, drei“.|Coordination without a conjunction, as in “one, two, three”.
 _THIRD|Interne Markierung eines dritten Elements in der lokalen Struktur.|Internal marker for a third element in the local structure.
@@ -214,6 +215,7 @@ FILTER|Bedingung zum Aussortieren unpassender Kandidaten.|Condition for filterin
 FLAGS|Steuerangaben für die Verarbeitung der Regel.|Settings controlling how the rule is processed.
 META-PREFIX|Zusatz vor dem Kürzel im Baum.|Prefix added to the tree label.
 META-SUFFIX|Zusatz hinter dem Kürzel im Baum.|Suffix added to the tree label.
+ADJ-ORTH|Groß- oder Kleinschreibung des Adjektivs. Sie hilft, „müde“ von einem substantivierten „Müde“ zu unterscheiden.|Capitalization of the adjective. It helps distinguish “müde” (tired) from “Müde” (tired people).
 PUNCT SIGNPUNCT|Satzzeichen und ihre grammatische Funktion in dieser Gruppe.|Punctuation and its grammatical role in this phrase.
 LPUNCT|Satzzeichen am linken Rand.|Punctuation at the left edge.
 RPUNCT|Satzzeichen am rechten Rand.|Punctuation at the right edge.

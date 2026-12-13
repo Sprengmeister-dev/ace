@@ -73,6 +73,95 @@ class Punctuation(unittest.TestCase):
         self.assertIn('"_sagen_v_', first['mrs'])
         self.assertEqual(parse(sentence, 1)['udf'], first['udf'])
 
+    def test_finite_coordination(self):
+        for join in ('-', '–', '—', 'und'):
+            text = f'Peter schläft {join} er ist müde.'
+            with self.subTest(text=text):
+                result = parse(text)
+                self.assertEqual(len(result['analyses']), 1)
+                row = result['analyses'][0]
+                self.assertEqual(row['tree']['rule'], 'coord-get-rpunct-msgpred')
+                self.assertIn('coord-comp-fin', row['udf'])
+                self.assertNotIn('empty-noun-modifier-rule', row['udf'])
+                self.assertRegex(row['mrs'], r'INDEX: e\d+ \[ [^\]]*SF: prop ')
+                pron = re.search(r'"_pron_n_ppro_rel"<[^>]+> LBL: h\d+ ARG0: (x\d+)', row['mrs'])[1]
+                self.assertRegex(row['mrs'], r'"_müde_a_rel"<[^>]+> LBL: h\d+ ARG1: '+pron+r'\b')
+                if join == '-':
+                    self.assertIn('_endash_coord_rel', row['mrs'])
+                    self.assertEqual(row['udf'], parse(text, 1)['udf'])
+
+        for text in ('Er ist müde.', 'Peter schlief – er war müde.',
+                     'Peter schläft, er ist müde.', 'Peter schläft – er kommt.',
+                     'Er ist müde und schläft.', 'Sie arbeitet und er ist müde.'):
+            self.assertEqual(len(parse(text)['analyses']), 1, text)
+
+    def test_coordination_controls(self):
+        for text in ('Trink!', 'Trinkt und esst!', 'Kommen Sie!'):
+            self.assertTrue(any('imp-get-rpunct-msgpred' in row['udf'] and 'SF: comm' in row['mrs']
+                                for row in parse(text)['analyses']), text)
+        for text, rule in [('Er ist müde und hungrig.', 'coord-comp-prd'),
+                           ('Er ist Lehrer.', 'sein-kopula-np'),
+                           ('Er ist der Alte.', 'empty-noun-modifier-rule'),
+                           ('Sie sind Müde.', 'empty-det-pl')]:
+            self.assertTrue(any(rule in row['udf'] for row in parse(text)['analyses']), text)
+        # Sentence-initial capitalization must not force both adjectives to match.
+        rows = parse('Alte und junge Männer schlafen.')['analyses']
+        self.assertTrue(any('empty-noun-modifier-rule' not in row['udf'] and
+                            'coord-comp-non-v' in row['udf'] for row in rows))
+        self.assertGreaterEqual(parse('Der Mann sieht die Frau mit dem Fernglas.')['groups'], 2)
+
+    def test_degree_attachment(self):
+        for text in ('Er ist sehr müde.', 'Peter schläft – er ist sehr müde.',
+                     'Peter schläft - er ist sehr müde.', 'Ist er sehr müde?',
+                     'Er ist heute sehr müde.', 'Er ist sehr müde'):
+            with self.subTest(text=text):
+                rows = parse(text)['analyses']
+                self.assertEqual(len(rows), 1)
+                self.assertNotIn('empty-noun-modifier-rule', rows[0]['udf'])
+                self.assertNotIn('sehr-ne', rows[0]['udf'])
+                mrs = rows[0]['mrs']
+                event = re.search(r'"_müde_a_rel"<[^>]+> [^\]]*?ARG0: (e\d+)', mrs)[1]
+                self.assertRegex(mrs, r'"_sehr_a_rel"<[^>]+> [^\]]*?ARG1: '+event+r'\b')
+        self.assertEqual(parse('Er ist sehr müde und hungrig.')['groups'], 2)
+        self.assertTrue(parse('Er liebt Maria sehr.')['analyses'])
+        self.assertTrue(parse('Er hat sehr gelitten.')['analyses'])
+
+    def test_case_and_names(self):
+        for adjective in ('klein', 'ernst', 'jung', 'braun', 'schwarz'):
+            rows = parse(f'Er ist {adjective}.')['analyses']
+            self.assertEqual(len(rows), 1, adjective)
+            self.assertNotIn('named_rel', rows[0]['mrs'])
+        for text, name in [('Herr Sehr schläft.', 'Sehr'), ('Er ist Ernst.', 'Ernst'),
+                           ('Peter sieht Herrn Klein.', 'Klein'), ('Er ist bei eBay.', 'eBay')]:
+            rows = parse(text)['analyses']
+            self.assertTrue(any(f'CARG: "{name}"' in row['mrs'] for row in rows), text)
+
+    def test_predicates_and_separators(self):
+        for text in ('Er ist heute müde.', 'Er ist ganz müde.', 'Er ist recht müde.',
+                     'Er ist jetzt müde.', 'Er ist heute krank.'):
+            rows = parse(text)['analyses']
+            self.assertEqual(len(rows), 1, text)
+            self.assertNotIn('recursive-ev-coord', rows[0]['udf'])
+            self.assertNotIn('secondary-predication-lrule', rows[0]['udf'])
+        listing = parse('Er ist müde, hungrig und krank.')['analyses']
+        self.assertTrue(any('recursive-ev-coord' in row['udf'] for row in listing))
+        rows = parse('Sie isst das Fleisch roh.')['analyses']
+        self.assertTrue(any('secondary-predication-lrule' in row['udf'] for row in rows))
+
+    def test_force_and_approximation(self):
+        for text in ('Peter kommt und geht.', 'Peter liest und schreibt.',
+                     'Der Hund schläft und bellt.', 'Er ist müde und geht.'):
+            rows = parse(text)['analyses']
+            self.assertEqual(len(rows), 1, text)
+            self.assertNotIn('MOOD: imp ', rows[0]['mrs'])
+            self.assertRegex(rows[0]['mrs'], r'INDEX: e\d+ \[ [^\]]*SF: prop ')
+        rows = parse('Er sieht die rund 100 Menschen.')['analyses']
+        self.assertEqual(len(rows), 1)
+        self.assertIn('rund_card', rows[0]['udf'])
+        self.assertIn('_rund_ungef_a_rel', rows[0]['mrs'])
+        others = parse('Er sieht die rund schönen Menschen.')['analyses']
+        self.assertFalse(any('rund_card' in row['udf'] for row in others))
+
     def test_retry_guards(self):
         self.assertEqual(wc.aligned('„Peter', 'Peter<1:6>'), [])
         self.assertEqual(wc.aligned('Peter!', 'Peter<0:5>'), [])

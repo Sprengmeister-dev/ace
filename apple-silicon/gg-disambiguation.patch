@@ -1,0 +1,212 @@
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -221,5 +221,7 @@
+ 			       lkeys.keytag #num ] ].
+ 
+-basic-temp-adv-le := 
++;; Avoid a second attachment to the projection of a predicative AP.
++basic-temp-adv-le :=
++                     [ SYNSEM.LOC.CAT.HEAD.MOD.LOC.CAT.HEAD._V1-HD.PRD - ] &
+ 		     intersect-adv-lex &
+ 		     reg-keyrel-lex.
+--- a/lex-rule-types.tdl
++++ b/lex-rule-types.tdl
+@@ -1233,5 +1233,8 @@
+ 
+ 
++;; Secondary predicates modify a verbal host. A copula projecting
++;; another adjective cannot supply a second host.
+ secondary-predication-lrule :=
++                              [ SYNSEM.LOC.CAT.HEAD.MOD.LOC.CAT.HEAD verb-head & [ _V1-HD.PRD - ] ] &
+ 			      *constr-lrule* &
+ 			      basic-punct-lrule &
+@@ -1992,5 +1995,8 @@
+ 			      adj-comp-flex-lrule.
+ 
++;; Inflection alone supplies no list separator. Punctuation suffixes
++;; introduce a new right boundary. Leave final force underspecified.
+ adj-inflr :=
++            [ SIGNPUNCT.RPUNCT.--COORD-SEP - ] &
+ 	    spell-lrule &
+ 	    basic-punct-lrule &
+@@ -2020,4 +2026,6 @@
+ 
+ attr-adj-inflr :=
++                 [ MORPH.LIST.FIRST.STEM.CLASS.+CASE #orth,
++                   SYNSEM.LOC.ADJ-ORTH #orth ] &
+ 		 adj-inflr &
+ 		 [synsem.loc.cont.hook.xarg [--cas.first #cas ,
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -353310,4 +353310,11 @@
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;; Approximation inside an NP, including after an overt determiner.
++rund_card := pre-grad-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "rund" >,
++   SYNSEM [ LOC.CAT.HEAD.MOD cardinal-number-synsem,
++            LKEYS [ KEYREL "_rund_ungef_a_rel", MCLASS pclass ] ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ rund_np := dim-grad-np-abbrev-le &
+  [ MORPH.LIST.FIRST.STEM < "rund" >,
+--- a/lfr.tdl
++++ b/lfr.tdl
+@@ -112,4 +112,16 @@
+ 
+ 
++
++;;
++;; Remove a capitalized name on a lowercase token only if another
++;; native entry covers the same span. Keep mixed-case brand names.
++lowercase-native-name_lfr := lexical_filtering_rule &
++[ +CONTEXT < [ TOKENS.+LIST < [ +TRAIT native_trait ] > ] >,
++  +INPUT < [ TOKENS.+LIST < [ +CLASS.+CASE non_capitalized+lower,
++                              +TRAIT native_trait ] >,
++             SYNSEM.LOC.CONT.KEY [ PRED named_rel,
++                                   CARG ^[[:upper:]][[:alpha:]]+$ ] ] >,
++  +OUTPUT < >,
++  +POSITION "I1@C1" ].
+ 
+ ;;
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -533,5 +533,9 @@
+ 
+ 
++;; Preserve spelling across the silent noun. Only a silent determiner
++;; relays it to the bare NP, leaving overtly determined ellipses free.
+ empty-noun-modifier-rule-type :=
++                                [ SYNSEM.LOC.ADJ-ORTH #orth,
++                                  ARGS.FIRST.SYNSEM.LOC.ADJ-ORTH #orth ] &
+ 				inher-anc-unary &
+ 				inher-nonloc-unheaded-unary-rule  &
+@@ -591,4 +595,6 @@
+ 
+ empty-det-rule-type :=
++                      [ SYNSEM.LOC.ADJ-ORTH #orth,
++                        ARGS.FIRST.SYNSEM.LOC.ADJ-ORTH #orth ] &
+ 		      anc-intro-sign &
+ 		      inher-anc-unary &
+@@ -918,9 +924,11 @@
+ 		   no-commapair-binary-rule-type &
+ 		   [head-dtr [synsem.loc [cont [hook.index #e,
+-						rels.list <[], ... >],
++						rels gg-content-verb-rels],
+ 					  cat [head initial_+_fin-verb-head & [aux -],
+ 					       subcat.list <[loc [cont.hook.index #e,
+ 								  cat.head eps-verb-head ]]>]]]].
+ 
++;; Require an empty lexical contribution and a shared LTOP. Requiring
++;; AUX + as well would exclude mixed coordinations under CAT sharing.
+ aux-s-rule-type := cf-s-rule-type &
+ 		   no-commapair-binary-rule-type &
+@@ -929,6 +937,5 @@
+ 						      ltop #l],
+ 						rels <! !>],
+-					  cat [head initial_+_fin-verb-head &
+-						    [aux +],
++					  cat [head initial_+_fin-verb-head,
+ 					       subcat.list <[loc [cont.hook [index #e,
+ 									     ltop #l],
+@@ -1279,5 +1286,8 @@
+ 			      ].
+ 
++;; Finite clauses already have their own coordination rule. PRD alone
++;; is underspecified on finite verbs and would let them enter both paths.
+ coord-comp-prd-rule-type := coord-comp-rule-type &
++                             [ NON-HEAD-DTR.SYNSEM.LOC.CAT.HEAD non-verbal-head ] &
+ 			     [synsem [ loc [coord na,
+ 					  uniagr._cas <#c . case-list>],
+@@ -1390,5 +1400,9 @@
+                           ]].
+ 
++;; A modifier preserves its head's spelling (e.g. sehr muede).
++;; Keep it outside CAT, which is shared in adjective coordination.
+ general-h-a-rule-type :=
++                        [ SYNSEM.LOC.ADJ-ORTH #orth,
++                          HEAD-DTR.SYNSEM.LOC.ADJ-ORTH #orth ] &
+ 			self-less-rule-type &
+ 			inher-anc-binary &
+@@ -1657,10 +1671,15 @@
+ 					      ARGS < head-filler-rule-type & [SYNSEM.V2 v2]  > ].
+                                   
++;; A V2 coordination gets its sentence force via coord-get-rpunct-msgpred.
+ imp-get-rpunct-msgpred-rule-type := basic-additional-get-rpunct-msgpred-rule-type &
++                                             [ ARGS.FIRST.SYNSEM.V2 non_v2 ] &
+ 					     [ ARGS < [synsem.loc.CONT.HOOK.INDEX.SF comm,
+ 						       RESTR-COLL.got-rpunct-msgpred -
+ 						       ] > ].
+ 
++;; V2 coordination cannot inherit command force from an ambiguous
++;; final verb. Imperatives have their own force rule.
+ coord-get-rpunct-msgpred-rule-type := basic-additional-get-rpunct-msgpred-rule-type &
++                                      [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ] &
+ 				      [ SYNSEM.V2 v2,
+ 					ARGS < basic-coordination-rule-type & [SYNSEM.V2 v2]> ].
+@@ -2441,4 +2460,5 @@
+ 
+ recursive-ev-coord-punct-rule-type := recursive-ev-coord-rule-type &
++                                      [ ARGS.FIRST.SIGNPUNCT.RPUNCT.--COORD-SEP + ] &
+ 				      attach-left-comma-or-semicol-rule-type.
+ 
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -11,5 +11,6 @@
+ head := 
+ 	--zu-type &
+-	[mod     *top*,
++	[_V1-HD *top*,
++	 mod     *top*,
+ 	 v1      *top*,
+ 	 prd     bool,
+@@ -56,5 +57,6 @@
+ local_min := 
+ 	     local-type & 
+-	     [cat cat_min,
++	     [ADJ-ORTH token_case,
++	      cat cat_min,
+ 	      cont *avm*].
+ 
+@@ -439,5 +441,5 @@
+ no_sign_punct := basic_no_sign_punct & punctswitch.
+ 
+-basic_punct_mark_min := *avm*.
++basic_punct_mark_min := *avm* & [ --COORD-SEP bool ].
+ 
+ basic_punct_mark_min1 := basic_punct_mark_min &
+--- a/types.tdl
++++ b/types.tdl
+@@ -3704,5 +3704,9 @@
+ 
+ 
++;; Bare adjective nominalizations in an identity clause need nominal
++;; spelling. Overt determiners and lexical nouns do not pass this signal.
+ copula-id-lex-synsem-syn :=
++  [ LOC.CAT [ SUBJ.FIRST.LOC.ADJ-ORTH capitalized,
++              SUBCAT.LIST.FIRST.LOC.ADJ-ORTH capitalized ] ] &
+   copula-verb-synsem & [
+   loc.cat [  subj   < saturated-ref-comp-noun-synsem & [ 
+@@ -3770,6 +3774,13 @@
+   ] ].
+ 
++
++;; The tail of a difference list can acquire the complement's relations.
++;; Mark the lexical contribution on the list itself, outside the CAT
++;; shared by conjuncts. A copula can then coordinate with a full verb.
++gg-empty-verb-rels := *diff-list* & <! !>.
++gg-content-verb-rels := *diff-list* & [ LIST < [], ... > ].
+ 
+ copula-kopula-lex :=
++  [ SYNSEM.LOC.CONT.RELS gg-empty-verb-rels ] &
+   copula-verb-lex &
+   [ synsem copula-synsem-sem &
+@@ -6575,5 +6586,8 @@
+ 
+ 
++;; Attach degree modifiers to the predicate. The epsilon verb in
++;; the split verb construction already projects that same predicate.
+ intersect-a-adv-v-grad-part-syn :=
++                                  [ LOC.CAT.HEAD.MOD.LOC.CAT.HEAD._V1-HD.PRD - ] &
+ 				  saturated-modifier-synsem & 
+ 				  [loc.cat.head grad-adv-head ].
