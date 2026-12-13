@@ -16,7 +16,8 @@ const together='Der Mann und die Frau schlafen.',tag=binoculars.slice(0,-1)+', n
 const aside='Peter schläft (er kommt?).',title='Kennst du den Roman „Wo warst du, Adam?“?';
 const future='Wird der Mann die Frau mit dem Fernglas sehen?',futurePerfect='Er wird geschlafen haben.';
 const passivePerfect='Wird der Mann von der Frau mit dem Fernglas gesehen worden sein?';
-const samples=[...examples,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const surprise='Nun sieh mal einer an!',exclaim='Guck mal an!',command='Sieh ihn an!',address='Hilf mir mal einer!';
+const samples=[...examples,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -98,6 +99,15 @@ function verifyCoverage(m){
  }
 }
 for(const readings of data.values())for(const m of readings)verifyCoverage(m);
+assert.deepEqual(badges(app.meaningTitle(model(surprise))),[['surprise','Überraschung']]);
+assert.match(model(surprise).heading,/gerechnet/);
+assert.equal(model(surprise).cards[0].action.text,'sieh … an');
+assert.equal(model(surprise).cards[0].cols[0].text,'einer');
+assert.equal(model(surprise).cards[0].action.children.length,2);
+assert.equal(model(exclaim).cards[0].cols.length,1);
+assert.deepEqual(columns(command),['du','Sieh … an','ihn']);
+assert.equal(model(command).force,'Aufforderung');
+assert.equal(model(address).cards[0].cols[0].label,'Wer soll handeln?');
 assert.match(model(sleep).heading,/Hund/);
 assert.match(model(tag).heading,/bestätigt/);
 assert.match(model(where).heading,/Ort/);
@@ -169,6 +179,9 @@ assert.ok(app.meaningMap(strange).ledger[1].text.includes('Mond'));
 assert.equal(app.meaningMap(strange).heading,'Bedeutung und Bezüge');
 
 vm.runInContext("language='en'",app);
+assert.equal(model(surprise).force,'Surprise');
+assert.equal(model(command).force,'Command');
+assert.equal(model(exclaim).cards[0].action.label,'Idiom');
 assert.match(model(tag).heading,/confirmed/);
 assert.match(model(where).heading,/location/);
 assert.match(model(nested).heading,/parts/);

@@ -217,6 +217,9 @@ META-PREFIX|Zusatz vor dem Kürzel im Baum.|Prefix added to the tree label.
 META-SUFFIX|Zusatz hinter dem Kürzel im Baum.|Suffix added to the tree label.
 ADJ-ORTH|Groß- oder Kleinschreibung des Adjektivs. Sie hilft, „müde“ von einem substantivierten „Müde“ zu unterscheiden.|Capitalization of the adjective. It helps distinguish “müde” (tired) from “Müde” (tired people).
 --SEC-HOST|Das Geschehen, zu dem das Partizip eine zusätzliche Aussage macht.|The event or situation that the participle adds information to.
+--ADDRESS|Welche Gruppe kann mit dieser Form angesprochen werden? „Einer“ greift eine Person heraus, „alle“ meint die gesamte Gruppe.|Who can be addressed with this form? “Einer” picks one person, “alle” refers to the whole group.
+--AGR-IMP|Die passende Imperativform, etwa „hilf“ für eine Person oder „helft“ für mehrere.|The matching imperative form, e.g. “hilf” for one person and “helft” for several.
+--AGR-REF|Person, Zahl und grammatisches Geschlecht der angesprochenen Person oder Gruppe.|Person, number and grammatical gender of the addressee expression.
 --TIME-PRED|Das Wort kann selbst die Zeit eines Termins angeben, etwa „heute“ in „Die Sitzung ist heute“.|This word can state when an event takes place, as in “Die Sitzung ist heute” (the meeting is today).
 --TIME-FRONT|Zeigt dem Verb an, ob die vorangestellte Phrase den Zeitpunkt eines Termins nennt.|Tells the verb whether the fronted phrase states when an event takes place.
 --POST-TIME|Kann dieser Zusatz auf eine vorangestellte Zeitangabe folgen, wenn diese selbst die Satzaussage bildet?|Can this modifier follow a fronted time expression that serves as the predicate?
@@ -380,6 +383,13 @@ predsort|Welche Bedeutung gemeint ist, ist noch nicht genauer festgelegt.|The sp
 prop|Aussage, etwa „Er kommt.“|Statement, such as “Er kommt.” (He is coming.)
 ques|Frage, etwa „Kommt er?“|Question, such as “Kommt er?” (Is he coming?)
 prop-or-ques|Aussage oder Frage, noch nicht entschieden.|Statement or question, still open.
+surprise|Ausruf des Erstaunens. Die Verbform ist ein Imperativ.|Exclamation of surprise with an imperative verb.
+imp imperative|Imperativ, etwa „sieh“ oder „helft“. Auch manche Ausrufe haben diese Form.|Imperative, as in “sieh” or “helft”. Some exclamations also use this form.
+imp-address imp-addr-silr-type|Verknüpft die Imperativform mit der angesprochenen Person oder Gruppe.|Links the imperative form with the addressee or group.
+imp-one|Mit „einer“ oder „eine“ wird eine Person aus einer Gruppe angesprochen.|“Einer” or “eine” singles out one person from a group.
+imp-someone|„Jemand“ greift eine unbestimmte Person aus der Gruppe heraus.|“Jemand” singles out an unspecified person in the group.
+imp-all|Die Aufforderung richtet sich an alle.|The request addresses everyone.
+surprise-particle-verb-le|Die Verbpartikel gehört zu einem festen Ausruf des Erstaunens.|The verb particle belongs to a conventional exclamation of surprise.
 comm|Aufforderung oder Befehl.|Request or command.
 indicative|Indikativ, die normale Form für Feststellungen, etwa „er ist“.|Indicative, the usual form for statements, as in “er ist” (he is).
 subjunctive|Konjunktiv, etwa „er wäre“ oder „er sei“.|Subjunctive, for example “er wäre” or “er sei”.
@@ -513,6 +523,7 @@ function agreement(t){
 }
 
 const relations=glossary(`
+_an+sehen_v_surprise_rel _an+schauen_v_surprise_rel _an+gucken_v_surprise_rel|Diese Redewendung drückt Überraschung aus. Ein Akkusativobjekt ist hier nicht vorgesehen.|This idiom expresses surprise. It takes no accusative object.
 q-tag|Die Rückfrage bittet um Bestätigung. ARG1 verweist auf den gesamten Inhalt, auf den sie sich bezieht.|The tag asks for confirmation. ARG1 refers to the entire content being confirmed.
 _def_q_rel|Bestimmter Artikel. Es geht um etwas Identifizierbares wie „der Hund“.|Definite article. Refers to something identifiable, as in “the dog”.
 _ein_q_rel udef_q_rel|Unbestimmter Bezug, etwa „ein Hund“.|Indefinite reference, as in “a dog”.
@@ -579,6 +590,10 @@ function unitsFor(t){
  return t.replace('non-fin','nonfin').replace('non-prd','').split(/[-_]/).map(k=>names[k]).filter(Boolean).join(' · ');
 }
 function ruleHint(t){
+ if(/^(imp-h-subj|imp-subj-h|imp-addr-silr)$/.test(t))return L('Die Aufforderung nennt ausdrücklich, wer handeln soll, etwa „einer“ in „Hilf mir mal einer!“.','The command explicitly identifies who should act, as in “Hilf mir mal einer!”.');
+ if(t==='imp-filler-h')return L('Eine Angabe wie „nun“ oder „jetzt“ steht vor dem Imperativ.','A modifier like “nun” or “jetzt” precedes the imperative.');
+ if(/^imp-(object(-pl)?-h|comp-gap)$/.test(t))return L('Das Objekt steht vor dem Imperativ, etwa „das“ in „Das lies mal!“.','The object precedes the imperative, as in “Das lies mal!”.');
+ if(/^(imperative|v-fin-imperative|imp-get-rpunct-msgpred)$/.test(t))return L('Der Imperativ zeigt die Anrede. „Du“ oder „ihr“ kann unausgesprochen bleiben.','The imperative indicates the addressee. “Du” or “ihr” can remain implicit.');
  if(/^(colon-adjective-list|list-colon|gg-list-supplement|gg-list-colon-head)$/.test(t))return L('Hinter dem Doppelpunkt folgt eine Liste von Eigenschaften als Nachtrag zum vollständigen Satz.','The colon introduces a list of properties as an aside after a complete clause.');
  if(/^(direct-|colon-|report-colon)/.test(t))return L('Das Verb verlangt hier eine Aussage oder Frage als Ergänzung. Das Schlusszeichen der Rede bestimmt ihre eigene Satzart.','The verb takes a statement or question as its complement. The punctuation inside the quotation marks its own sentence type.');
  if(/^(title-apposition|quoted-title)/.test(t))return predicate('title_rel');

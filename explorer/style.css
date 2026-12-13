@@ -349,6 +349,7 @@ dialog::backdrop{background:#14213b38;-webkit-backdrop-filter:blur(6px);backdrop
 }
 .meaning-badge svg{width:19px;height:19px;flex:none}
 .meaning-badge[data-badge=ques],.meaning-badge[data-badge=tag]{--ink:#6330ab;--tint:159,102,248}
+.meaning-badge[data-badge=surprise]{--ink:#844219;--tint:255,172,71}
 .meaning-badge[data-badge=comm]{--ink:#a12f4e;--tint:246,99,137}
 .meaning-badge[data-badge=present]{--ink:#00695e;--tint:28,194,166}
 .meaning-badge[data-badge=past]{--ink:#4541a6;--tint:114,111,241}

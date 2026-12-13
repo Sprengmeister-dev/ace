@@ -11,9 +11,12 @@ for(const file of ['language.js','glossary.js']){
 for(const language of ['de','en']){
  vm.runInContext('language="'+language+'"',context);
  const en=language==='en';
- for(const key of ['--TIME-PRED','--TIME-FRONT','--POST-TIME','--POST-CLASS','--LOCAL-HOST','--ADJ-PRD','--VERBAL-PRD','--NONSGF-TPC']){
+ for(const key of ['--ADDRESS','--AGR-IMP','--AGR-REF','--TIME-PRED','--TIME-FRONT','--POST-TIME','--POST-CLASS','--LOCAL-HOST','--ADJ-PRD','--VERBAL-PRD','--NONSGF-TPC']){
   assert.ok(context.feature(key)?.length>30,key);
  }
+ assert.match(context.typeHint('surprise'),en?/surprise/:/Erstaunens/);
+ assert.match(context.predicate('_an+sehen_v_surprise_rel'),en?/idiom/:/Redewendung/);
+ assert.match(context.ruleHint('imp-addr-silr'),en?/command/:/Aufforderung/);
  assert.match(context.typeHint('time-pred-le'),en?/time word/:/Zeitpunkt/);
  assert.match(context.feature('+TAG-ONSET'),en?/comma/:/Komma/);
  assert.match(context.typeHint('q-tag-rule-coord'),en?/tag question/:/Rückfrage/);
@@ -45,7 +48,7 @@ for(const language of ['de','en']){
  assert.match(explanation,en?/2 participant roles/:/2 beteiligten Rollen/);
  assert.match(context.valueHint({key:'SUBJ',type:'future-type',fields:[]},x=>x,{}),en?/Subject/:/Subjekt/);
 }
-// Each GG 1313 tree label has a family, including when a gap is present.
+// Each GG 1314 tree label has a family, including when a gap is present.
 for(const [family,labels] of Object.entries({
  S:'S RC CP CP-MOD W-C ROOT',N:'N D RP NP NP-A-V-Mod NP-N-Mod NP-acc-pl NP-acc-sg NP-dat NP-gen NP-nom-pl NP-nom-sg',
  V:'V VP EPS',P:'P PP P-COMP P-MOD-N P-MOD-V P-PRD',ADV:'ADV AD-ADJ AD-NP',

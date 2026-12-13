@@ -99,6 +99,7 @@ function meaningHeading(m,cards,items,tag,attr){
  if(root?.v.name==='unspec_loc_rel'&&force==='ques')return L('Welcher Ort ist gesucht?','Which location is being asked about?');
  if(cards.length>1)return L('Wie hängen die Satzteile zusammen?','How do the parts of the sentence connect?');
  if(force==='ques')return L('Wonach wird gefragt?','What is being asked?');
+ if(force==='surprise')return L('Damit hätte ich nicht gerechnet!','I wasn’t expecting that!');
  if(force==='comm')return L('Wozu wird aufgefordert?','What is being requested?');
  if(!root)return L('Bedeutung und Bezüge','Meaning and connections');
  if(root.action.children.some(n=>n.kind==='negative')||m.rels.some(r=>r.pos==='q'&&r.lemma==='kein'))
@@ -152,7 +153,13 @@ function meaningMap(m,{withLedger=true}={}){
   items.push(node);return node;
  }
  const quote=s=>L('„'+s+'“','“'+s+'”');
- const eventName=r=>sentencePart(r)||L('Vorgang','Event');
+ // GG relates a separated particle to its own verb by event identity.
+ const particle=v=>v.lemma?.includes('+')&&rels.find(r=>r.pos==='x'&&r.frame==='sel'&&
+   r.ARG1===v.ARG0&&r.lemma===v.lemma.split('+')[0]&&r.a>=v.b);
+ const eventName=r=>{
+  const part=particle(r);
+  return part?sentencePart(r)+' … '+sentencePart(part):sentencePart(r)||L('Vorgang','Event');
+ };
  const actor=L('Wer oder was?','Who or what?');
  const cases={n:actor,a:L('Wen oder was?','Whom or what?'),d:L('Wem?','To whom?'),g:L('Wessen?','Whose?')};
  const passiveOf=v=>rels.find(r=>r.name==='parg_d_rel'&&r.ARG1===v.ARG0);
@@ -171,6 +178,24 @@ function meaningMap(m,{withLedger=true}={}){
   const id=v['ARG'+n];
   if(!id)return;
   const arg=at(id);
+  const force=attr(v.ARG0,'SF');
+  if(n===1&&force==='surprise'){
+   if(!arg?.word)return;
+   return item('person',L('Teil der Wendung','Part of the expression'),entity(arg),
+    L('„Einer“ steht im Nominativ. Die Wendung drückt Staunen aus. Wer genau schauen soll, spielt hier keine Rolle.',
+      '“Einer” is nominative. The expression conveys surprise. It does not identify anyone who should look.'),[arg,v],id);
+  }
+  if(n===1&&force==='comm'&&v.pos==='v'&&attr(id,'PERS')==='2'&&!arg?.word){
+   const pro=rels.find(r=>r.ARG0===id&&['pron_rel','pron_n_rel'].includes(r.name));
+   if(pro)return item('person',L('Angesprochen','Addressed to'),attr(id,'NUM')==='pl'?'ihr':'du',
+    L('Die Verbform zeigt, wer angesprochen wird. Das Pronomen ist mitgemeint.',
+      'The verb form indicates who is addressed. The pronoun is implicit.'),[pro,v],id);
+  }
+  if(n===1&&force==='comm'&&arg?.word&&['abstr_nom_rel','_person_n_rel','_pron_n_ppro_rel'].includes(arg.name)){
+   return item('person',L('Wer soll handeln?','Who should act?'),entity(arg),
+    L('Diese Angabe grenzt ein, an wen sich die Aufforderung richtet.',
+      'This expression identifies the intended addressee of the request.'),[arg,v],id);
+  }
   if(arg&&/^x/.test(id)){
    const prep=rels.find(r=>r.pos==='p'&&r.frame==='sel'&&r.ARG2===id&&!(r.lemma==='von'&&passiveOf(v))&&r.word);
    const text=prep&&prep.b<=arg.a?span(prep.a,arg.b):entity(arg);
@@ -213,14 +238,17 @@ function meaningMap(m,{withLedger=true}={}){
   const first=participant(v,1);
   if(first&&first.kind!=='clause')cols.push(first);
   const name=eventName(v);
-  const action=item('event',loc?L('Gesucht','Requested'):adj?L('Wie ist es?','What is it like?'):L('Was passiert?','What happens?'),
+  const surprise=attr(v.ARG0,'SF')==='surprise';
+  const action=item('event',surprise?L('Redewendung','Idiom'):loc?L('Gesucht','Requested'):adj?L('Wie ist es?','What is it like?'):L('Was passiert?','What happens?'),
    loc?L('Ort','Location'):name,
+   surprise?L('Die Verbform ist ein Imperativ. Mit dieser Wendung zeigt die sprechende Person, dass sie etwas überrascht.',
+     'The verb is in the imperative. The speaker uses this expression to convey surprise.'):
    loc?L('Die Frage sucht den Ort des genannten Gegenstands.','The question asks for the location of the named item.'):
    v.estimated?L('Die Wortart ist geschätzt. ACE nutzt dafür einen allgemeinen Lexikoneintrag.',
      'The part of speech is predicted. ACE uses a generic lexical entry here.'):
    adj?L('Dieses Wort beschreibt eine Eigenschaft.','This word describes a property.'):
    L('Das Verb '+quote(name)+' verbindet die Beteiligten. Seine Grundform ist '+quote(v.lemma)+'.',
-     'The verb '+quote(name)+' connects the participants. Its dictionary form is '+quote(v.lemma)+'.'),[v],v.ARG0);
+     'The verb '+quote(name)+' connects the participants. Its dictionary form is '+quote(v.lemma)+'.'),[v,particle(v)],v.ARG0);
   cols.push(action);
   if(first?.kind==='clause')cols.push(first);
   for(const i of Object.keys(v).filter(k=>/^ARG[2-9]$/.test(k)).map(k=>+k[3]).sort()){
@@ -319,6 +347,13 @@ function meaningMap(m,{withLedger=true}={}){
   if(r.pos==='a'&&!neg(r)&&!events.includes(r)&&r.word){
    const anchor=anchorFor(r.ARG1,r);
    if(anchor&&!anchor.text.split(/\s+/).includes(sentencePart(r))){
+    if(attr(r.ARG1,'SF')==='surprise'&&['nun','mal'].includes(r.lemma)){
+     const tip=r.lemma==='nun'?L('„Nun“ leitet hier eine Reaktion auf etwas Unerwartetes ein.',
+       'Here “nun” introduces a reaction to something unexpected.'):
+       L('„Mal“ verleiht dem Ausruf einen gesprächsnahen Ton.','“Mal” gives the exclamation a conversational tone.');
+     anchor.node.children.push(item('extra',L('Gesprächspartikel','Discourse particle'),sentencePart(r),tip,[r,anchor.ref],r.ARG1));
+     continue;
+    }
     anchor.node.children.push(item('extra',L('Beschreibung','Description'),sentencePart(r),
      L(quote(sentencePart(r))+' beschreibt '+quote(anchor.text)+' näher.',
        quote(sentencePart(r))+' adds detail to '+quote(anchor.text)+'.'),[r,anchor.ref],r.ARG1));
@@ -452,7 +487,7 @@ function meaningMap(m,{withLedger=true}={}){
   L('Die Rückfrage bittet um Bestätigung für die gesamte vorangehende Äußerung.',
     'The speaker asks for confirmation of the entire preceding statement.'),[tag,...roots.flatMap(x=>[...x.path,x.v])],tag.ARG1);
  const sf=attr(index,'SF');
- const forceKind=conjunction?'coord':tag?'tag':['ques','prop','comm'].includes(sf)?sf:null;
+ const forceKind=conjunction?'coord':tag?'tag':['ques','prop','comm','surprise'].includes(sf)?sf:null;
  const force=forceKind?meaningBadgeLabel(forceKind):undefined;
  if(!cards.length){
   for(const r of rels){
@@ -533,6 +568,7 @@ const selectedMeaning=new WeakMap();
 const meaningBadges={
  ques:['Frage','Question','M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1.3-4.5A9 9 0 1 1 21 11.5ZM9.4 8.9a2.7 2.7 0 1 1 4.1 2.3c-1 .6-1.5 1-1.5 2M12 16.3h.01'],
  prop:['Aussage','Statement','M7 3.5h10a4.5 4.5 0 0 1 4.5 4.5v6a4.5 4.5 0 0 1-4.5 4.5H9L4 22v-4.6A4.5 4.5 0 0 1 2.5 14V8A4.5 4.5 0 0 1 7 3.5ZM7.5 9h9m-9 4h6'],
+ surprise:['Überraschung','Surprise','M10 3l2.3 6.7L19 12l-6.7 2.3L10 21l-2.3-6.7L1 12l6.7-2.3ZM19 2v6m-3-3h6m-2 11v5m-2.5-2.5h5'],
  comm:['Aufforderung','Command','M3 9l6-1 9-5v16l-9-5-6-1ZM6 14l2 7h4l-2-6M21 9v4'],
  tag:['Rückfrage','Tag question','M10 4 3 10l7 6v-4h3c4 0 6 2 8 7 0-8-3-12-10-12h-1Z'],
  coord:['Verknüpfung','Coordination','M9 15l6-6m-5.5-.5 3-3a4.6 4.6 0 1 1 6.5 6.5l-3 3m-1.5.5-3 3A4.6 4.6 0 1 1 5 12l3-3'],

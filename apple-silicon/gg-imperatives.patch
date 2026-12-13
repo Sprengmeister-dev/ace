@@ -1,0 +1,598 @@
+GG 1314 | 8/8 | Imperatives, addressee agreement and surprise idioms
+Modified by Nicolai Kilian on 2026-12-13.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index b528752..a73137f 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1313)")
++(defparameter *grammar-version* "GG (1314)")
+diff --git a/irr-spelling-verb-inflr.tdl b/irr-spelling-verb-inflr.tdl
+index b7ee90c..6cf4d32 100644
+--- a/irr-spelling-verb-inflr.tdl
++++ b/irr-spelling-verb-inflr.tdl
+@@ -10,15 +10,15 @@
+ 
+ VX-IMP-PL-2-irr_infl_rule :=
+ %suffix  (tu tut) (lad ladet) (rat ratet) (wend wendet) (bitt bittet) (gelt geltet) (send sendet) (leid leidet) (halt haltet) (biet bietet) (find findet) (tret tretet) (bind bindet) (werd werdet) (reit reitet) (fecht fechtet) (scheid scheidet) (befind befindet) (erleid erleidet) (streit streitet) (erbitt erbittet) (erfind erfindet) (vermeid vermeidet) (schreit schreitet) (verbind verbindet) (versend versendet) (empfind empfindet) (entsend entsendet) (schwind schwindet) (verbiet verbietet) (schneid schneidet) (bescheid bescheidet) (bestreit bestreitet) (entscheid entscheidet) (überwind überwindet) (beschneid beschneidet) (durchleid durchleidet) (überbiet überbietet) (verschwind verschwindet) (unterscheid unterscheidet) (überschreit überschreitet) (überschneid überschneidet)(les lest) (seh seht) (sei seid) (hab habt) (geb gebt) (ess esst) (fahr fahrt) (mög mögt) (helf helft) (werb werbt) (fall fallt) (lass lasst) (wiss wisst) (melk melkt) (blas blast) (werf werft) (lauf lauft) (mess messt) (soll sollt) (fang fangt) (woll wollt) (trag tragt) (sauf sauft) (grab grabt) (nehm nehmt) (berg bergt) (müss müsst) (wasch wascht) (wachs wachst) (sterb sterbt) (brech brecht) (quell quellt) (fress fresst) (dürf dürft) (könn könnt) (stoß stoßt) (treff trefft) (stech stecht) (stehl stehlt) (schlag schlagt) (bewerb bewerbt) (gebär gebärt) (erwerb erwerbt) (sprech sprecht) (bewerf bewerft) (benehm benehmt) (brauch braucht) (befehl befehlt) (schlaf schlaft) (vermög vermögt) (verberg verbergt) (empfehl empfehlt) (verhelf verhelft) (gescheh gescheht) (entwerf entwerft) (schreck schreckt) (verwerf verwerft) (vergess vergesst) (schmelz schmelzt)  (vernehm vernehmt) (bedürf bedürft) (verderb verderbt) (entnehm entnehmt) (betreff betrefft) (bestech bestecht) (besprech besprecht) (versterb versterbt) (zerbrech zerbrecht) (unternehm unternehmt) (versprech versprecht) (unterwerf unterwerft) (übernehm übernehmt) (entsprech entsprecht) (übertreff übertrefft) (unterbrech unterbrecht) (widersprech widersprecht) (ruf ruft) (hau haut) (heb hebt) (beheb behebt) (geh geht) (kenn kennt) (denk denkt) (zieh zieht) (sing singt) (sinn sinnt) (bieg biegt) (spei speit) (wäg wägt) (back backt) (kür kürt) (sink sinkt) (ring ringt) (leih leiht) (lieg liegt) (rinn rinnt) (steh steht) (wink winkt) (komm kommt) (reib reibt) (renn rennt) (nenn nennt) (dring dringt) (greif greift) (zwing zwingt) (trink trinkt) (vertu vertut) (bleib bleibt) (flieh flieht) (kling klingt) (schling schlingt)(beweg bewegt) (weich weicht) (ergeh ergeht) (riech riecht) (stink stinkt) (begeh begeht) (pfleg pflegt) (erheb erhebt) (brenn brennt) (treib treibt) (steck steckt) (frier friert) (pfeif pfeift) (steig steigt) (flieg fliegt) (bring bringt) (häng hängt) (erring erringt) (bedenk bedenkt) (benenn benennt) (schieb schiebt) (besinn besinnt) (geling gelingt) (vergeh vergeht) (schaff schafft) (ernenn ernennt) (gesteh gesteht) (gedeih gedeiht) (gedenk gedenkt) (entgeh entgeht) (erlieg erliegt) (schein scheint) (bekenn bekennt) (ersteh ersteht) (erwäg erwägt) (bezieh bezieht) (schrei schreit) (beginn beginnt) (gleich gleicht) (entheb enthebt) (besteh besteht) (erkenn erkennt) (spring springt) (erzieh erzieht) (gewinn gewinnt) (erbring erbringt) (versteh versteht) (versink versinkt) (erklimm erklimmt) (bezwing bezwingt) (verleih verleiht) (erkling erklingt) (besteig besteigt) (schweig schweigt) (ertrink ertrinkt) (erhäng erhängt) (schwing schwingt) (begreif begreift) (betrüg betrügt) (schwimm schwimmt) (schreib schreibt) (erzwing erzwingt) (verzeih verzeiht) (verdenk verdenkt) (betreib betreibt) (ersteig ersteigt) (verrenn verrennt) (ergreif ergreift) (gefrier gefriert) (entsteh entsteht) (streich streicht) (betrink betrinkt) (verlier verliert) (entzieh entzieht) (windsurf windsurft) (verpfleg verpflegt) (zweiteil zweiteilt) (verflieg verfliegt) (erschein erscheint) (vertreib vertreibt) (verbleib verbleibt) (verbrenn verbrennt) (schleich schleicht) (verhäng verhängt) (verbring verbringt) (schließ schließt) (begleich begleicht) (entflieh entflieht) (vollzieh vollzieht) (missling misslingt) (unterlieg unterliegt) (umschling umschlingt) (beschreib beschreibt) (untersteh untersteht) (verschieb verschiebt) (beschwör beschwört) (überdenk überdenkt) (vergleich vergleicht) (umschreib umschreibt) (erschleich erschleicht) (unterbleib unterbleibt) (hinterzieh hinterzieht) (übertreib übertreibt) (verschweig verschweigt) (schutzimpf schutzimpft) (übersteig übersteigt) (verstreich verstreicht) (missversteh missversteht) (unterschreib unterschreibt) (unterstreich unterstreicht) (sitz sitzt) (weis weist) (heiß heißt) (preis preist) (reiß reißt) (beiß beißt) (gieß gießt) (speis speist) (besitz besitzt) (fließ fließt) (beweis beweist) (umfass umfasst) (erweis erweist) (begieß begießt) (schieß schießt) (verweis verweist) (genieß genießt) (zerreiß zerreißt) (schmeiß schmeißt) (beschieß beschießt) (erschieß erschießt) (überweis überweist) (beschließ beschließt) (erschließ erschließt) (umschließ umschließt) (entschließ entschließt) (verschließ verschließt)
+-			vx_fin_irr_infl_lrule & 
++			vx_imp_irr_infl_lrule &
+ 			[ARGS < [ MORPH <! [ head.fin [e imp,
+ 						       uniagr c-p-g & [png 2-p-g ]] ] !> ]>].
+ 
+ 
+ 
+ VX-IMP-SG-2-irr_infl_rule :=
+-%suffix  (tu tu) (sei sei) (les lies) (seh sieh) (siehe siehe) (hab hab) (geb gib) (ess iss) (heb heb) (beheb beheb) (gelt gilt) (lieg lieg) (rinn rinn) (mess miss) (denk denk) (steh steh) (zieh zieh) (sing sing) (sinn sinn) (bieg bieg) (wäg wäg) (trag trag) (fahr fahr) (sauf sauf) (kür kür) (wink wink) (helf hilf) (komm komm) (werb wirb) (sink sink) (grab grab) (nehm nimm) (berg birg) (ring ring) (melk milk) (werf wirf) (soll solle) (woll wolle) (tret tritt) (dring dring) (zwing zwing) (pfleg pfleg) (trink trink) (erheb erheb) (steck steck) (sterb stirb) (vertu vertu) (frier frier) (flieh flieh) (beweg beweg) (kling kling) (schling schling) (brech brich) (treff triff) (fress friss) (quell quill) (stech stich) (flieg flieg) (bring bring) (müss müsse) (fecht ficht) (dürf dürfe) (bedürf bedürfe) (könn könne) (stehl stiehl) (riech riech) (stink stink) (ersteh ersteh) (erring erring) (schlag schlag) (bedenk bedenk) (erwäg erwäg) (bewerb bewirb) (gebär gebier) (bezieh bezieh) (beginn beginn) (brauch brauch) (schieb schieb) (besinn besinn) (geling geling) (besteh besteh) (entheb entheb) (erwerb erwirb) (sprech sprich) (bewerf bewirf) (schaff schaff) (erzieh erzieh) (spring spring) (gesteh gesteh) (gewinn gewinn) (befehl befiehl) (gedenk gedenk) (benehm benimm) (erlieg erlieg) (erbring erbring) (verberg verbirg) (versteh versteh) (verzeih verzeih) (verdenk verdenk) (schmelz schmilz) (empfehl empfiehl) (versink versink) (verhelf verhilf) (erklimm erklimm) (gescheh geschieh) (vernehm vernimm) (entwerf entwirf) (bezwing bezwing) (schreck schrick) (erkling erkling) (gefrier gefrier) (verderb verdirb) (entsteh entsteh) (ertrink ertrink) (entnehm entnimm) (schwing schwing) (betreff betriff) (verwerf verwirf) (betrüg betrüg) (betrink betrink) (schwimm schwimm) (bestech bestich) (verlier verlier) (vergess vergiss) (entzieh entzieh) (erzwing erzwing) (windsurf windsurf) (verpfleg verpfleg) (besprech besprich) (verbrenn verbrenn) (zweiteil zweiteil) (versterb verstirb) (verbring verbring) (zerbrech zerbrech) (entflieh entflieh) (vollzieh vollzieh) (verflieg verflieg) (missling missling) (unterwerf unterwirf) (übernehm übernimm) (unterlieg unterlieg) (beschwör beschwör) (umschling umschling) (überdenk überdenk) (untersteh untersteh) (entsprech entsprich) (verschieb verschieb) (unternehm unternimm) (versprech versprich) (übertreff übertriff) (hinterzieh hinterzieh) (unterbrech unterbrich) (schutzimpf schutzimpf) (missversteh missversteh) (widersprech widersprich) 
+-			vx_fin_irr_infl_lrule & 
++%suffix  (geh geh) (ruf ruf) (bleib bleib) (lauf lauf) (lass lass) (halt halt) (fang fang) (schlaf schlaf) (schreib schreib) (steig steig) (tu tu) (sei sei) (les lies) (seh sieh) (siehe siehe) (hab hab) (geb gib) (ess iss) (heb heb) (beheb beheb) (gelt gilt) (lieg lieg) (rinn rinn) (mess miss) (denk denk) (steh steh) (zieh zieh) (sing sing) (sinn sinn) (bieg bieg) (wäg wäg) (trag trag) (fahr fahr) (sauf sauf) (kür kür) (wink wink) (helf hilf) (komm komm) (werb wirb) (sink sink) (grab grab) (nehm nimm) (berg birg) (ring ring) (melk milk) (werf wirf) (soll solle) (woll wolle) (tret tritt) (dring dring) (zwing zwing) (pfleg pfleg) (trink trink) (erheb erheb) (steck steck) (sterb stirb) (vertu vertu) (frier frier) (flieh flieh) (beweg beweg) (kling kling) (schling schling) (brech brich) (treff triff) (fress friss) (quell quill) (stech stich) (flieg flieg) (bring bring) (müss müsse) (fecht ficht) (dürf dürfe) (bedürf bedürfe) (könn könne) (stehl stiehl) (riech riech) (stink stink) (ersteh ersteh) (erring erring) (schlag schlag) (bedenk bedenk) (erwäg erwäg) (bewerb bewirb) (gebär gebier) (bezieh bezieh) (beginn beginn) (brauch brauch) (schieb schieb) (besinn besinn) (geling geling) (besteh besteh) (entheb entheb) (erwerb erwirb) (sprech sprich) (bewerf bewirf) (schaff schaff) (erzieh erzieh) (spring spring) (gesteh gesteh) (gewinn gewinn) (befehl befiehl) (gedenk gedenk) (benehm benimm) (erlieg erlieg) (erbring erbring) (verberg verbirg) (versteh versteh) (verzeih verzeih) (verdenk verdenk) (schmelz schmilz) (empfehl empfiehl) (versink versink) (verhelf verhilf) (erklimm erklimm) (gescheh geschieh) (vernehm vernimm) (entwerf entwirf) (bezwing bezwing) (schreck schrick) (erkling erkling) (gefrier gefrier) (verderb verdirb) (entsteh entsteh) (ertrink ertrink) (entnehm entnimm) (schwing schwing) (betreff betriff) (verwerf verwirf) (betrüg betrüg) (betrink betrink) (schwimm schwimm) (bestech bestich) (verlier verlier) (vergess vergiss) (entzieh entzieh) (erzwing erzwing) (windsurf windsurf) (verpfleg verpfleg) (besprech besprich) (verbrenn verbrenn) (zweiteil zweiteil) (versterb verstirb) (verbring verbring) (zerbrech zerbrech) (entflieh entflieh) (vollzieh vollzieh) (verflieg verflieg) (missling missling) (unterwerf unterwirf) (übernehm übernimm) (unterlieg unterlieg) (beschwör beschwör) (umschling umschling) (überdenk überdenk) (untersteh untersteh) (entsprech entsprich) (verschieb verschieb) (unternehm unternimm) (versprech versprich) (übertreff übertriff) (hinterzieh hinterzieh) (unterbrech unterbrich) (schutzimpf schutzimpf) (missversteh missversteh) (widersprech widersprich)
++			vx_imp_irr_infl_lrule &
+ 			[ARGS < [ MORPH <! [ head.fin [e imp,
+ 						       uniagr c-s-g & [png 2-s-g ]] ] !> ]>].
+ 
+@@ -231,7 +231,7 @@ VX-PRES-SG-CONJ-3-irr_infl_rule :=
+ 
+ VX-PRES-SG-IMP-2-irr_infl_rule :=
+ %suffix  (ruf rufe) (lad lade) (rat rate) (hab habe) (hau haue) (heb hebe) (beheb behebe) (geh gehe) (wend wende) (kenn kenne) (denk denke) (zieh ziehe) (bitt bitte) (sing singe) (sinn sinne) (bieg biege) (spei speie) (sitz sitze) (wäg wäge) (fahr fahre) (back backe) (kür küre) (sink sinke) (fall falle) (weis weise) (ring ringe) (lass lasse) (send sende) (leih leihe) (blas blase) (leid leide) (lauf laufe) (lieg liege) (halt halte) (rinn rinne) (mess messe) (steh stehe) (fang fange) (biet biete) (trag trage) (sauf saufe) (wink winke) (komm komme) (find finde) (grab grabe) (bind binde) (reib reibe) (renn renne) (werd werde) (nenn nenne) (reit reite) (dring dringe) (greif greife) (zwing zwinge) (wasch wasche) (trink trinke) (wachs wachse) (vertu vertue) (bleib bleibe) (heiß heiße) (flieh fliehe) (kling klinge) (schling schlinge) (beweg bewege) (weich weiche) (preis preise) (ergeh ergehe) (reiß reiße) (riech rieche) (beiß beiße) (stink stinke) (begeh begehe) (pfleg pflege) (erheb erhebe) (brenn brenne) (treib treibe) (steck stecke) (gieß gieße) (frier friere) (stoß stoße) (pfeif pfeife) (steig steige) (flieg fliege) (bring bringe) (speis speise) (häng hänge) (erring erringe) (schlag schlage) (bedenk bedenke) (benenn benenne) (scheid scheide) (schieb schiebe) (befind befinde) (besinn besinne) (besitz besitze) (geling gelinge) (erwerb erwerbe) (vergeh vergehe) (schaff schaffe) (ernenn ernenne) (gesteh gestehe) (fließ fließe) (gedeih gedeihe) (beweis beweise) (gedenk gedenke) (entgeh entgehe) (erlieg erliege) (schein scheine) (bekenn bekenne) (ersteh erstehe) (erleid erleide) (erwäg erwäge) (bezieh beziehe) (schrei schreie) (streit streite) (beginn beginne) (brauch brauche) (erbitt erbitte) (gleich gleiche) (entheb enthebe) (besteh bestehe) (umfass umfasse) (erkenn erkenne) (spring springe) (erzieh erziehe) (gewinn gewinne) (befehl befehle) (erfind erfinde) (schlaf schlafe) (erweis erweise) (vermeid vermeide) (erbring erbringe) (verberg verberge) (versteh verstehe) (empfehl empfehle) (versink versinke) (erklimm erklimme) (schreit schreite) (bezwing bezwinge) (verbind verbinde) (verleih verleihe) (erkling erklinge) (besteig besteige) (schweig schweige) (ertrink ertrinke) (erhäng erhänge) (schwing schwinge) (begreif begreife) (betrüg betrüge) (versend versende) (schwimm schwimme) (empfind empfinde) (schreib schreibe) (begieß begieße) (erzwing erzwinge) (entsend entsende) (verzeih verzeihe) (verdenk verdenke) (betreib betreibe) (ersteig ersteige) (schieß schieße) (verrenn verrenne) (ergreif ergreife) (schwind schwinde) (verbiet verbiete) (gefrier gefriere) (verweis verweise) (entsteh entstehe) (streich streiche) (genieß genieße) (betrink betrinke) (verlier verliere) (entzieh entziehe) (schneid schneide) (windsurf windsurfe) (zerreiß zerreiße) (verpfleg verpflege) (zweiteil zweiteile) (schmeiß schmeiße) (verflieg verfliege) (erschein erscheine) (vertreib vertreibe) (bescheid bescheide) (verbleib verbleibe) (verbrenn verbrenne) (schleich schleiche) (bestreit bestreite) (verhäng verhänge) (verbring verbringe) (schließ schließe) (zerbrech zerbreche) (begleich begleiche) (entflieh entfliehe) (vollzieh vollziehe) (missling misslinge) (unterlieg unterliege) (entscheid entscheide) (überwind überwinde) (umschling umschlinge) (beschreib beschreibe) (untersteh unterstehe) (beschieß beschieße) (erschieß erschieße) (verschieb verschiebe) (beschwör beschwöre) (überdenk überdenke) (vergleich vergleiche) (beschneid beschneide) (durchleid durchleide) (umschreib umschreibe) (überbiet überbiete) (überweis überweise) (erschleich erschleiche) (beschließ beschließe) (unterbleib unterbleibe) (erschließ erschließe) (hinterzieh hinterziehe) (übertreib übertreibe) (umschließ umschließe) (verschwind verschwinde) (verschweig verschweige) (schutzimpf schutzimpfe) (übersteig übersteige) (verstreich verstreiche) (missversteh missverstehe) (unterscheid unterscheide) (entschließ entschließe) (verschließ verschließe) (unterschreib unterschreibe) (überschreit überschreite) (überschneid überschneide) (unterstreich unterstreiche) 
+-			     vx_fin_irr_infl_lrule & 
++			     vx_imp_irr_infl_lrule &
+ 			     [ARGS < [ MORPH <! [ head.fin [e imp,
+ 							    uniagr c-s-g & [png 2-s-g ]] ] !> ] >].
+ 
+diff --git a/le-types.tdl b/le-types.tdl
+index 430b456..d8be328 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -453,14 +453,15 @@ relpron-pron-pp-le := relpron-pron-pp-lex &
+ 		      reg-keysort-lex.
+ 
+ 
+-quantifier-np-le := quantifier-np-lex &
++quantifier-np-le := base-quantifier-np-le & [ SYNSEM.--ADDRESS *undef* ].
++base-quantifier-np-le := quantifier-np-lex &
+ 		    reg-keyrel-lex &
+ 		    [ synsem [ lkeys [ altkeyrel #quant,
+ 				       keyagr #agr ],
+ 			       loc [ uniagr #agr,
+ 				     cont.altkey.pred #quant ] ] ].
+ 
+-quantifier-np-top-_le := 
++quantifier-np-top-_le := [ SYNSEM.--ADDRESS *undef* ] &
+ 			 quantifier-np-lex &
+ 			 reg-keyrel-lex &
+ 			 [ synsem [ lkeys [ altkeyrel #quant,
+@@ -470,7 +471,8 @@ quantifier-np-top-_le :=
+ 					  cont.altkey.pred #quant ] ] ].
+ 
+ 
+-flex-quantifier-np-le := flex-quantifier-np-lex &
++flex-quantifier-np-le := base-flex-quantifier-np-le & [ SYNSEM.--ADDRESS *undef* ].
++base-flex-quantifier-np-le := flex-quantifier-np-lex &
+ 			 reg-keyrel-lex &
+ 			 [ synsem [ lkeys [ altkeyrel #quant,
+ 					    keyagr #agr ],
+@@ -483,7 +485,7 @@ pers-pron-le := personal-pronoun-lex &
+ 				   keyagr2 #agr2 ],
+ 			   loc [ uniagr #agr & [ PNG #agr2 ] ] ] ].
+ 
+-2per-pers-pron-le := personal-pronoun-lex &
++2per-pers-pron-le := personal-pronoun-lex & [ SYNSEM.--ADDRESS *undef* ] &
+ 		reg-key-lex &
+ 		[ synsem [ lkeys [ keyagr #agr,
+ 				   keyagr2 #agr2 & [_per [1 <! !>,
+@@ -857,6 +859,14 @@ intrans-nerg-verb-le :=
+ 					  subj <[loc.cont.hook.index #ref]>],
+ 				     cont.key.arg1 #ref]]].
+ 
++;; Conventional surprise. With a silent subject the address map stays
++;; unlinked. With an overt subject only the masculine singular "einer"
++;; can satisfy the map. The particle is still selected by the verb.
++surprise-particle-verb-le := intrans-nerg-particle-verb-le &
++ [ MORPH.LIST.FIRST.HEAD.FIN [ E imp, UNIAGR.PNG 2-s-g ],
++   SYNSEM.LOC [ CAT.SUBJ.FIRST.--ADDRESS imp-one & [ --AGR-REF 3-s-m ],
++                CONT.HOOK.INDEX [ E imp, SF surprise ] ] ].
++
+ intrans-nerg-particle-verb-le :=
+ 				intrans-nerg-particle-verb-lex &
+ 				verb-reg-subj-lex &
+diff --git a/lex-rule-types.tdl b/lex-rule-types.tdl
+index c9be727..f7fb483 100644
+--- a/lex-rule-types.tdl
++++ b/lex-rule-types.tdl
+@@ -397,8 +397,21 @@ MAL-pers-SILR-lrule-type := SILR-lrule &
+ 
+ 
+ pers-SILR-lrule-type := general-pers-SILR-lrule-type &
++            [ SYNSEM.LOC.CAT.LOG-SUBJ.PNG #agr,
++              MORPH.LIST.FIRST.HEAD.FIN.UNIAGR.PNG #agr ] &
+ 			SILR-lrule.
+ 
++;; Imperatives addressed to an individual or a group. The subject itself
++;; supplies the mapping. No change to case, argument linking or other moods.
++imp-addr-silr-type := SILR-lrule &
++ [ MORPH <! [ HEAD.FIN [ E imp, UNIAGR.PNG #form ] ] !>,
++   SYNSEM.LOC [ CONT.HOOK.INDEX.SF comm,
++                CAT [ LOG-SUBJ.PNG #png, SUBJ < quantifier-np-synsem &
++                   [ --ADDRESS imp-address & [ --AGR-IMP #form, --AGR-REF #png ],
++                     LOC [ CAT.HEAD.CAS struc-nom,
++                           UNIAGR n-n-g & [ CAS struc-nom, PNG #png ],
++                           CONT.HOOK.INDEX.PNG #png ] ] > ] ] ].
++
+ general-unpers-SILR-lrule-type :=
+    general-SILR-lrule & [
+    ARGS <   [
+@@ -2874,4 +2887,3 @@ punctuation_rparen_rule := basic_punctuation_rule &
+ 
+ punct-lrule-noarg-lrule := lrule &
+ 			 [ LR.PUNCT-LR-ARG non-punct-lr-arg ].
+-
+diff --git a/lex-rules.tdl b/lex-rules.tdl
+index efec70e..c932c03 100644
+--- a/lex-rules.tdl
++++ b/lex-rules.tdl
+@@ -19,6 +19,8 @@ pers-silr-lrule := pers-SILR-lrule-type &
+ 		   [synsem.loc.cont.hook.index.e #e,
+ 		    morph <! [head.fin.e #e] !>].
+ 
++imp-addr-silr := imp-addr-silr-type.
++
+ non-fin-silr-lrule := non-fin-SILR-lrule.
+ 
+ perfective-non-fin-lrule := perfective-non-fin-lrule.
+diff --git a/lexicon.tdl b/lexicon.tdl
+index c5e4c75..e13c435 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -11968,7 +11968,8 @@ alle-d := det-le &
+                     MCLASS dclass-closed ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-alle-qnp := flex-quantifier-np-le &
++alle-qnp := base-flex-quantifier-np-le &
++ [ SYNSEM.--ADDRESS imp-all ] &
+  [ MORPH.LIST.FIRST.STEM < "all" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_all_q_rel",
+                     KEYAGR c-p-g,
+@@ -18429,6 +18430,16 @@ angucken-i-pcv13 := np-scomp-nerg-particle-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++angucken-surprise-var := surprise-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "guck" >,
++   SYNSEM.LKEYS [ --SUBJOPT -,
++                  --VCOMPFORM an-sp-form,
++                  --VCOMPKEY "_an_x_sel_rel",
++                  KEYREL "_an+gucken_v_surprise_rel",
++                  KEYSORT ment_act_poly,
++                  MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ angucken-i-var := trans-nerg-str-particle-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "guck" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+@@ -20935,6 +20946,16 @@ anschauen-i-refl-var := ditrans-nerg-particle-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++anschauen-surprise-var := surprise-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "schau" >,
++   SYNSEM.LKEYS [ --SUBJOPT -,
++                  --VCOMPFORM an-sp-form,
++                  --VCOMPKEY "_an_x_sel_rel",
++                  KEYREL "_an+schauen_v_surprise_rel",
++                  KEYSORT ment_act_poly,
++                  MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ anschauen-i-var := trans-nerg-str-particle-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "schau" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+@@ -21239,6 +21260,16 @@ ansehen-i-var := trans-refl-nerg-particle-verb-le &
+ 		  MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++ansehen-surprise-var := surprise-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "seh" >,
++   SYNSEM.LKEYS [ --SUBJOPT -,
++                  --VCOMPFORM an-sp-form,
++                  --VCOMPKEY "_an_x_sel_rel",
++                  KEYREL "_an+sehen_v_surprise_rel",
++                  KEYSORT ment_act_poly,
++                  MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ ansehen-tr-var := trans-nerg-str-particle-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "seh" >,
+    SYNSEM.LKEYS [ --COMPAGR a-n-g,
+@@ -31505,6 +31536,17 @@ aufgabenverteilung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++aufgeben-intr := intrans-nerg-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "geb" >,
++   SYNSEM.LKEYS [ --SUBJOPT -,
++                  --VCOMPFORM auf-sp-form,
++                  --VCOMPKEY "_auf_x_sel_rel",
++                  KEYFORM haben-auxf,
++                  KEYREL "_auf+geben_v_n-haben_rel",
++                  KEYSORT situation,
++                  MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ aufgeben-i-v13 := trans-nerg-str-particle-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "geb" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+@@ -106631,7 +106673,8 @@ eineinhalbtaegig-var-prd := adj-prd-le &
+                     MCLASS aclass_-u_-s ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-einen-qnp := flex-quantifier-np-le &
++einen-qnp := base-flex-quantifier-np-le &
++ [ SYNSEM.--ADDRESS imp-one ] &
+  [ MORPH.LIST.FIRST.STEM < "ein" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_indef_q_rel",
+                     KEYAGR c-s-g,
+@@ -212890,7 +212933,8 @@ irgendjemand-n := count-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-irgendjemand-qnp := quantifier-np-le &
++irgendjemand-qnp := base-quantifier-np-le &
++ [ SYNSEM.--ADDRESS imp-someone ] &
+  [ MORPH.LIST.FIRST.STEM < "irgendjemand" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_indef_q_rel",
+                     KEYAGR nda-s-n,
+@@ -216175,7 +216219,8 @@ jemand-flex-qnp := flex-quantifier-np-le &
+                     MCLASS dclass-closed ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-jemand-qnp := quantifier-np-le &
++jemand-qnp := base-quantifier-np-le &
++ [ SYNSEM.--ADDRESS imp-someone ] &
+  [ MORPH.LIST.FIRST.STEM < "jemand" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_indef_q_rel",
+                     KEYAGR nda-s-n,
+@@ -497101,6 +497146,19 @@ zuhilfenahme-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++zuhoeren-dat := trans-nerg-lex-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "hör" >,
++   SYNSEM.LKEYS [ --COMPAGR d-n-g,
++                  --COMPOPT -,
++                  --SUBJOPT -,
++                  --VCOMPFORM zu-sp-form,
++                  --VCOMPKEY "_zu_x_sel_rel",
++                  KEYFORM haben-auxf,
++                  KEYREL "_zu+hören_v_n-d-haben_rel",
++                  KEYSORT ment_act_poly,
++                  MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ zuhoeren-i-v-8137 := intrans-nerg-particle-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "hör" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+@@ -500483,6 +500541,17 @@ zuschußmodell-n := count-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++zusehen-intr := intrans-nerg-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "seh" >,
++   SYNSEM.LKEYS [ --SUBJOPT -,
++                  --VCOMPFORM zu-sp-form,
++                  --VCOMPKEY "_zu_x_sel_rel",
++                  KEYFORM haben-auxf,
++                  KEYREL "_zu+sehen_v_n-haben_rel",
++                  KEYSORT situation,
++                  MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ zusehen-i-pcv13 := np-scomp-nerg-particle-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "seh" >,
+    SYNSEM.LKEYS [ --COMPFORM dass-cf,
+@@ -500495,14 +500564,15 @@ zusehen-i-pcv13 := np-scomp-nerg-particle-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-zusehen-i-v13 := trans-nerg-str-particle-verb-le &
++zusehen-i-v13 := trans-nerg-lex-particle-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "seh" >,
+-   SYNSEM.LKEYS [ --COMPOPT -,
++   SYNSEM.LKEYS [ --COMPAGR d-n-g,
++                    --COMPOPT -,
+                     --SUBJOPT -,
+                     --VCOMPFORM zu-sp-form,
+                     --VCOMPKEY "_zu_x_sel_rel",
+                     KEYFORM haben-auxf,
+-                    KEYREL "_zu+sehen_v_n-a-haben_rel",
++                    KEYREL "_zu+sehen_v_n-d-haben_rel",
+                     KEYSORT anything,
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+diff --git a/rule-types.tdl b/rule-types.tdl
+index feb11bd..7a15136 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -808,7 +808,6 @@ general-h-s-rule-type :=
+                         general-valence-rule-type &
+ 			no-commapair-binary-rule-type &
+                         [synsem.loc [sgf sgf-lor+ & [lor <#sind>],
+-				     cont.hook.index.SF  prop-or-ques,
+                                      cat [subj <>,
+ 					  --ucomps #--uc,
+ 					  ucomps #uc,
+@@ -1112,13 +1111,15 @@ basic-v1-imp-rule-type :=
+ 								 --oind [--bnd -],
+ 								 ltop #l]
+ 								],
+-						     adjunction #adjunction],
+-						LEX +,
+-						PHRASE -]]>
+-			      ].
++						     adjunction #adjunction] ] ] > ].
++
++;; Adjunct extraction keeps its host lexical. A complement gap instead
++;; builds a phrase. Only that one local step may precede subject closure.
++imp-rule-type := basic-v1-imp-rule-type &
++    [ ARGS < [ SYNSEM [ LEX +, PHRASE - ] ] > ].
+ 
+-imp-rule-type := 
+-		 basic-v1-imp-rule-type.
++imp-comp-gap-rule-type := basic-v1-imp-rule-type &
++    [ ARGS < comp-slash-intro-rule > ].
+ 
+ 
+ v-fin-imp-rule-type := 
+@@ -1780,11 +1781,15 @@ head-filler-rule-type := no-nonloc-headed-binary-rule-type &
+ 				 >
+ 				 ].
+ 
++imp-object-filler-rule := head-filler-rule-type &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX [ E imp, SF comm, --TPC tpc-comp ],
++   NON-HEAD-DTR.SYNSEM ref-noun-synsem & [ LOC.UNIAGR gda-n-g ] ].
++
+ no-nonloc-headed-binary-rule-type :=
+ 				    headed-binary-rule & 
+ 				    no-ltops-headed-rule &
+ 				    collect-constr-2-liszt &
+-				    [ SYNSEM [LOC.CONT [hook [index #ev & [SF prop-or-ques],
++				    [ SYNSEM [LOC.CONT [hook [index #ev,
+ 							      ltop #l]],
+ 					      QUE <! !>],
+ 				      NON-HEAD-DTR [vf +,
+@@ -2954,6 +2959,7 @@ extraposition-rule-type :=
+   ].
+ 
+ h-extra-s-rule-type :=
++                      [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ] &
+                       extraposition-rule-type &
+                       general-h-s-rule-type &
+                       [synsem.loc.cat.extra-poss x_c-,
+@@ -3485,6 +3491,8 @@ super-eps-rule :=
+ 
+ 
+ 
++;; syn_tense covers present+past and the tenseless imperative.
++;; Keep the separate particle extraction and third-construction rules.
+ eps-vc-rule-part :=
+ 		   inher-nonloc &
+ 		   inher-anc-unary &
+@@ -3506,7 +3514,7 @@ eps-vc-rule-part :=
+ 				       --ucomps <#hook>,
+ 				       vcomp  #mom-vcomp & *vc-eps-list*
+ 					    ],
+-				 cont.hook.index  #ev & [e [tense present+past,
++				 cont.hook.index  #ev & [e [tense syn_tense,
+ 							    perfective -],
+ 							 --psv psv-]
+ 					]
+@@ -3918,7 +3926,9 @@ inher-anc-pvp-rule :=
+ 
+ 
+ 
++;; Expletive es cannot fill an imperative prefield.
+ pos-es :=
++         [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ] &
+ 	 mw-complex-rule &
+ 	 collect-constr-2-liszt &
+          basic-binary-punct-rule &
+diff --git a/schemata.tdl b/schemata.tdl
+index 9768a45..50e9671 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -184,8 +184,10 @@ n-mod-gen-np :=
+ np-to-det := np-to-det-rule-type.
+ 
+ 
+-h-subj := h-s-rule-type.
+-subj-h := s-h-rule-type.
++h-subj := h-s-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ].
++subj-h := s-h-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ].
++imp-h-subj := h-s-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX [ E imp, SF comm ] ].
++imp-subj-h := s-h-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX [ E imp, SF comm ] ].
+ 
+ h-ucomp := h-uc-rule-type & [head-dtr.synsem.loc.coord bool,
+ 			     non-head-dtr.synsem.loc.sgf sgf-lee- ].
+@@ -371,8 +373,24 @@ imp-get-rpunct-msgpred := imp-get-rpunct-msgpred-rule-type & [signpunct.rpunct c
+ 
+ coord-get-rpunct-msgpred := coord-get-rpunct-msgpred-rule-type.
+ 
+-filler-h :=
+-  head-filler-rule-type.
++filler-h := head-filler-rule-type &
++    [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ].
++
++;; Require the adjunct to modify this event, not a lower predicate
++;; with its own subject inside a raising construction.
++imp-filler-h := head-filler-rule-type &
++    [ SYNSEM.LOC.CONT.HOOK.INDEX #e & [ E imp, SF comm ],
++      NON-HEAD-DTR.SYNSEM.LOC [ CAT.HEAD verb-modifier-head,
++                                 CONT [ MODCONT isect-modcont, KEY.ARG1 #e ] ] ].
++
++imp-object-h := imp-object-filler-rule &
++    [ SYNSEM.LOC.CONT.HOOK.INDEX.--SIND 2s ].
++
++;; The plural is often syncretic with 3sg indicative. The written
++;; grammar currently licenses this marked order with an exclamation.
++imp-object-pl-h := imp-object-filler-rule &
++    [ SYNSEM.LOC.CONT.HOOK.INDEX.--SIND 2p,
++      SIGNPUNCT.RPUNCT qmark_or_excl_mark_min ].
+ 
+ wh-h := wh-h-rule-type.
+ 
+@@ -596,6 +614,7 @@ eps-part_+vc-0 := eps-vc-rule-part &
+ 		   args <[synsem.loc.cat.head._vc sp-form_+]>].
+ 
+ imperative := imp-rule-type.
++imp-comp-gap := imp-comp-gap-rule-type.
+ 
+ 
+ 
+diff --git a/semi.vpm b/semi.vpm
+index fd20954..f3af05f 100644
+--- a/semi.vpm
++++ b/semi.vpm
+@@ -1,4 +1,6 @@
+ ;;;
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ ;;; a first attempt at mapping (systematically) between the grammar-internal
+ ;;; name space (where, for example, there may be reasons to group sets of index
+ ;;; properties in nested feature structures) and the external, SEM-I compliant
+@@ -213,6 +215,7 @@ E.--ZU : --ZU
+ ;;;       * >> !
+ 
+ SF : SF
++  surprise         <> surprise
+   comm             <> comm
+   ques             <> ques
+   prop-or-like     <> prop
+diff --git a/sorts.tdl b/sorts.tdl
+index 9fedf68..7f5947d 100644
+--- a/sorts.tdl
++++ b/sorts.tdl
+@@ -1,4 +1,6 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+ ;;; 1997-2000 Walter Kasper & Stefan Müller
+@@ -40,6 +42,8 @@ prop-comm := prop-or-comm & punct-prop-comm.
+ prop-like := prop-or-like & prop-comm.
+ prop := basic-prop & prop-like.
+ comm := basic-comm & prop-comm.
++;; A conventional exclamation with imperative syntax and punctuation.
++surprise := comm.
+ 
+ ques := prop-or-ques.
+ basic-wh-ques := ques.
+diff --git a/types.tdl b/types.tdl
+index 81a6c3a..686d6ce 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -194,14 +194,28 @@ infl_lrule :=
+ 	      ARGS <[lr.reorder #reorder]>
+ 	      ].
+ 
+-;;;--sind.png #png,
+-					     
+-vx_fin_infl_lrule := 
++;; Finite forms share inflection and inflectional person/number.
++;; Imperatives defer subject agreement to the subject insertion rules.
++;; The addressee is local. Question punctuation is incompatible, even
++;; when the command is a conjunct with its own event index.
++vx_fin_infl_lrule := vx_personal_base_infl_lrule &
++  [ SYNSEM.LOC.CAT.LOG-SUBJ.PNG #png,
++    ARGS.FIRST.MORPH.LIST.FIRST.HEAD.FIN.UNIAGR.PNG #png ].
++
++vx_imp_infl_lrule := vx_personal_base_infl_lrule &
++  [ SYNSEM.LOC [ CAT.SUBJ < [ NONLOC contains-no-slash ] >,
++                 CONT.HOOK.INDEX [ SF comm, --PUNCT prop+imp-punct ] ],
++    ARGS.FIRST.MORPH.LIST.FIRST.HEAD.FIN.E imp ].
++
++vx_imp_irr_infl_lrule := vx_imp_infl_lrule &
++  [ ARGS.FIRST.SYNSEM.LKEYS.MCLASS vclass-irr ].
++
++vx_personal_base_infl_lrule :=
+ 		     infl_lrule &
+ 		     stem &
+ 		     [needs-affix +,
+ 		      synsem.loc [cat [head.--sub #sub,
+-				       log-subj.png #png],
++				       log-subj.png p-n-g],
+ 				  cont [key [arg0 #ev],
+ 				       hook.index #ev & event & [--sind #pn,
+ 								 --sub #sub,
+@@ -212,7 +226,7 @@ vx_fin_infl_lrule :=
+ 		      ARGS <[morph <! [head vmorph-fin-head & [fin [e [tense #tense,
+ 								       mood #mood,
+ 								       perfective #perf],
+-								    uniagr [png #png & [pn #pn]],
++								    uniagr [png [pn #pn]],
+ 								    --psv #psv]]]!>,
+ 			     LR.LR_INFLECTED -]>].
+ 
+@@ -772,8 +786,16 @@ complete-comp-noun-synsem :=
+ 
+ 
+ 
+-ref-noun-synsem := 
++;; Only a selected imperative addressee links --AGR-IMP to the inflection
++;; and --AGR-REF to the nominative. Ordinary subjects retain full agreement.
++imp-address := *avm* & [ --AGR-IMP 2-n-g, --AGR-REF 3-n-g ].
++imp-one := imp-address & [ --AGR-IMP 2-s-g, --AGR-REF 3-s-mf ].
++imp-someone := imp-address & [ --AGR-IMP 2-s-g, --AGR-REF 3-s-g ].
++imp-all := imp-address & [ --AGR-IMP 2-p-g, --AGR-REF 3-p-g ].
++
++ref-noun-synsem :=
+   noun-synsem & [
++  --ADDRESS *top*,
+   loc case-png-agr-local & 
+   [ cat.head ref-noun-head,
+     CONT.KEY relation ]
+diff --git a/verb-inflr.tdl b/verb-inflr.tdl
+index 712773b..351700f 100644
+--- a/verb-inflr.tdl
++++ b/verb-inflr.tdl
+@@ -1,4 +1,6 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
++;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+ ;;; 2005-2006 Berthold Crysmann
+@@ -10,7 +12,7 @@
+ 
+ vx-pres-sg-imp-2_suffix_infl_rule := 
+ %suffix (_ _) (* e) (e e) (!cel !cle)  
+-				     vx_fin_infl_lrule & 
++				     vx_imp_infl_lrule &
+ 				     [synsem.loc.cont.hook.index [sf comm],
+ 				      morph <! [head vmorph-head &
+ 						     [mclass vclass-reg,
+@@ -19,7 +21,7 @@ vx-pres-sg-imp-2_suffix_infl_rule :=
+ 
+ vx-pres-sg-imp-2-base_suffix_infl_rule := 
+ %suffix (_ _) (!t !t) (!v!m !v!m) (!r!m !r!m) (!vh!m !vh!m) (!c!c !c!c) (!i !i) (!s !s) (ch ch)  
+-				     vx_fin_infl_lrule & 
++				     vx_imp_infl_lrule &
+ 				     [synsem.loc.cont.hook.index [sf comm],
+ 				      morph <! [head vmorph-head &
+ 						     [mclass vclass-reg,
+@@ -30,7 +32,7 @@ vx-pres-sg-imp-2-base_suffix_infl_rule :=
+ 
+ vx-imp-pl-2_suffix_infl_rule :=  
+ %suffix (_ _) (!t !tt) (!v!m !v!mt) (!r!m !r!mt) (!vh!m !vh!mt) (mm mmt) (nn nnt) (!v !vt) (!s !st) (!d !det) (!l!m !l!met) (!ch!m !ch!met)
+-				 vx_fin_infl_lrule & 
++				 vx_imp_infl_lrule &
+ 				 [synsem.loc.cont.hook.index [sf comm],
+ 				  morph <! [head vmorph-head &
+ 						 [mclass vclass-reg,
