@@ -138,7 +138,7 @@ function render(){
  $('foot').innerHTML=view==='tree'?(comparing?
   '<span><i class="dot" style="background:#5554e8"></i>Nur A</span><span><i class="dot" style="background:#dd782a"></i>Nur B</span><span>Gemeinsame Regeln in Grau</span>':
   Object.values(palette).slice(0,4).map(([name,color])=>'<span><i class="dot" style="background:'+color+'"></i>'+name+'</span>').join(''))+
-  '<span class="hint">Knoten · Merkmale &nbsp; ⊖ · Phrase einklappen</span>':
+  '<span class="hint">Wort · Lexikoneintrag &nbsp; Knoten · Merkmale &nbsp; ⊖ · Phrase einklappen</span>':
   (comparing?(same?'Die MRS-Ausgaben sind zeichengetreu gleich.':'Die MRS-Ausgaben unterscheiden sich. '):'')+(view==='mrs'?'Variable anklicken, um Bezüge zu markieren.':'Originalausgabe von ACE');
  changes=[];changeIndex=-1;
  if(view==='tree'){
@@ -226,9 +226,17 @@ function createPane(panel,r,side){
    const caption=t.caption||'';
    const word=caption.length>21?caption.slice(0,19)+'…':caption;
    const baseline=height-32;
+   // Only the last node of an expanded leaf chain is a lexical entry.
+   const lexeme=chain.at(-1);
+   const label=`<text y="${baseline-y}" style="font:600 16px -apple-system,BlinkMacSystemFont,sans-serif" fill="#1d2d49">${esc(word)}</text>`;
+   const captionSVG=lexeme.word ? `<g class="lexeme" role="button" tabindex="0" data-lexeme="${i}"
+     aria-label="${esc(caption+' – Lexikoneintrag '+lexeme.rule)}">
+     <title>${esc(caption+' · '+lexeme.rule+' · Merkmale öffnen')}</title>
+     <rect x="-${Math.max(24,word.length*4.7+6)}" y="${baseline-y-22}" width="${Math.max(48,word.length*9.4+12)}" height="34" rx="7" fill="transparent"/>
+     ${label}</g>` : `<g><title>${esc(caption)}</title>${label}</g>`;
    return `<g transform="translate(${x} ${y})">
    ${caption?`<path d="M0 17V${baseline-y-21}" stroke="#a6b6cf" stroke-width="1.5" stroke-dasharray="4 4"/>
-   <text y="${baseline-y}" style="font:600 16px -apple-system,BlinkMacSystemFont,sans-serif" fill="#1d2d49"><title>${esc(caption)}</title>${esc(word)}</text>`:''}
+   ${captionSVG}`:''}
    <g class="node" data-n="${i}" tabindex="0" role="button" aria-label="${esc(title+' '+words(node)+' – Merkmale')}"><title>${esc(tip)}</title>
    <rect x="${-w/2}" y="-17" width="${w}" height="34" rx="9" fill="${bg}" stroke="${delta?fg:line}" stroke-width="${delta?2:1.25}"/>
    <text y="5" fill="${fg}" font-weight="600">${esc(title)}</text>
@@ -298,7 +306,10 @@ function createPane(panel,r,side){
    if(moved&&e.detail)return;
    const g=e.target.closest('[role=button]');if(!g)return;
    if(g.hasAttribute('data-fold'))toggle(side,nodes[g.dataset.fold]);
-   else {
+   else if(g.hasAttribute('data-lexeme')){
+    const t=nodes[g.dataset.lexeme];
+    inspect(side,t,t.chain.length-1);
+   }else {
     const t=nodes[g.dataset.n];
     const position=t.delta?t.chain.findIndex(n=>!structure(rows[ranks[1-side]]).has(signature(n))):0;
     inspect(side,t,position);
@@ -440,7 +451,7 @@ async function inspect(side,t,pos=0){
  $('drawer').classList.toggle('left',window.innerWidth>980&&p.stage.getBoundingClientRect().left+p.x+t.x*p.scale>window.innerWidth-495);
  $('drawer').hidden=false;d.scrollTop=0;
  const other=comparing&&structure(rows[ranks[1-side]]);
- d.innerHTML='<h2>'+esc(words(t.node))+'</h2><div class="meta">Analyse '+rank+' · '+esc(n.label)+' · Kante '+n.id+' · Score '+n.score.toFixed(3)+'</div>'+
+ d.innerHTML='<h2>'+esc(words(t.node))+'</h2><div class="meta">'+(n.word?'Lexikoneintrag · ':'')+'Analyse '+rank+' · '+esc(n.label)+' · Kante '+n.id+' · Score '+n.score.toFixed(3)+'</div>'+
  '<select aria-label="Regel der Phrase">'+t.chain.map((k,i)=>'<option value="'+i+'" '+(pos===i?'selected':'')+'>'+esc((other&&!other.has(signature(k))?'◆ ':'')+k.rule)+'</option>').join('')+'</select>'+
  '<div class="flex">'+(t.branch?'<button id="foldDetail">'+(t.folded?'Phrase ausklappen':'Phrase einklappen')+'</button>':'')+'<button id="copyAVM" disabled>AVM kopieren</button></div>'+
  '<p class="meta">Merkmale werden geladen …</p><div class="avm"></div>';
@@ -469,7 +480,7 @@ function dialog(title,body){
 }
 $('help').onclick=()=>dialog('ACE Explorer',`
 <p>Gib einen deutschen Satz ein und drücke <b>Enter</b>. ACE läuft auf diesem Mac. Ein neuer Satz ersetzt das aktuelle Ergebnis.</p>
-<p><b>Syntaxbaum</b> · Mit − und + klappst du Phrasen zu und auf. Ein Klick auf den Knoten zeigt seine Merkmale. „Kompakt“ fasst Regeln mit nur einer Tochter zusammen. Im Merkmalsfenster kannst du jede dieser Regeln einzeln wählen.</p>
+<p><b>Syntaxbaum</b> · Mit − und + klappst du Phrasen zu und auf. Ein Klick auf eine Wortform öffnet direkt den Lexikoneintrag dieser Analyse. Ein Klick auf den Knoten zeigt seine Merkmale. „Kompakt“ fasst Regeln mit nur einer Tochter zusammen. Im Merkmalsfenster kannst du jede dieser Regeln einzeln wählen.</p>
 <p><b>Navigation</b> · Ziehe den Baum zum Verschieben. Horizontal scrollst du mit dem Trackpad, der Leiste unter dem Baum oder Umschalt + Mausrad. Strg + Mausrad zoomt. Das Rahmensymbol passt den Baum ein.</p>
 <p><b>Vergleichen</b> · Wähle A und B über den Bäumen. Farbe kennzeichnet Unterschiede bei Regel, Kategorie, Wortspanne oder Tochtergrenzen, auch in kompakten Knoten. ◆ markiert abweichende Regeln im Auswahlmenü.</p>
 <p><b>Semantik</b> · Eine MRS-Gruppe enthält exakt gleiche semantische Ausgaben. Die Reihenfolge folgt dem ACE-Score, der keine Wahrscheinlichkeit ist. Die Grammatik kann unplausible Analysen bevorzugen.</p>
@@ -502,7 +513,7 @@ for(const text of examples){
 }
 document.addEventListener('click',e=>{
  if(!e.target.closest('#examples,#samples'))$('samples').hidden=true;
- if(!e.target.closest('#drawer,.node,dialog'))closeDetail();
+ if(!e.target.closest('#drawer,.node,.lexeme,dialog'))closeDetail();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDetail();$('samples').hidden=true}});
 $('compare').onclick=()=>{comparing=!comparing;folds.forEach(f=>f.clear());render()};

@@ -72,7 +72,11 @@ nav{justify-content:space-between;padding:0 19px;border-bottom:1px solid var(--l
 .stage{flex:1;min-height:0;background:radial-gradient(#dfe5f0 .85px,transparent 1px) center center/18px 18px;overflow:hidden;position:relative;cursor:grab;touch-action:none;user-select:none}
 .stage>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .stage:active{cursor:grabbing}
-.node,.fold{cursor:pointer}
+.node,.fold,.lexeme{cursor:pointer}
+.lexeme:focus{outline:none}
+.lexeme:is(:hover,:focus-visible) rect{fill:var(--soft)}
+.lexeme:is(:hover,:focus-visible) text{fill:var(--blue);text-decoration:underline}
+.lexeme:focus-visible rect{stroke:var(--blue);stroke-width:1.5}
 .node:hover rect,.node:focus-visible rect,.fold:hover circle{stroke:#414bdc;stroke-width:2}
 .node:focus,.fold:focus{outline:none}
 .fold:focus-visible circle{stroke:#414bdc}

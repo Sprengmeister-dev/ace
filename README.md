@@ -46,7 +46,7 @@ On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Expl
 
 - Choose a German example or enter one sentence (up to 320 characters). The UI shows up to 500 analyses. Each parser request has a 45-second timeout.
 - Use the horizontal scrollbar or trackpad for wide trees. Drag the canvas to pan, use Ctrl + wheel to zoom, or use the frame button to fit the entire tree.
-- Click the plus or minus below a phrase to expand or fold it. Click a node to inspect its ACE feature structure. Compact nodes group unary chains. Use the inspector menu to choose the exact rule in the chain. Coindex numbers are local to one structure.
+- Click the plus or minus below a phrase to expand or fold it. Click a word at the bottom of the tree to open its lexical entry for the selected reading. Click a node to inspect its ACE feature structure. Compact nodes group unary chains. Use the inspector menu to choose the exact rule in the chain. Coindex numbers are local to one structure.
 - Compare two ranks and jump between differences. Colors identify differences in local rule name, category, token span, daughter boundaries or lexical form. This comparison does not test equality of every feature value. MRS groups reflect identical serialized MRS strings.
 - Export the visible tree as SVG, the selected MRS strings as text or the complete result set as JSON. On-demand feature structures are available separately via the copy button.
 
