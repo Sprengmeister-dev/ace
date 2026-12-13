@@ -28,10 +28,13 @@ const input=document.querySelector('textarea');
 let changes=[], changeIndex=-1;
 let result, rows=[], ranks=[0,1], comparing=false, view='tree', panes=[], busy=false, currentDetail=0;
 const readingMode=$('readingMode');
+const readingOrder=$('readingOrder');
+let ordered=[];
 const groups=new Map();
 try{
  const saved=localStorage.getItem('ace.readingMode');
  if([...readingMode.options].some(o=>o.value===saved))readingMode.value=saved;
+ if(localStorage.getItem('ace.readingOrder')==='ace')readingOrder.value='ace';
 }catch{}
 const folds=[new Set(),new Set()], features=new Map();
 const number=n=>n.toLocaleString(L('de-DE','en-US'));
@@ -65,7 +68,7 @@ async function analyze(estimate=false){
  busy=true;$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
  $('samples').hidden=true;closeDetail();message();
  $('panels').innerHTML='<div class="empty">ACE analysiert den Satz …</div>';
- groups.clear();readingMode.disabled=true;
+ groups.clear();readingMode.disabled=true;readingOrder.hidden=true;
  document.querySelector('.sidehead strong').textContent='Analysen';
  $('list').replaceChildren();$('stats').replaceChildren();$('count').textContent='…';
  $('compare').disabled=$('export').disabled=true;
@@ -85,11 +88,8 @@ async function analyze(estimate=false){
     if(estimate)message('Auch der zweite Versuch ergab keine Analyse.');
     return;
   }
-  rows.forEach((r,i)=>{
-   if(!groups.has(r.group))groups.set(r.group,{members:[],open:false});
-   groups.get(r.group).members.push(i);
-  });
-  ranks=[0,rows.findIndex(r=>r.group!==rows[0].group)];
+  readingOrder.hidden=!result.readingOrder;
+  orderReadings();
   $('filter').hidden=rows.length<7;
   $('filter').firstElementChild.value='';
   readingMode.disabled=$('export').disabled=false;
@@ -127,10 +127,29 @@ function preview(n){
  const pos=p=>[3+45*p.x/Math.max(1,x-1),3+30*p.y/Math.max(1,h)];
  return '<svg viewBox="0 0 51 36" aria-hidden="true"><path d="'+links.map(([a,b])=>'M'+pos(a)+'L'+pos(b)).join('')+'" fill="none" stroke="currentColor" stroke-width="1.25"/>'+points.map(p=>'<circle cx="'+pos(p)[0]+'" cy="'+pos(p)[1]+'" r="1.55" fill="currentColor"/>').join('')+'</svg>';
 }
-// All selections and lookups use original, zero-based ACE ranks. Grouping
-// never reorders the underlying rows, including for AVM requests and JSON.
+// Reorder only the list. Array indices remain the original ACE ranks used
+// by feature requests, comparison, filtering and export.
+function orderReadings(){
+ ordered=result.readingOrder&&readingOrder.value==='passive'
+  ? result.readingOrder.map(rank=>rank-1) : rows.map((_,i)=>i);
+ groups.clear();
+ for(const i of ordered){
+  const id=rows[i].group;
+  if(!groups.has(id))groups.set(id,{members:[],open:false});
+ }
+ rows.forEach((r,i)=>groups.get(r.group).members.push(i));
+ if(!comparing){
+  const first=ordered[0];
+  ranks=[first,ordered.find(i=>rows[i].group!==rows[first].group)??-1];
+ }
+}
+readingOrder.onchange=()=>{
+ try{localStorage.setItem('ace.readingOrder',readingOrder.value)}catch{}
+ orderReadings();applyReadingMode();
+};
 function availableRanks(){
- return readingMode.value==='unique'?[...groups.values()].map(g=>g.members[0]):rows.map((_,i)=>i);
+ if(readingMode.value==='unique')return [...groups.values()].map(g=>g.members[0]);
+ return readingMode.value==='grouped'?[...groups.values()].flatMap(g=>g.members):ordered;
 }
 function applyReadingMode(){
  if(!rows.length)return;
@@ -856,8 +875,9 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Navigation</b> · Ziehe den Baum zum Verschieben. Horizontal scrollst du mit dem Trackpad, der Leiste unter dem Baum oder Umschalt + Mausrad. Strg + Mausrad zoomt. Das Rahmensymbol passt den Baum ein.</p>
 <p><b>Vergleichen</b> · Wähle A und B über den Bäumen. Farbe kennzeichnet Unterschiede bei Regel, Kategorie, Wortspanne oder Tochtergrenzen, auch in kompakten Knoten. ◆ markiert abweichende Regeln im Auswahlmenü.</p>
 <p><b>Semantik</b> · Wähle einen Baustein im Schaubild. Unter „Blick hinter die Kulissen“ siehst du die zugehörigen ACE-Daten. Die farbigen Kennungen verbinden die Einträge. Bei längeren Sätzen verbinden nummerierte Links die Teile. „Alle Beziehungen und ihre Reichweite“ erklärt auch Bezüge ohne eigenes Wort. „Offen“ bedeutet, dass diese Lesart keinen eindeutigen Bezug liefert. „MRS im Detail“ zeigt die technische Darstellung.</p>
-<p><b>Lesarten</b> · „Alle Analysen“ zeigt sämtliche Ableitungen. „Eine je Bedeutung“ zeigt die erste Analyse jeder MRS-Gruppe mit ihrem ursprünglichen Rang. „Gruppiert“ lässt dich die Varianten aufklappen. Beim Vergleich der Strukturen bleiben Variablennummern, Reihenfolge der Relationen und Textpositionen unberücksichtigt. Rollen, Eigenschaften und Bezüge müssen übereinstimmen. Der JSON-Export enthält immer alle geladenen Analysen. Die Reihenfolge folgt dem ACE-Score, der keine Wahrscheinlichkeit ist. Die Grammatik kann unplausible Analysen bevorzugen.</p>
-<p>ACE 0.9.34 · GG (1311) · bis 500 Analysen pro Satz</p>`,`
+<p><b>Lesarten</b> · „Alle Analysen“ zeigt sämtliche Ableitungen. „Eine je Bedeutung“ zeigt die erste Analyse jeder MRS-Gruppe mit ihrem ursprünglichen Rang. „Gruppiert“ lässt dich die Varianten aufklappen. Beim Vergleich der Strukturen bleiben Variablennummern, Reihenfolge der Relationen und Textpositionen unberücksichtigt. Rollen, Eigenschaften und Bezüge müssen übereinstimmen. Der JSON-Export enthält immer alle geladenen Analysen. Die Nummern entsprechen dem Rang bei ACE. Der ACE-Score gibt keine Wahrscheinlichkeit an.</p>
+<p><b>Passiv-Ranking</b> · Bei „von der Frau gesehen“ stehen Lesarten vorn, in denen die Frau diejenige ist, die sieht. Bei „von der Brücke aus“ erhält die zusammengehörige Ortsangabe Vorrang. Über „ACE-Reihenfolge“ siehst du die ursprüngliche Sortierung. Beide Ansichten enthalten dieselben Analysen.</p>
+<p>ACE 0.9.34 · GG (1312) · bis 500 Analysen pro Satz</p>`,`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
 <p><b>Syntax tree</b> · Use − and + to collapse and expand phrases. Select a word to open its lexical entry, or a node to see its features. Compact mode groups rules with a single child. Choose each rule separately in the feature panel.</p>
 <p><b>Teaching view</b> · Select “Teaching view” in the tree menu. In “Der Mann sieht die Frau”, the words “sieht die Frau” appear as a verb phrase (VP). The subject “Der Mann” comes first. The tooltip also shows the GG label S/NP-nom-sg. A fronted object, as in “Den Hund sieht der Mann”, keeps its gap label.</p>
@@ -866,8 +886,9 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Navigation</b> · Drag the tree to move it. Scroll horizontally with the trackpad, the bar below the tree or Shift + mouse wheel. Ctrl + mouse wheel zooms. The frame icon fits the tree to the window.</p>
 <p><b>Compare</b> · Select A and B above the trees. Colors show differences in rules, categories, word spans or child boundaries, including compact nodes. ◆ marks differing rules in the menu.</p>
 <p><b>Semantics</b> · Select a block in the diagram. Open “Behind the scenes” to see the supporting ACE data. Highlighted identifiers link the entries. Follow numbered links between parts of longer sentences. “All relations and their scope” also includes relations without a word of their own. “Unspecified” means that the reading leaves the referent open. “MRS details” shows the technical representation.</p>
-<p><b>Readings</b> · “All analyses” shows every derivation. “One per meaning” shows the first analysis of each MRS group with its original rank. “Grouped” lets you expand each group. Structural comparison ignores variable numbering, relation order and character offsets. Roles, properties and links must match. JSON always includes all loaded analyses. ACE ranks analyses by score, which is not a probability. The grammar may prefer implausible readings.</p>
-<p>ACE 0.9.34 · GG (1311) · up to 500 analyses per sentence</p>`));
+<p><b>Readings</b> · “All analyses” shows every derivation. “One per meaning” shows the first analysis of each MRS group with its original rank. “Grouped” lets you expand each group. Structural comparison ignores variable numbering, relation order and character offsets. Roles, properties and links must match. JSON always includes all loaded analyses. Numbers show the original ACE ranks. The ACE score is not a probability.</p>
+<p><b>Passive ranking</b> · For “von der Frau gesehen” (seen by the woman), readings in which the woman does the seeing come first. For “von der Brücke aus” (from the bridge), the full viewpoint expression takes priority. Choose “ACE order” to restore the original order. Both views contain the same analyses.</p>
+<p>ACE 0.9.34 · GG (1312) · up to 500 analyses per sentence</p>`));
 function download(name,text,type){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type}));
  link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);

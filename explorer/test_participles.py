@@ -24,7 +24,7 @@ class Participles(unittest.TestCase):
 
     def test_future_perfect_keeps_both_pp_attachments(self):
         data = parse('Wird der Mann die Frau mit dem Fernglas gesehen haben?')
-        self.assertEqual((len(data['analyses']), data['groups']), (4, 2))
+        self.assertEqual((len(data['analyses']), data['groups']), (2, 2))
         by_attachment = {}
         for row in data['analyses']:
             rel = relations(row)

@@ -1,0 +1,99 @@
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -8,8 +8,17 @@
+ 
+ ;;; Copyright: DFKI GmbH
++
++;;; Normal form for PP attachment in transparent verb clusters.
++;;; The meet of nf-pp and nf-aux requires an overt finite selector.
++;;; A fronted phrase has no local selector, so its form stays open.
++nf-site := *avm* & [ --OVERT-FORM *top* ].
++nf-aux := nf-site.
++nf-pp := nf-site.
++nf-pp-aux := nf-pp & nf-aux & [ --OVERT-FORM fin-sm ].
+ 
+ head := 
+ 	--zu-type &
+-	[_V1-HD *top*,
++	[--PP-ADJ *top*,
++	 _V1-HD *top*,
+ 	 mod     *top*,
+ 	 v1      *top*,
+@@ -57,5 +66,6 @@
+ local_min := 
+ 	     local-type & 
+-	     [ADJ-ORTH token_case,
++	     [--LOW-ADJ *top*,
++	      ADJ-ORTH token_case,
+ 	      cat cat_min,
+ 	      cont *avm*].
+--- a/types.tdl
++++ b/types.tdl
+@@ -2207,5 +2207,5 @@
+   extrapos_head.
+ 
+-prep-head :=
++prep-head := [ --PP-ADJ nf-pp ] &
+   prep-or-postp-head &
+   noun-or-prep-head.
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -246,5 +246,7 @@
+ 					       vcomp <[loc.cat.subcat.list #sc]>]]].
+ 
+-vcomp-h-0 := vc-head-rule & 
++vcomp-h-0 := vc-head-rule &
++    [ NON-HEAD-DTR.SYNSEM.LOC.--LOW-ADJ.--OVERT-FORM #vf,
++      HEAD-DTR.SYNSEM.LOC.CAT.HEAD.VFORM #vf ] &
+                          [synsem.loc.cat.subcat.list #sc,
+                           head-dtr [synsem.loc.cat [subcat.list <>,
+@@ -274,5 +276,7 @@
+ h-isect := h-isect-rule.
+ 
+-isect-h := isect-h-rule.
++isect-h := isect-h-rule &
++    [ SYNSEM.LOC.--LOW-ADJ #pp,
++      NON-HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--PP-ADJ #pp ].
+ 
+ scop-h := scop-h-rule.
+@@ -554,5 +558,8 @@
+ 
+ 
+-eps-vcomp-0 := restr-eps-vc-rule & 
++;;; The finite auxiliary is in the left bracket. Allow the PP above
++;;; this step, where it still modifies the very same event.
++eps-vcomp-0 := restr-eps-vc-rule &
++    [ ARGS.FIRST.SYNSEM.LOC.--LOW-ADJ.--OVERT-FORM *undef* ] &
+                  [synsem.loc.cat [head.v1.cat [subj *eps-1-list*,
+                                               subcat.list <>],
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -52,12 +52,15 @@
+ 
+ haben-aux-gen := haben-temp-le &
++ [ SYNSEM.LOC.CAT.VCOMP.FIRST.LOC.--LOW-ADJ nf-aux ] &
+  [ MORPH.LIST.FIRST.STEM < "hab" >,
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ sein-aux-gen := sein-perfect-le &
++ [ SYNSEM.LOC.CAT.VCOMP.FIRST.LOC.--LOW-ADJ nf-aux ] &
+  [ MORPH.LIST.FIRST.STEM < "sei" >,
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ werden-aux-gen := werden-aux-le &
++ [ SYNSEM.LOC.CAT.VCOMP.FIRST.LOC.--LOW-ADJ nf-aux ] &
+  [ MORPH.LIST.FIRST.STEM < "werd" >,
+    TOKENS.+LIST *native-trait-list* ].
+@@ -69,4 +72,5 @@
+ 
+ werden-pas-gen := werden-pas-le &
++ [ SYNSEM.LOC.CAT.VCOMP.FIRST.LOC.--LOW-ADJ nf-aux ] &
+  [ MORPH.LIST.FIRST.STEM < "werd" >,
+    TOKENS.+LIST *native-trait-list* ].
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -2,3 +2,3 @@
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1311)")
++(defparameter *grammar-version* "GG (1312)")

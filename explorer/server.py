@@ -13,9 +13,10 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 if __package__:
-    from . import word_classes
+    from . import passive, word_classes
     from .mrs_groups import group_readings
 else:
+    import passive
     import word_classes
     from mrs_groups import group_readings
 
@@ -64,6 +65,7 @@ def tree(d, labels, sentence):
             a, b = int(offsets[0][0]), int(offsets[-1][1])
             if 0 <= a < b <= len(sentence):
                 word = sentence[a:b]
+                node['span'] = f'<{a}:{b}>'
         node.update(word=word, form=tokens[0], avm=tokens[2::2])
     else:
         node['children'] = [tree(c, l, sentence) for c, l in zip(children, labels[1:])]
@@ -118,6 +120,7 @@ def parse(sentence, rank=None, estimate=False):
                              tree=tree(sexpr(udf), sexpr(labels), sentence), udf=udf))
     stats = re.search(r'added (\d+) / \d+ edges.*RAM:\s*(\d+)k', proc.stderr)
     return dict(sentence=sentence, analyses=analyses, groups=group_readings(analyses), ms=elapsed,
+                readingOrder=passive.reading_order(analyses, BUILD),
                 estimates=hints, canEstimate=not analyses and not estimate and word_classes.MODEL.is_file(),
                 truncated=len(rows) > LIMIT, edges=int(stats[1]) if stats else None,
                 ram=int(stats[2]) if stats else None)

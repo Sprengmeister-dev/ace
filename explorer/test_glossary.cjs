@@ -14,6 +14,9 @@ for(const language of ['de','en']){
  assert.match(context.feature('+TAG-ONSET'),en?/comma/:/Komma/);
  assert.match(context.typeHint('q-tag-rule-coord'),en?/tag question/:/Rückfrage/);
  assert.match(context.ruleHint('colon-adjective-list'),en?/list of properties/:/Liste von Eigenschaften/);
+ for(const name of ['--PP-ADJ','--LOW-ADJ','--OVERT-FORM','nf-site','nf-aux','nf-pp','nf-pp-aux']){
+  assert.match(context.typeHint(name),en?/modifier|auxiliary|preposition/:/Angabe|Hilfsverb|Präposition/);
+ }
  assert.match(context.predicate('q-tag'),en?/confirmation/:/Bestätigung/);
  assert.match(context.feature('synsem'),en?/syntax and meaning/:/Satzbau und Bedeutung/);
  assert.match(context.feature('SYNSEM.LOC.CAT.HEAD.SP-FORM'),en?/Separable/:/Abtrennbarer/);

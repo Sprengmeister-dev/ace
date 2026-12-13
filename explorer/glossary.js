@@ -217,6 +217,9 @@ META-PREFIX|Zusatz vor dem Kürzel im Baum.|Prefix added to the tree label.
 META-SUFFIX|Zusatz hinter dem Kürzel im Baum.|Suffix added to the tree label.
 ADJ-ORTH|Groß- oder Kleinschreibung des Adjektivs. Sie hilft, „müde“ von einem substantivierten „Müde“ zu unterscheiden.|Capitalization of the adjective. It helps distinguish “müde” (tired) from “Müde” (tired people).
 --SEC-HOST|Das Geschehen, zu dem das Partizip eine zusätzliche Aussage macht.|The event or situation that the participle adds information to.
+--PP-ADJ|Markiert eine Präposition, die eine zusätzliche Angabe einleiten kann, etwa „mit“ in „mit dem Fernglas“.|Marks a preposition that can introduce extra information, such as “mit” in “mit dem Fernglas” (with the binoculars).
+--LOW-ADJ|Hilft bei einer Verbgruppe, eine Angabe nur einmal anzufügen, wenn mehrere Stellen dieselbe Bedeutung ergeben.|Helps attach a modifier just once when several positions in a verb cluster give the same meaning.
+--OVERT-FORM|Form des Hilfsverbs an dieser Stelle. Bei „wird … gesehen“ steht „wird“ weiter vorn im Satz.|Form of the auxiliary at this position. In “wird … gesehen”, “wird” appears earlier in the clause.
 --STATE|Verbindet einen beschriebenen Zustand mit dem Satzteil, für den er gilt.|Links a state to the part of the sentence it describes.
 --STATE-HOLDER|Wer oder was ist in diesem Zustand? Bei „Er hat das Fenster geöffnet“ kann das Fenster geöffnet sein.|Who or what is in this state? In “Er hat das Fenster geöffnet”, the window can be in the open state.
 --STATE-REQ|Verlangt das Verb hier einen Zustand des Objekts? Das gilt für „haben“ in der Bedeutung „etwas in einem Zustand haben“.|Does the verb require a state of the object here? This applies when “haben” means having something in a certain state.
@@ -364,6 +367,10 @@ indicative|Indikativ, die normale Form für Feststellungen, etwa „er ist“.|I
 subjunctive|Konjunktiv, etwa „er wäre“ oder „er sei“.|Subjunctive, for example “er wäre” or “er sei”.
 indicative+subjunctive|Die Form passt zu Indikativ und Konjunktiv.|The form is compatible with both indicative and subjunctive.
 present pres prs|Gegenwart, etwa „er geht“.|Present tense, as in “er geht” (he goes).
+nf-site|Mögliche Stelle für eine Angabe in einer Verbgruppe.|Possible position for a modifier in a verb cluster.
+nf-aux|Ein Hilfsverb, das dasselbe Ereignis wie das Hauptverb beschreibt.|An auxiliary that shares the main verb’s event.
+nf-pp|Eine mit einer Präposition eingeleitete Angabe, etwa „im Garten“.|A modifier introduced by a preposition, such as “im Garten” (in the garden).
+nf-pp-aux|Bei einer Angabe vor der Verbgruppe prüft die Grammatik, ob hier ein gebeugtes Hilfsverb folgt.|For a modifier before a verb cluster, the grammar checks whether a finite auxiliary follows here.
 secondary-state|Angaben dazu, welchen Zustand ein Partizip beschreibt und für wen oder was er gilt.|Information about the state described by a participle and who or what is in that state.
 nonresult-transitive-le|Verb mit Objekt, etwa „sehen“. Dass man jemanden sieht, versetzt ihn allein noch in keinen neuen Zustand.|Verb with an object, like “sehen” (see). Seeing someone does not by itself put them in a new state.
 past|Vergangenheit, etwa „er ging“.|Past tense, as in “er ging” (he went).

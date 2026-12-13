@@ -271,7 +271,8 @@ dialog::backdrop{background:#14213b38;-webkit-backdrop-filter:blur(6px);backdrop
 
 /* Keep the reading filter separate from the tree layout selector. */
 .reading-mode{padding:0 12px}
-#readingMode{width:100%;font-size:13px;font-weight:500;padding:8px 9px}
+#readingMode,#readingOrder{width:100%;font-size:13px;font-weight:500;padding:8px 9px}
+#readingOrder{margin-top:6px}
 #count{white-space:nowrap}
 #filter{padding-top:7px}
 .reading-group{margin-bottom:8px;border:1px solid var(--edge);border-radius:17px;background:#ffffff66}
@@ -297,6 +298,8 @@ dialog::backdrop{background:#14213b38;-webkit-backdrop-filter:blur(6px);backdrop
  .sidehead{height:auto;grid-column:2;grid-row:1;justify-content:flex-start}
  .reading-mode{grid-column:1;grid-row:1;padding:6px 0 0 8px}
  #readingMode{font-size:12px;padding:6px}
+ aside:has(#readingOrder:not([hidden])){height:137px;grid-template-rows:73px 62px}
+ #readingOrder{display:block;font-size:12px;padding:6px;margin-top:3px}
  #filter{grid-column:3;grid-row:1;padding:6px 8px 0 0;width:clamp(90px,28vw,180px)}
  #filter input{font-size:12px;padding:6px}
  #list{grid-column:1/-1;grid-row:2;align-items:stretch;padding:6px 8px 8px}

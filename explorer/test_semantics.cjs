@@ -15,7 +15,8 @@ const passive='Die Frau wird vom Mann gesehen.',dative='Die Frau gibt dem Kind d
 const together='Der Mann und die Frau schlafen.',tag=binoculars.slice(0,-1)+', nicht wahr?';
 const aside='Peter schläft (er kommt?).',title='Kennst du den Roman „Wo warst du, Adam?“?';
 const future='Wird der Mann die Frau mit dem Fernglas sehen?',futurePerfect='Er wird geschlafen haben.';
-const samples=[...examples,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect];
+const passivePerfect='Wird der Mann von der Frau mit dem Fernglas gesehen worden sein?';
+const samples=[...examples,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -59,9 +60,14 @@ const badges=html=>Array.from(html.matchAll(/data-badge="(\w+)"[^>]*><svg aria-h
   ([,kind,label])=>[kind,label]);
 assert.deepEqual(badges(app.meaningTitle(model(passive))),
   [['prop','Aussage'],['passive','Passiv'],['present','Gegenwart']]);
-assert.equal(data.get(future).length,3);
+assert.deepEqual(data.get(future).map((_,i)=>pp(future,i).attachment.target).sort(),['die Frau','sehen']);
 for(const m of data.get(future))assert.deepEqual(badges(app.meaningTitle(app.meaningMap(m))),
   [['ques','Frage'],['future','Zukunft']]);
+assert.equal(data.get(passivePerfect).length,7);
+const passiveMaps=data.get(passivePerfect).map(m=>app.meaningMap(m));
+assert.equal(passiveMaps.filter(m=>m.cards[0].cols.some(c=>c.text==='von der Frau')).length,2);
+for(const m of passiveMaps)assert.deepEqual(badges(app.meaningTitle(m)),
+  [['ques','Frage'],['passive','Passiv'],['futurePerfect','Futur II']]);
 assert.deepEqual(badges(app.meaningTitle(model(futurePerfect))),[['prop','Aussage'],['futurePerfect','Futur II']]);
 assert.match(app.typeHint('fut'),/Zukunft/);
 assert.deepEqual(badges(app.meaningTitle(model(where)))[0],['ques','Frage']);

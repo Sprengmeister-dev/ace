@@ -8,7 +8,7 @@ VARIABLE = re.compile(r'([a-zA-Z][a-zA-Z_-]*)\d+')
 SPAN = re.compile(r'<-?\d+:-?\d+>')
 
 
-def read_mrs(text):
+def read_mrs(text, *, with_spans=False):
     """Read the subset emitted by snprint_mrs, including optional ICONS."""
     tokens = TOKEN.findall(text)
     if TOKEN.sub('', text).strip():
@@ -50,8 +50,11 @@ def read_mrs(text):
     while tokens[pos] != '>':
         take('[')
         predicate = take()
-        if SPAN.fullmatch(tokens[pos]):
-            take()  # Character offsets describe the source, not the relation.
+        span = take() if SPAN.fullmatch(tokens[pos]) else None
+        # The ranker aligns a relation with a lexical sense. Offsets must
+        # never participate in semantic equivalence for the group filter.
+        if with_spans:
+            predicate = (predicate, span)
         args = []
         while tokens[pos] != ']':
             role = take()

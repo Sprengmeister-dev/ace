@@ -1,6 +1,6 @@
 # ACE 0.9.34 for Apple Silicon
 
-This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and a regression test for the German GG (1311) grammar.
+This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. GG 1312 is this fork’s revision of upstream GG 1311.
 
 ## Build and test
 
@@ -9,12 +9,14 @@ Use a native arm64 shell with Xcode Command Line Tools, Homebrew and Python 3. R
 ```sh
 brew install gcc@14 boost
 ./apple-silicon/build.sh
-# GG 1311 only, once per fresh checkout
+# Start with a clean GG 1311 tree. Apply each patch once in this order.
 patch -p1 -d /path/to/gg < apple-silicon/gg-labels.patch
 patch -p1 -d /path/to/gg < apple-silicon/gg-question-tags.patch
 patch -p1 -d /path/to/gg < apple-silicon/gg-punctuation.patch
 patch -p1 -d /path/to/gg < apple-silicon/gg-disambiguation.patch
 patch -p1 -d /path/to/gg < apple-silicon/gg-participles.patch
+patch -p1 -d /path/to/gg < apple-silicon/gg-adjunction.patch
+python3 explorer/passive.py /path/to/gg/lexicon.tdl
 build/ace -g /path/to/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
 python3 apple-silicon/test.py --benchmark
@@ -30,7 +32,7 @@ The four variadic calls to walk_dg in transfer.c now use pointer-sized null term
 
 ## Regression check and profiling
 
-The six sentences in [gg.txt](apple-silicon/gg.txt) produced 278 readings with GG (1311). Both builds were checked against the byte-for-byte MRS output of an Intel 0.9.34 build under Rosetta. To repeat the comparison, capture the other build's standard output with `-T` and the same corpus, then pass `--reference reference.mrs` to the test. The benchmark reports the median of seven warm runs after one warm-up, with semantic output redirected to the null device.
+The six sentences in [gg.txt](apple-silicon/gg.txt) produced 278 readings with GG (1312). The native build’s MRS output matched that of an Intel 0.9.34 build under Rosetta byte for byte. To repeat the comparison, capture the other build's standard output with `-T` and the same corpus, then pass `--reference reference.mrs` to the test. The benchmark reports the median of seven warm runs after one warm-up, with semantic output redirected to the null device.
 
 ```sh
 ./apple-silicon/build.sh --profile
@@ -92,6 +94,14 @@ The changes can alter ACE's ranking. For cross-build comparisons with `--referen
 Apply [gg-participles.patch](apple-silicon/gg-participles.patch) after the disambiguation patch and rebuild each image. Run `python3 explorer/test_participles.py` to check both the derivations and their semantic arguments.
 
 In *Wird der Mann die Frau mit dem Fernglas gesehen haben?* the instrument can modify the seeing event or the noun phrase. In *Er hat das Fenster geöffnet* the grammar also allows a state of the window. The [research note](apple-silicon/gg-participles.md) explains the distinction, the lexical pilot and its limits.
+
+### GG 1312 and passive readings
+
+[gg-adjunction.patch](apple-silicon/gg-adjunction.patch) restricts repeated attachment sites in auxiliary chains. With *Wird der Mann von der Frau mit dem Fernglas gesehen worden sein?* ACE now returns seven derivations for seven distinct semantic structures. The [research note](apple-silicon/gg-adjunction.md) explains the constraint, counterexamples and comparison with GG 1311. Run `python3 explorer/test_adjunction.py` after rebuilding.
+
+In the Explorer, **Passive ranking** brings the two readings in which the woman sees the man to the front. For an explicit *von … aus*, the complete viewpoint expression gets priority. **ACE order** restores the parser’s order. The control appears when the preference distinguishes readings. The browser remembers the setting. Original ranks, scores and group IDs remain available in either order.
+
+Run `python3 explorer/passive.py /path/to/gg/lexicon.tdl` after updating the lexicon and restart the server. This generates a local index of human senses in `build/gg-human.json`. Without it the ranking can still recognize first and second person and explicit viewpoints.
 
 ### Optional local retry
 

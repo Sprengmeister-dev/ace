@@ -3,7 +3,11 @@ let language='de';
 try{if(localStorage.getItem('ace.language')==='en')language='en'}catch{}
 const L=(de,en)=>language==='en'?en:de;
 const uiStrings=new Map(`ACE Explorer · Deutsche Grammatik|ACE Explorer · German grammar
-GG 1311 · Deutsch|GG 1311 · German
+GG 1312 · Deutsch|GG 1312 · German
+Reihenfolge der Lesarten|Reading order
+Passiv-Ranking|Passive ranking
+ACE-Reihenfolge|ACE order
+Bevorzugt im Passiv eine Person als Beteiligte oder einen ausdrücklich genannten Standort. Die Nummern bleiben die ACE-Ränge.|Favors a person as the passive agent or an explicit viewpoint. Numbers show the original ACE ranks.
 Lokal|Local
 Hilfe|Help
 Beispiele|Examples
@@ -126,7 +130,7 @@ function translate(node,attr){
   if(attr)node.setAttribute(attr,output);else node.nodeValue=output;
 }
 function translateUI(root=document){
- const labels='head title,header strong,header .meta,#status,button:not(.arg,[data-go],.av-toggle,.av-more,.av-tag,#samples button),.sidehead strong,#mode option,#readingMode option,.group-head small,#list,.rank strong,#stats div,#notice,#notice summary,.empty,.panelhead option,#diff,#foot,#foot span,.fold title,.lexeme title,.textview h3,.textview .meta,.dhead strong,.detail-intro .meta,[data-term=edge],#detail>p,.av-footer span,.av-results strong,[data-go] span:first-child';
+ const labels='head title,header strong,header .meta,#status,button:not(.arg,[data-go],.av-toggle,.av-more,.av-tag,#samples button),.sidehead strong,#mode option,#readingMode option,#readingOrder option,.group-head small,#list,.rank strong,#stats div,#notice,#notice summary,.empty,.panelhead option,#diff,#foot,#foot span,.fold title,.lexeme title,.textview h3,.textview .meta,.dhead strong,.detail-intro .meta,[data-term=edge],#detail>p,.av-footer span,.av-results strong,[data-go] span:first-child';
  root.querySelectorAll(labels).forEach(el=>{
   for(const n of el.childNodes)if(n.nodeType===3)translate(n,'');
  });
