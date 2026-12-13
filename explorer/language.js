@@ -37,6 +37,10 @@ Vollbild|Full screen
 Fensteransicht|Exit full screen
 Keine vollständige Analyse gefunden.|No complete analysis found.
 Versuche eine andere Formulierung.|Try rephrasing your sentence.
+Analysen filtern|Filter analyses
+Alle Analysen|All analyses
+Eine je Bedeutung|One per meaning
+Gruppiert|Grouped
 MRS-Gruppen|MRS groups
 Chart-Kanten|Chart edges
 ACE inkl. Start|ACE incl. startup
@@ -50,7 +54,7 @@ Zeitlimit von 45 Sekunden erreicht. Bitte kürze den Satz.|The 45-second time li
 Parserausgabe nicht lesbar. Bitte ACE mit --report-both neu bauen.|Cannot read the parser output. Rebuild ACE with --report-both.
 Merkmale und Ableitung stimmen nicht überein.|The features do not match the derivation.
 Keine Treffer|No matches
-Identische MRS|Identical MRS
+Gleiche MRS-Struktur|Same MRS structure
 Unterschiedliche MRS|Different MRS
 Nur A|A only
 Nur B|B only
@@ -84,7 +88,8 @@ Alle Analysen · JSON|All analyses · JSON`.split('\n').map(row=>row.split('|'))
 
 function english(s){
  if(uiStrings.has(s))return uiStrings.get(s);
- return s.replace(/^ACE-Score /,'ACE score ')
+ return s.replace(/^1 Analyse$/,'1 analysis').replace(/^(\d+) Analysen$/,'$1 analyses')
+  .replace(/^ACE-Score /,'ACE score ')
   .replace(/^Syntaxbaum /,'Syntax tree ').replace(/ – mit Pfeiltasten scrollen$/,' – scroll with arrow keys')
   .replace(/^Horizontal scrollen /,'Scroll horizontally ').replace(/^Originalgröße /,'Actual size ')
   .replace(/^(.*) – Lexikoneintrag /,'$1 – Lexical entry ').replace(/ · Merkmale öffnen$/,' · Open features')
@@ -93,7 +98,7 @@ function english(s){
   .replace(/^(\d+) Unterschiede? /,'$1 differences ').replace(/^1 differences /,'1 difference ').replace(/^Unterschied /,'Difference ')
   .replace(/^MRS (\d+) · (\d+) Relationen$/,'MRS $1 · $2 relations')
   .replace(/· Alle Vorkommen markiert$/,'· All occurrences highlighted')
-  .replace(/^Die MRS-Ausgaben sind zeichengetreu gleich\./,'The MRS outputs are identical.')
+  .replace(/^Die MRS-Strukturen stimmen überein\./,'The MRS structures match.')
   .replace(/^Die MRS-Ausgaben unterscheiden sich\./,'The MRS outputs differ.')
   .replace(/Variable anklicken, um Bezüge zu markieren\.$/,'Select a variable to highlight its links.')
   .replace(/Originalausgabe von ACE$/,'Original ACE output')
@@ -116,7 +121,7 @@ function translate(node,attr){
   if(attr)node.setAttribute(attr,output);else node.nodeValue=output;
 }
 function translateUI(root=document){
- const labels='head title,header strong,header .meta,#status,button:not(.arg,[data-go],.av-toggle,.av-more,.av-tag,#samples button),.sidehead strong,#mode option,#list,.rank strong,#stats div,#notice,.empty,.panelhead option,#diff,#foot,#foot span,.fold title,.lexeme title,.textview h3,.textview .meta,.dhead strong,.detail-intro .meta,[data-term=edge],#detail>p,.av-footer span,.av-results strong,[data-go] span:first-child';
+ const labels='head title,header strong,header .meta,#status,button:not(.arg,[data-go],.av-toggle,.av-more,.av-tag,#samples button),.sidehead strong,#mode option,#readingMode option,.group-head small,#list,.rank strong,#stats div,#notice,.empty,.panelhead option,#diff,#foot,#foot span,.fold title,.lexeme title,.textview h3,.textview .meta,.dhead strong,.detail-intro .meta,[data-term=edge],#detail>p,.av-footer span,.av-results strong,[data-go] span:first-child';
  root.querySelectorAll(labels).forEach(el=>{
   for(const n of el.childNodes)if(n.nodeType===3)translate(n,'');
  });

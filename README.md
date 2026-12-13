@@ -52,8 +52,16 @@ On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Expl
 - The tree menu offers Compact, Teaching view and All rules. Teaching view follows the GG subject extraction rule through the original tree. For a fronted subject, it shows the verb phrase as VP and the verb as V. Other gaps, such as a fronted object, keep their GG labels. Hover over VP to see its original label. The browser remembers the chosen view. SVG exports reflect the displayed labels, while the feature inspector and JSON retain the grammar's analysis.
 - Use the horizontal scrollbar or trackpad for wide trees. Drag the canvas to pan, use Ctrl + wheel to zoom, or use the frame button to fit the entire tree.
 - Click the plus or minus below a phrase to expand or fold it. Click a word at the bottom of the tree to open its lexical entry for the selected reading. Click a node to inspect its ACE feature structure. Compact nodes group unary chains. Use the inspector menu to choose the exact rule in the chain. Coindex numbers are local to one structure.
-- Compare two ranks and jump between differences. Colors identify differences in local rule name, category, token span, daughter boundaries or lexical form. This comparison does not test equality of every feature value. MRS groups reflect identical serialized MRS strings.
+- Compare two ranks and jump between differences. Colors identify differences in local rule name, category, token span, daughter boundaries or lexical form. This comparison does not test equality of every feature value.
 - Export the visible tree as SVG, the selected MRS strings as text or the complete result set as JSON. On-demand feature structures are available separately via the copy button.
+
+### Filtering spurious ambiguity
+
+The filter above the analysis list remembers your choice on this device. **All analyses** keeps the ACE order. **One per meaning** shows the highest-ranked analysis of each MRS group. **Grouped** lets you expand individual groups and compare their syntactic alternatives. Search uses original ranks and rule names. The full JSON export retains every loaded analysis.
+
+The server compares the structures of the loaded MRS readings. It preserves predicates, constants, typed variables and properties, shared references, argument roles, top and index, scope and individual constraints. Variable IDs, relation order and character offsets do not affect grouping. This checks structural equivalence, not every possible paraphrase. For unsupported notation or highly symmetric cases that exceed the search budget, the server groups only exact text matches. Run `python3 explorer/test_mrs_groups.py` to test the comparison.
+
+### Parser output
 
 When ACE reports tree labels or on-demand matrices, it reapplies syntactic rules to propagate the selected reading’s constraints to the daughters. This resolves locally ambiguous forms such as *die Frau* in *Der Mann sieht die Frau*. The shared parse hypotheses remain unchanged. Context reconstruction takes extra time for labeled output, especially with hundreds of readings.
 

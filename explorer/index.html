@@ -11,7 +11,10 @@
 <div id="samples" hidden></div></form>
 <div id="notice" role="status" hidden></div>
 <section class="workspace">
-<aside><div class="sidehead"><strong>Analysen</strong><span id="count"></span></div>
+<aside><div class="sidehead"><strong>Analysen</strong><span id="count" aria-live="polite"></span></div>
+<div class="reading-mode"><select id="readingMode" aria-label="Analysen filtern">
+<option value="all">Alle Analysen</option><option value="unique">Eine je Bedeutung</option><option value="grouped">Gruppiert</option>
+</select></div>
 <div id="filter" hidden><input type="search" aria-label="Rang oder Regel suchen" placeholder="Rang oder Regel …"></div>
 <div id="list"></div><div id="stats"></div></aside>
 <article>

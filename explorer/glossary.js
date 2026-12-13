@@ -582,7 +582,7 @@ function valueHint(n,resolve,parents){
 
 function semanticHint(el){
  const {term,v,props}=el.dataset;
- if(term==='groups')return ['MRS',L('Analysen mit genau derselben Ausgabe für die Satzbedeutung bilden eine Gruppe. Mehrere Satzbäume können dieselbe Bedeutung haben.','Analyses with exactly the same semantic output form one group. Different trees can express the same meaning.')];
+ if(term==='groups')return ['MRS',L('Eine Gruppe enthält Analysen mit derselben Bedeutungsstruktur. Die Nummerierung der Variablen, die Reihenfolge der Beziehungen und die Textpositionen spielen keine Rolle.','A group contains analyses with the same meaning structure. Variable numbering, relation order and character positions are ignored.')];
  if(term==='edge')return [L('Chart-Kante','Chart edge'),L('Ein Zwischenergebnis für einen Abschnitt des Satzes. Über die Nummer findet ACE diesen Baustein wieder.','A partial analysis covering a span of the sentence. ACE uses its number to identify it.')];
  if(term==='time')return ['ACE',L('Zeit für das Starten des Parsers und die Analyse dieses Satzes.','Time to start the parser and analyze this sentence.')];
  if(term==='score')return ['Score',L('Bewertung der Analyse durch das Modell. ACE nutzt diese Werte für die Rangfolge. Es sind keine Prozentangaben.','Model score used to rank analyses. The value is not a percentage.')];

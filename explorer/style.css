@@ -221,3 +221,51 @@ dialog::backdrop{background:#14213b45;backdrop-filter:blur(3px)}
  #maximize,#dismiss{padding:6px;font-size:12px}
 }
 @media(max-width:390px){header img{width:26px}header strong{font-size:15px}#drawer .dhead strong{max-width:27vw;overflow-wrap:anywhere}}
+
+/* Keep the reading filter separate from the tree layout selector. */
+.reading-mode{padding:12px 12px 0}
+#readingMode{width:100%;background:white;font-size:13px;font-weight:500;padding:8px 9px}
+#count{white-space:nowrap}
+#filter{padding-top:7px}
+.reading-group{margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:white}
+.group-head{width:100%;padding:12px 9px;gap:6px;text-align:left;font-size:13px}
+.group-head::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin:0 4px 0 1px}
+.group-head[aria-expanded=true]::before{transform:rotate(45deg);margin-top:-3px}
+.group-head small{margin-left:auto;color:var(--muted);font-size:11px}
+.group-head.picked{color:var(--blue);background:var(--soft)}
+.group-head.second:not(.picked){background:#fff5ec;color:#af5818}
+.members{padding:6px}
+.members .rank{margin:0;padding:8px 6px;grid-template-columns:35px 1fr;column-gap:8px}
+.members .rank+.rank{margin-top:5px}
+.members .rank svg{width:35px}
+.members .rank strong{font-size:13px}
+@media(min-width:801px) and (max-width:1050px){
+ .sidehead{padding:0 10px;gap:5px}.sidehead strong{font-size:14px}
+ .reading-mode{padding:8px 8px 0}
+ .group-head{font-size:12px;padding:10px 6px;gap:3px}.group-head small{font-size:10px}
+ .members .rank{column-gap:5px}.members .rank strong{font-size:12px}
+}
+@media(max-width:800px){
+ aside{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:39px 62px;height:101px;flex:none}
+ .sidehead{height:auto;grid-column:2;grid-row:1;justify-content:flex-start}
+ .reading-mode{grid-column:1;grid-row:1;padding:6px 0 0 8px}
+ #readingMode{font-size:12px;padding:6px}
+ #filter{grid-column:3;grid-row:1;padding:6px 8px 0 0;width:clamp(90px,28vw,180px)}
+ #filter input{font-size:12px;padding:6px}
+ #list{grid-column:1/-1;grid-row:2;align-items:stretch;padding:6px 8px 8px}
+ .reading-group,.members{display:flex;flex:none;gap:4px;align-items:stretch}
+ .reading-group{margin:0}
+ .members{padding:2px 3px 2px 0}
+ .members .rank,.members .rank+.rank{margin:0;padding:4px 8px}
+ .members .rank strong{font-size:12px}
+ .group-head{width:auto;display:grid;grid-template-columns:auto 1fr;gap:1px 5px;padding:6px 8px;font-size:12px}
+ .group-head::before{grid-row:1/3}
+ .group-head small{margin:0;font-size:10px}
+}
+@media(max-width:375px){
+ aside{grid-template-columns:auto auto minmax(0,1fr)}
+ #readingMode{font-size:11px;padding:6px 3px}
+ .sidehead{padding:0 4px}
+ #count{font-size:11px;padding:3px 4px}
+ #filter{width:100%}
+}

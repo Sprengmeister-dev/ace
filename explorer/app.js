@@ -27,6 +27,12 @@ const examples=[
 const input=document.querySelector('textarea');
 let changes=[], changeIndex=-1;
 let result, rows=[], ranks=[0,1], comparing=false, view='tree', panes=[], busy=false, currentDetail=0;
+const readingMode=$('readingMode');
+const groups=new Map();
+try{
+ const saved=localStorage.getItem('ace.readingMode');
+ if([...readingMode.options].some(o=>o.value===saved))readingMode.value=saved;
+}catch{}
 const folds=[new Set(),new Set()], features=new Map();
 const number=n=>n.toLocaleString(L('de-DE','en-US'));
 const words=n=>n.word||n.children.map(words).join(' ');
@@ -59,6 +65,8 @@ async function analyze(){
  busy=true;$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
  $('samples').hidden=true;closeDetail();message();
  $('panels').innerHTML='<div class="empty">ACE analysiert den Satz …</div>';
+ groups.clear();readingMode.disabled=true;
+ document.querySelector('.sidehead strong').textContent='Analysen';
  $('list').replaceChildren();$('stats').replaceChildren();$('count').textContent='…';
  $('compare').disabled=$('export').disabled=true;
  $('foot').replaceChildren();$('toolbar').hidden=$('filter').hidden=true;
@@ -71,10 +79,14 @@ async function analyze(){
   if(!rows.length){
     $('panels').innerHTML='<div class="empty">Keine vollständige Analyse gefunden.<br>Versuche eine andere Formulierung.</div>';return;
   }
-  ranks=[0,Math.max(1,rows.findIndex(r=>r.group!==rows[0].group))];
-  folds.forEach(f=>f.clear());$('filter').hidden=rows.length<7;
+  rows.forEach((r,i)=>{
+   if(!groups.has(r.group))groups.set(r.group,{members:[],open:false});
+   groups.get(r.group).members.push(i);
+  });
+  ranks=[0,rows.findIndex(r=>r.group!==rows[0].group)];
+  $('filter').hidden=rows.length<7;
   $('filter').firstElementChild.value='';
-  $('compare').disabled=rows.length<2;$('export').disabled=false;
+  readingMode.disabled=$('export').disabled=false;
   const counter=n=>'<span data-count="'+n+'">'+number(n)+'</span>';
   $('stats').innerHTML=[
    ['MRS-Gruppen',result.groups,'groups'],
@@ -82,7 +94,7 @@ async function analyze(){
    ['ACE inkl. Start',counter(result.ms)+' ms','time']
   ].map(([k,v,term])=>'<div data-term="'+term+'" tabindex="0">'+k+'<b>'+v+'</b></div>').join('');
   if(result.truncated)message('Die ersten 500 Analysen werden angezeigt. Die MRS-Gruppen beziehen sich auf diese Auswahl.');
-  renderList();render();
+  applyReadingMode();
  }catch(e){
    $('panels').innerHTML='<div class="empty">'+esc(e instanceof TypeError?'Server nicht erreichbar. Öffne ACE Explorer erneut.':e.message)+'</div>';
    $('count').textContent='–';
@@ -100,36 +112,113 @@ function preview(n){
  const pos=p=>[3+45*p.x/Math.max(1,x-1),3+30*p.y/Math.max(1,h)];
  return '<svg viewBox="0 0 51 36" aria-hidden="true"><path d="'+links.map(([a,b])=>'M'+pos(a)+'L'+pos(b)).join('')+'" fill="none" stroke="currentColor" stroke-width="1.25"/>'+points.map(p=>'<circle cx="'+pos(p)[0]+'" cy="'+pos(p)[1]+'" r="1.55" fill="currentColor"/>').join('')+'</svg>';
 }
+// All selections and lookups use original, zero-based ACE ranks. Grouping
+// never reorders the underlying rows, including for AVM requests and JSON.
+function availableRanks(){
+ return readingMode.value==='unique'?[...groups.values()].map(g=>g.members[0]):rows.map((_,i)=>i);
+}
+function applyReadingMode(){
+ if(!rows.length)return;
+ const options=availableRanks();
+ const grouped=readingMode.value==='grouped';
+ document.querySelector('.sidehead strong').textContent=grouped?'MRS-Gruppen':'Analysen';
+ const total=rows.length+(result.truncated?'+':'');
+ $('count').textContent=grouped?groups.size:readingMode.value==='unique'?options.length+' / '+total:total;
+ const stat=$('stats').firstElementChild;
+ stat.firstChild.nodeValue=grouped?'Analysen':'MRS-Gruppen';
+ stat.lastChild.textContent=grouped?total:groups.size;
+ $('compare').disabled=options.length<2;
+ if(options.length<2)comparing=false;
+ if(readingMode.value==='unique'){
+  ranks=ranks.map(i=>rows[i]?groups.get(rows[i].group).members[0]:-1);
+ }
+ if(!rows[ranks[1]]||ranks[0]===ranks[1]){
+  ranks[1]=options.find(i=>i!==ranks[0])??-1;
+ }
+ if(grouped)indices().forEach(side=>groups.get(rows[ranks[side]].group).open=true);
+ folds.forEach(f=>f.clear());
+ renderList();render();
+ revealRank(0);
+}
+function revealRank(side){
+ const selected=$('list').querySelector('.rank[data-index="'+ranks[side]+'"]');
+ selected?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+readingMode.onchange=()=>{
+ try{localStorage.setItem('ace.readingMode',readingMode.value)}catch{}
+ applyReadingMode();
+};
+function rankButton(i){
+ const r=rows[i],b=document.createElement('button');
+ b.className='rank';b.dataset.index=i;b.title='ACE-Score '+r.tree.score;
+ b.innerHTML=(r.preview??=preview(r.tree))+'<strong>Analyse '+(i+1)+'</strong><small>MRS '+r.group+'</small>';
+ b.onclick=()=>choose(0,i);
+ return b;
+}
 function renderList(){
  const query=$('filter').firstElementChild.value.trim().toLowerCase();
+ const matches=i=>!query||(/^#?\d+$/.test(query)?i+1===Number(query.replace('#','')):rows[i].udf.toLowerCase().includes(query));
  const list=$('list');list.replaceChildren();
- rows.forEach((r,i)=>{
-  if(query&&!( /^#?\d+$/.test(query)?i+1===Number(query.replace('#','')):r.udf.toLowerCase().includes(query)))return;
-  const b=document.createElement('button');
-  b.className='rank';b.dataset.index=i;b.title='ACE-Score '+r.tree.score;
-  b.innerHTML=(r.preview??=preview(r.tree))+'<strong>Analyse '+(i+1)+'</strong><small>MRS '+r.group+'</small>';
-  b.onclick=()=>choose(0,i);list.append(b);
- });
+ if(readingMode.value==='grouped'){
+  for(const [id,group] of groups){
+   const members=group.members.filter(matches);
+   if(!members.length)continue;
+   const section=document.createElement('section'),button=document.createElement('button');
+   const body=document.createElement('div');
+   section.className='reading-group';
+   body.className='members';body.id='members-'+id;
+   button.className='group-head';button.dataset.group=id;
+   button.setAttribute('aria-controls',body.id);
+   const count=members.length;
+   button.innerHTML='<strong>MRS '+id+'</strong><small>'+count+(count===1?' Analyse':' Analysen')+'</small>';
+   function expand(open){
+    button.setAttribute('aria-expanded',String(open));
+    body.hidden=!open;
+   }
+   button.onclick=()=>{
+    if(!query)group.open=body.hidden;
+    expand(body.hidden);
+   };
+   expand(!!query||group.open);
+   body.append(...members.map(rankButton));
+   section.append(button,body);list.append(section);
+  }
+ }else{
+  list.append(...availableRanks().filter(matches).map(rankButton));
+ }
  if(!list.childElementCount)list.textContent='Keine Treffer';
+ markSelection();
  translateUI($('list').parentNode);
 }
+function markSelection(){
+ document.querySelectorAll('.rank,.group-head').forEach(b=>{
+  const group=b.dataset.group;
+  const selected=side=>group?rows[ranks[side]].group===Number(group):Number(b.dataset.index)===ranks[side];
+  const primary=selected(0),secondary=comparing&&selected(1);
+  b.classList.toggle('picked',primary);b.classList.toggle('second',secondary);
+  if(!group)b.setAttribute('aria-pressed',String(primary||secondary));
+ });
+}
 function choose(side,i){
- if(comparing&&i===ranks[1-side])ranks[1-side]=ranks[side];
- ranks[side]=i;folds.forEach(f=>f.clear());render();
+ if(i===ranks[1-side])ranks[1-side]=ranks[side];
+ ranks[side]=i;folds.forEach(f=>f.clear());
+ if(readingMode.value==='grouped'){
+  const id=rows[i].group;
+  groups.get(id).open=true;
+  const body=$('members-'+id);
+  if(body?.hidden){body.previousElementSibling.setAttribute('aria-expanded','true');body.hidden=false}
+ }
+ render();revealRank(side);
 }
 function render(){
  if(!rows.length)return;
  closeDetail();
- document.querySelectorAll('.rank').forEach(b=>{
-  const i=Number(b.dataset.index);
-  b.classList.toggle('picked',i===ranks[0]);b.classList.toggle('second',comparing&&i===ranks[1]);
-  b.setAttribute('aria-pressed',String(i===ranks[0]||comparing&&i===ranks[1]));
- });
+ markSelection();
  $('compare').classList.toggle('active',comparing);
  $('compare').setAttribute('aria-pressed',String(comparing));
  $('toolbar').hidden=view!=='tree';
  $('panels').replaceChildren();panes=[];
- const choices=comparing?rows.map((r,i)=>'<option value="'+i+'">Analyse '+(i+1)+' · MRS '+r.group+'</option>').join(''):'';
+ const choices=comparing?availableRanks().map(i=>'<option value="'+i+'">Analyse '+(i+1)+' · MRS '+rows[i].group+'</option>').join(''):'';
  indices().forEach(side=>{
   const panel=document.createElement('div');panel.className='panel';$('panels').append(panel);
   if(comparing){
@@ -141,12 +230,12 @@ function render(){
   else textPanel(panel,r);
  });
  const same=comparing&&rows[ranks[0]].group===rows[ranks[1]].group;
- $('diff').textContent=comparing?(same?'Identische MRS':'Unterschiedliche MRS'):'';
+ $('diff').textContent=comparing?(same?'Gleiche MRS-Struktur':'Unterschiedliche MRS'):'';
  $('foot').innerHTML=view==='tree'?(comparing?
   '<span><i class="dot" style="background:#5554e8"></i>Nur A</span><span><i class="dot" style="background:#dd782a"></i>Nur B</span><span>Gemeinsame Regeln in Grau</span>':
   Object.values(palette).slice(0,4).map(([name,color])=>'<span><i class="dot" style="background:'+color+'"></i>'+name+'</span>').join(''))+
   '<span class="hint">Wort · Lexikoneintrag &nbsp; Knoten · Merkmale &nbsp; ⊖ · Phrase einklappen</span>':
-  (comparing?(same?'Die MRS-Ausgaben sind zeichengetreu gleich. ':'Die MRS-Ausgaben unterscheiden sich. '):'')+(view==='mrs'?'Variable anklicken, um Bezüge zu markieren.':'Originalausgabe von ACE');
+  (comparing?(same?'Die MRS-Strukturen stimmen überein. ':'Die MRS-Ausgaben unterscheiden sich. '):'')+(view==='mrs'?'Variable anklicken, um Bezüge zu markieren.':'Originalausgabe von ACE');
  changes=[];changeIndex=-1;
  if(view==='tree'){
   fit(false);
@@ -696,7 +785,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Merkmalsmatrix</b> · „Kern“ zeigt eine Auswahl. +N blendet weitere Attribute ein. Kursive Typen öffnen Teilmatrizen. Ein Klick auf eine gerahmte Nummer zeigt alle zugehörigen Pfade. „Alle Merkmale“ zeigt auch die Listenstruktur von ACE. Suche nach Attribut, Typ, Pfad oder #Nummer.</p>
 <p><b>Navigation</b> · Ziehe den Baum zum Verschieben. Horizontal scrollst du mit dem Trackpad, der Leiste unter dem Baum oder Umschalt + Mausrad. Strg + Mausrad zoomt. Das Rahmensymbol passt den Baum ein.</p>
 <p><b>Vergleichen</b> · Wähle A und B über den Bäumen. Farbe kennzeichnet Unterschiede bei Regel, Kategorie, Wortspanne oder Tochtergrenzen, auch in kompakten Knoten. ◆ markiert abweichende Regeln im Auswahlmenü.</p>
-<p><b>Semantik</b> · Eine MRS-Gruppe enthält exakt gleiche semantische Ausgaben. Die Reihenfolge folgt dem ACE-Score, der keine Wahrscheinlichkeit ist. Die Grammatik kann unplausible Analysen bevorzugen.</p>
+<p><b>Semantik</b> · „Alle Analysen“ zeigt sämtliche Ableitungen. „Eine je Bedeutung“ zeigt die erste Analyse jeder MRS-Gruppe mit ihrem ursprünglichen Rang. „Gruppiert“ lässt dich die Varianten aufklappen. Beim Vergleich der Strukturen bleiben Variablennummern, Reihenfolge der Relationen und Textpositionen unberücksichtigt. Rollen, Eigenschaften und Bezüge müssen übereinstimmen. Der JSON-Export enthält immer alle geladenen Analysen. Die Reihenfolge folgt dem ACE-Score, der keine Wahrscheinlichkeit ist. Die Grammatik kann unplausible Analysen bevorzugen.</p>
 <p>ACE 0.9.34 · GG (1311) · bis 500 Analysen pro Satz</p>`,`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
 <p><b>Syntax tree</b> · Use − and + to collapse and expand phrases. Select a word to open its lexical entry, or a node to see its features. Compact mode groups rules with a single child. Choose each rule separately in the feature panel.</p>
@@ -705,7 +794,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Feature matrix</b> · Core shows selected features. +N reveals more. Select an italic type to open its matrix or a boxed number to see all paths sharing that value. All features includes the internal list structure. Search by feature, type, path or #number.</p>
 <p><b>Navigation</b> · Drag the tree to move it. Scroll horizontally with the trackpad, the bar below the tree or Shift + mouse wheel. Ctrl + mouse wheel zooms. The frame icon fits the tree to the window.</p>
 <p><b>Compare</b> · Select A and B above the trees. Colors show differences in rules, categories, word spans or child boundaries, including compact nodes. ◆ marks differing rules in the menu.</p>
-<p><b>Semantics</b> · Each MRS group contains identical semantic outputs. ACE ranks analyses by score, which is not a probability. The grammar may prefer implausible readings.</p>
+<p><b>Semantics</b> · “All analyses” shows every derivation. “One per meaning” shows the first analysis of each MRS group with its original rank. “Grouped” lets you expand each group. Structural comparison ignores variable numbering, relation order and character offsets. Roles, properties and links must match. JSON always includes all loaded analyses. ACE ranks analyses by score, which is not a probability. The grammar may prefer implausible readings.</p>
 <p>ACE 0.9.34 · GG (1311) · up to 500 analyses per sentence</p>`));
 function download(name,text,type){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type}));

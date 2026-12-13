@@ -12,6 +12,11 @@ import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+if __package__:
+    from .mrs_groups import group_readings
+else:
+    from mrs_groups import group_readings
+
 HERE = Path(__file__).resolve().parent
 BUILD = HERE.parent / 'build'
 LIMIT = 500
@@ -85,14 +90,14 @@ def parse(sentence, rank=None):
                 parents[name] = list(dict.fromkeys(types))
         return dict(udf=udf, avms=avms, parents=parents)
     rows = [s for s in proc.stdout.splitlines() if s.startswith('[ LTOP:')]
-    analyses, groups = [], {}
+    analyses = []
     for line in rows[:LIMIT]:
         rest, labels = line.rsplit('\t', 1)
         mrs, udf = re.split(r'\s+;\s+(?=\(\d+ )', rest, maxsplit=1)
-        analyses.append(dict(mrs=mrs, group=groups.setdefault(mrs, len(groups)+1),
+        analyses.append(dict(mrs=mrs,
                              tree=tree(sexpr(udf), sexpr(labels), sentence), udf=udf))
     stats = re.search(r'added (\d+) / \d+ edges.*RAM:\s*(\d+)k', proc.stderr)
-    return dict(sentence=sentence, analyses=analyses, groups=len(groups), ms=elapsed,
+    return dict(sentence=sentence, analyses=analyses, groups=group_readings(analyses), ms=elapsed,
                 truncated=len(rows) > LIMIT, edges=int(stats[1]) if stats else None,
                 ram=int(stats[2]) if stats else None)
 
