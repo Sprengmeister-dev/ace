@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACE Explorer · Deutsche Grammatik</title><link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body>
+<header><img src="logo.svg" width="34" alt=""><strong>ACE Explorer</strong><span class="bar"></span><span class="meta">GG 1311 · Deutsch</span><div class="grow"></div>
+<span id="status"><i></i> Lokal</span><button id="help" data-icon="help">Hilfe</button><button id="export" data-icon="download" disabled>Export</button></header>
+<main>
+<form><div class="input"><button type="button" id="examples" data-icon="book">Beispiele <b>⌄</b></button>
+<textarea rows="1" maxlength="320" aria-label="Deutscher Satz" spellcheck="false" placeholder="Deutschen Satz eingeben …"></textarea>
+<button class="primary" id="run" data-icon="play">Analysieren</button></div>
+<div id="samples" hidden></div></form>
+<div id="notice" role="status" hidden></div>
+<section class="workspace">
+<aside><div class="sidehead"><strong>Analysen</strong><span id="count"></span></div>
+<div id="filter" hidden><input type="search" aria-label="Rang oder Regel suchen" placeholder="Rang oder Regel …"></div>
+<div id="list"></div><div id="stats"></div></aside>
+<article>
+<nav><div id="views"><button data-view="tree" data-icon="tree" class="active">Syntaxbaum</button><button data-view="mrs" data-icon="graph">Semantik</button><button data-view="raw" data-icon="code">Rohdaten</button></div>
+<button id="compare" data-icon="compare" disabled>Vergleichen</button></nav>
+<div id="toolbar">
+<select id="mode" aria-label="Baumdarstellung"><option value="compact">Kompakt</option><option value="full">Alle Regeln</option></select>
+<button id="expand" data-icon="expand" title="Alle Phrasen ausklappen">Alle öffnen</button>
+<div class="grow"></div><div id="diff"></div><button id="jump" hidden title="Zur nächsten abweichenden Phrase springen">Abweichung →</button>
+<div class="zoom"><button id="minus" data-icon="minus" aria-label="Verkleinern"></button><button id="zoom" title="Originalgröße">100 %</button><button id="plus" data-icon="plus" aria-label="Vergrößern"></button></div>
+<button id="fit" data-icon="fit" title="Baum einpassen" aria-label="Baum einpassen"></button>
+</div>
+<div id="panels"></div>
+<div id="foot"></div>
+</article></section>
+</main>
+<dialog id="dialog"><div class="dhead"><strong></strong><button id="close" data-icon="close" aria-label="Schließen"></button></div><div id="content"></div></dialog>
+<div id="drawer" hidden><div class="dhead"><strong>Merkmalstruktur</strong><button id="dismiss" data-icon="close" aria-label="Schließen"></button></div><div id="detail"></div></div>
+</body></html>

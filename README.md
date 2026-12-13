@@ -33,3 +33,21 @@ build/ace-profile -g build/gg.dat -T -i < apple-silicon/gg.txt > build/profile.t
 The profiling build enables ACE's TIM_IN timers and writes per-sentence operation counts to standard error. Slab bytes measure cumulative requests including reused storage. Recursive copy calls may share existing structures. These counters do not measure physical memory traffic. Use the ordinary build for latency measurements.
 
 See [LICENSE](LICENSE) for the upstream terms.
+
+## ACE Explorer
+
+Build the parser and GG image above with this checkout, then run the browser UI.
+
+```sh
+python3 explorer/server.py --open
+```
+
+On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Explorer** on the Desktop. Keep this checkout at its current path. The launcher starts the local Python service and opens the default browser. The service listens on 127.0.0.1:8765, runs ACE on demand and exits after 30 minutes without requests. Open tabs send a heartbeat. No external services, JavaScript packages or Python packages are required at runtime.
+
+- Choose a German example or enter one sentence (up to 320 characters). The UI shows up to 500 analyses. Each parser request has a 45-second timeout.
+- Use the horizontal scrollbar or trackpad for wide trees. Drag the canvas to pan, use Ctrl + wheel to zoom, or use the frame button to fit the entire tree.
+- Click the plus or minus below a phrase to expand or fold it. Click a node to inspect its ACE feature structure. Compact nodes group unary chains. Use the inspector menu to choose the exact rule in the chain. Coindex numbers are local to one structure.
+- Compare two ranks and jump between differences. Colors identify differences in local rule name, category, token span, daughter boundaries or lexical form. This comparison does not test equality of every feature value. MRS groups reflect identical serialized MRS strings.
+- Export the visible tree as SVG, the selected MRS strings as text or the complete result set as JSON. On-demand feature structures are available separately via the copy button.
+
+The CLI flag `--report-both` appends a tab and the labeled tree to the usual derivation. For the inspector, `-R -n N --feature-rank N` returns the selected derivation and one LUI-style AVM per node. The UI verifies the derivation before displaying the reloaded features. Run `python3 explorer/test_explorer.py` for the GG integration checks.

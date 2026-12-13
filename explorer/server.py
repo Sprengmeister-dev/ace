@@ -1,0 +1,185 @@
+"""Loopback-only ACE Explorer. Run with Python 3.9+ from any directory."""
+import argparse
+import gzip
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import threading
+import time
+import urllib.request
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = Path(__file__).resolve().parent
+BUILD = HERE.parent / 'build'
+LIMIT = 500
+PORT = 8765
+IDENTITY = b'ACE Explorer / 1'
+LOCK = threading.Lock()
+STATIC = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'),
+          '/style.css': ('style.css', 'text/css'), '/logo.svg': ('logo.svg', 'image/svg+xml')}
+TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[()]|[^()\s"]+')
+
+
+def sexpr(text):
+    stack = [[]]
+    for token in TOKEN.findall(text):
+        if token == '(':
+            stack.append([])
+        elif token == ')':
+            node = stack.pop()
+            stack[-1].append(node)
+        elif token.startswith('"'):
+            stack[-1].append(re.sub(r'\\(["\\])', r'\1', token[1:-1]))
+        else:
+            stack[-1].append(token)
+    if len(stack) != 1 or len(stack[0]) != 1:
+        raise ValueError("Invalid tree")
+    return stack[0][0]
+
+
+def tree(d, labels, sentence):
+    eid, rule, score, start, end, *children = d
+    node = dict(id=int(eid), rule=rule, score=float(score), start=int(start),
+                end=int(end), label=labels[0], children=[])
+    if len(labels) != len(children) + 1:
+        raise ValueError("Tree mismatch")
+    if len(labels[1]) == 1:
+        tokens = children[0]
+        offsets = re.findall(r'\+FROM "(\d+)" \+TO "(\d+)"', ' '.join(tokens[2::2]))
+        word = tokens[0]
+        if offsets:
+            a, b = int(offsets[0][0]), int(offsets[-1][1])
+            if 0 <= a < b <= len(sentence):
+                word = sentence[a:b]
+        node.update(word=word, form=tokens[0], avm=tokens[2::2])
+    else:
+        node['children'] = [tree(c, l, sentence) for c, l in zip(children, labels[1:])]
+    return node
+
+
+def parse(sentence, rank=None):
+    cmd = [str(BUILD / 'ace'), '-g', str(BUILD / 'gg.dat'), '--report-both',
+           '-n', str(LIMIT + 1), '--max-chart-megabytes', '900',
+           '--max-unpack-megabytes', '900']
+    if rank:
+        cmd[3:6] = ['-R', '-n', str(rank), '--feature-rank', str(rank)]
+    start = time.monotonic()
+    proc = subprocess.run(cmd, input=sentence+'\n', capture_output=True, timeout=45,
+                          encoding='utf8', env=dict(os.environ, LC_ALL='en_US.UTF-8'))
+    elapsed = round((time.monotonic() - start) * 1000)
+    if proc.returncode or re.search('memory limit|out of memory|exhausted', proc.stderr, re.I):
+        raise RuntimeError("ACE konnte den Satz nicht abschließen. Bitte kürze ihn.")
+    if rank:
+        lines = proc.stdout.splitlines()
+        udf = next(line[4:].strip() for line in lines if line.startswith('UDF '))
+        avms = {k: v for _, k, v in (line.split(' ', 2) for line in lines if line.startswith('AVM '))}
+        return dict(udf=udf, avms=avms)
+    rows = [s for s in proc.stdout.splitlines() if s.startswith('[ LTOP:')]
+    analyses, groups = [], {}
+    for line in rows[:LIMIT]:
+        rest, labels = line.rsplit('\t', 1)
+        mrs, udf = re.split(r'\s+;\s+(?=\(\d+ )', rest, maxsplit=1)
+        analyses.append(dict(mrs=mrs, group=groups.setdefault(mrs, len(groups)+1),
+                             tree=tree(sexpr(udf), sexpr(labels), sentence), udf=udf))
+    stats = re.search(r'added (\d+) / \d+ edges.*RAM:\s*(\d+)k', proc.stderr)
+    return dict(sentence=sentence, analyses=analyses, groups=len(groups), ms=elapsed,
+                truncated=len(rows) > LIMIT, edges=int(stats[1]) if stats else None,
+                ram=int(stats[2]) if stats else None)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def reply(self, data, kind='application/json', status=200):
+        self.send_response(status)
+        if isinstance(data, dict):
+            data = json.dumps(data, ensure_ascii=False).encode()
+        if len(data) > 2000 and 'gzip' in self.headers.get('Accept-Encoding', ''):
+            data = gzip.compress(data, compresslevel=2)
+            self.send_header('Content-Encoding', 'gzip')
+        self.send_header('Content-Type', kind+'; charset=utf-8')
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.end_headers()
+        self.wfile.write(data)
+
+    def allowed(self):
+        host = f'127.0.0.1:{self.server.server_port}'
+        return self.headers.get('Host') == host and self.headers.get('Origin', 'http://'+host) == 'http://'+host
+
+    def do_GET(self):
+        if not self.allowed():
+            return self.send_error(403)
+        self.server.last = time.monotonic()
+        if self.path == '/health':
+            return self.reply(IDENTITY, 'text/plain')
+        if self.path not in STATIC:
+            return self.send_error(404)
+        name, kind = STATIC[self.path]
+        self.reply((HERE / name).read_bytes(), kind)
+
+    def do_POST(self):
+        if not self.allowed() or self.path != '/parse' or self.headers.get_content_type() != 'application/json':
+            return self.send_error(403)
+        self.server.last = time.monotonic()
+        try:
+            size = int(self.headers.get('Content-Length', '0'))
+            if not 0 < size <= 4096:
+                raise ValueError
+            body = json.loads(self.rfile.read(size))
+            sentence = body['sentence']
+            rank = body.get('rank')
+            if rank is not None and (type(rank) != int or not 1 <= rank <= LIMIT):
+                raise ValueError
+            if not isinstance(sentence, str) or not 0 < len(sentence.strip()) <= 320 or any(ord(c)<32 for c in sentence):
+                raise ValueError
+        except (ValueError, TypeError, KeyError):
+            return self.reply(dict(error='Bitte einen Satz mit höchstens 320 Zeichen eingeben.'), status=400)
+        if not LOCK.acquire(False):
+            return self.reply(dict(error='ACE bearbeitet gerade einen anderen Satz.'), status=409)
+        try:
+            result = parse(sentence.strip(), rank)
+        except subprocess.TimeoutExpired:
+            return self.reply(dict(error='Zeitlimit von 45 Sekunden erreicht. Bitte kürze den Satz.'), status=422)
+        except RuntimeError as e:
+            return self.reply(dict(error=str(e)), status=422)
+        except (OSError, ValueError, TypeError, IndexError, StopIteration, RecursionError):
+            return self.reply(dict(error='Parserausgabe nicht lesbar. Bitte ACE mit --report-both neu bauen.'), status=500)
+        finally:
+            LOCK.release()
+        self.reply(result)
+
+
+def main():
+    options = argparse.ArgumentParser()
+    options.add_argument('--open', action='store_true')
+    options.add_argument('--port', type=int, default=PORT)
+    args = options.parse_args()
+    url = f'http://127.0.0.1:{args.port}/'
+    try:
+        server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
+    except OSError:
+        if args.open and urllib.request.urlopen(url+'health', timeout=3).read(100) == IDENTITY:
+            webbrowser.open(url)
+            return
+        raise
+    if not all((BUILD / name).is_file() for name in ('ace', 'gg.dat')):
+        raise SystemExit('Missing build/ace or build/gg.dat')
+    print(url, flush=True)
+    if args.open:
+        threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+    server.timeout = 10
+    server.last = time.monotonic()
+    with server:
+        while time.monotonic() - server.last < 1800:
+            server.handle_request()
+
+
+if __name__ == '__main__':
+    main()

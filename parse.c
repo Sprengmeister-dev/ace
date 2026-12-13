@@ -344,6 +344,26 @@ void	halftime_analysis()
 //int		wcap[1024];
 char	current_sentence[10240] = "(not initialized)";
 int didsent;
+int feature_rank = 0;
+static int reading_number;
+
+// One LUI-style feature structure per derivation node, in preorder.
+// Shared values retain ACE's local coindex tags within each structure.
+static void write_features(struct hypothesis *h)
+{
+	extern int dag_print_style;
+	int old_style = dag_print_style;
+	dag_print_style = 0;
+	int size = snprint_dg(NULL, 0, h->dg);
+	char *buf = malloc(size + 1);
+	if(!buf)exit(EXIT_FAILURE);
+	snprint_dg(buf, size + 1, h->dg);
+	printf("AVM %d %s\n", h->eid, buf);
+	free(buf);
+	dag_print_style = old_style;
+	for(int i = 0; i < h->edge->have; i++)
+		write_features(h->rhslist[i]);
+}
 int	show_probability = 0;
 
 int	prepare_parse_chart(struct lattice	*token_chart, struct lattice	*lexical_chart)
@@ -401,9 +421,15 @@ int parse_show_result(struct hypothesis	*hyp, struct mrs	*mrs, double	prob)
 			mrs_end = " ; ";
 			print_mrs(mrs);
 			extern int report_labels;
-			char	*dstr = report_labels?hypothesis_to_labelled_tree_string(hyp):hypothesis_to_dstring(hyp);
+			char	*dstr = report_labels == 1 ? hypothesis_to_labelled_tree_string(hyp) : hypothesis_to_dstring(hyp);
 			fflush(stdout);
-			puts(dstr);
+			if(report_labels == 2)
+			{
+				char *labels = hypothesis_to_labelled_tree_string(hyp);
+				printf("%s\t%s\n", dstr, labels);
+				free(labels);
+			}
+			else puts(dstr);
 			fflush(stdout);
 			mrs_end = "\n";
 			/*extern int saved_termerr;
@@ -414,6 +440,13 @@ int parse_show_result(struct hypothesis	*hyp, struct mrs	*mrs, double	prob)
 			free(dstr);
 		}
 		else print_mrs(mrs);
+	}
+	if(feature_rank && ++reading_number == feature_rank)
+	{
+		char *check = hypothesis_to_dstring(hyp);
+		printf("UDF %s\n", check);
+		free(check);
+		write_features(hyp);
 	}
 	if(parse_callback)
 		parse_callback(hyp, mrs);
@@ -614,6 +647,7 @@ extern int	enable_ubertagging;
 	else if(!do_itsdb && !lui_mode)
 	{
 		didsent = 0;
+		reading_number = 0;
 		if(chart_size>0)
 			num_parses = iterate_cell_root_hypotheses(&cells[chart_size-1], parse_show_result, best_only);
 		else num_parses = 0;
