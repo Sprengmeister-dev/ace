@@ -547,6 +547,13 @@ function meaningMap(m,{withLedger=true}={}){
  const cases={n:actor,a:L('Wen oder was?','Whom or what?'),d:L('Wem?','To whom?'),g:L('Wessen?','Whose?')};
  const passiveOf=v=>rels.find(r=>r.name==='parg_d_rel'&&r.ARG1===v.ARG0);
  const roleLabel=(v,n)=>{
+  // The two accusatives of fragen have different roles even when
+  // extraction, scrambling or passive changes their surface order.
+  if(v.lemma==='fragen'&&v.pos==='v'){
+   if(n===2&&['n-a-a-haben','n-a-h-haben','n-a-nach-haben'].includes(v.frame))
+    return L('Befragte Person','Who was asked');
+   if(n===3&&v.frame==='n-a-a-haben')return L('Frageinhalt','What was asked');
+  }
   if(passiveOf(v)&&n===1)return L('Von wem?','By whom?');
   if(passiveOf(v)?.ARG2===v['ARG'+n])return L('Wer oder was?','Who or what?');
   if((v.frame.startsWith('modal')||v.frame.startsWith('result-'))&&n===1)return actor;

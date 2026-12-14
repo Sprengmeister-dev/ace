@@ -36,7 +36,9 @@ const edge='Karl tritt für die grosse und Heinz tritt für die kleine Lösung e
 const edgeCP='Ich glaube, dass Karl für die große und du glaubst, dass Heinz für die kleine Lösung eintritt.';
 const distinct='Er hat das Buch gekauft und sie die Zeitung gelesen.';
 const stress='Ich glaube, dass Karl für die große und Maria glaubt, dass Heinz für die kleine Lösung eintritt.';
-const samples=[stress,chain,seriesFinal,seriesShared,objSeries,seriesAux,cluster,edge,edgeCP,distinct,wine,lastGap,lastBoth,sgf,mixedOrder,splitVP,splitNP,transfer,threeGap,mixed,gap,perfGap,shared,tail,explicit,main,dual,nested,wh,ordinary,joined,modal,passive,complex,embedded,participle,repeated];
+const pronouns='Ich glaube, dass Karl für die große und sie glaubt, dass er für die kleine Lösung eintritt.';
+const orEdge=edge.replace(' und ',' oder ');
+const samples=[pronouns,orEdge,stress,chain,seriesFinal,seriesShared,objSeries,seriesAux,cluster,edge,edgeCP,distinct,wine,lastGap,lastBoth,sgf,mixedOrder,splitVP,splitNP,transfer,threeGap,mixed,gap,perfGap,shared,tail,explicit,main,dual,nested,wh,ordinary,joined,modal,passive,complex,embedded,participle,repeated];
 const script=`
 import json,sys
 from server import parse
@@ -117,6 +119,26 @@ function checkParallel(s){
  return order[0]-1;
 }
 assert.equal(checkParallel(edge),edgeIndex);
+for(const s of [stress,pronouns,edgeCP,edge,orEdge]){
+ const [root]=rows[s].find(([, ,udf])=>/ coord-(particle|verbal)-edge /.test(udf));
+ const original=nodes(root),snapshot=JSON.stringify(root);
+ const coord=original.find(n=>/^coord-(particle|verbal)-edge$/.test(n.rule));
+ const groups=Array.from(app.coordinationGroups(coord,words));
+ assert.deepEqual(groups.map(g=>g.display||g.word||g.label),['S',s===orEdge?'oder':'und','S',coord.children[1].word||coord.children[1].label]);
+ assert.equal(groups[3],coord.children[1]);
+ assert.deepEqual(groups.flatMap(leaves),leaves(coord));
+ const projected=groups.flatMap(nodes).filter(n=>n.label==='COORD-ELL');
+ const labels=coord.rule==='coord-verbal-edge'?['S','VP','CP','S · V ∅']:['S','VP'];
+ assert.deepEqual(projected.map(n=>n.display),[...labels,...labels]);
+ for(const n of projected){
+  assert.ok(original.includes(n.source));
+  assert.equal(words(n),words(n.source));
+  assert.equal(n.start,n.source.start);
+  assert.equal(n.end,n.source.end);
+ }
+ assert.equal(JSON.stringify(root),snapshot);
+}
+assert.deepEqual(cardsFor(pronouns,checkParallel(pronouns)).map(c=>c[0]),['Ich','Karl','sie','er']);
 assert.deepEqual(cardsFor(stress,checkParallel(stress)).map(c=>c[0]),['Ich','Karl','Maria','Heinz']);
 assert.equal(rows[main].length,4);
 for(const i of rows[main].keys()){

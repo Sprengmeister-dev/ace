@@ -1,0 +1,434 @@
+GG 1321 | 21 | Valence of fragen and interrogative complements
+Modified by Nicolai Kilian on 2026-12-14.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index fb635a8..bcf14f7 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1320)")
++(defparameter *grammar-version* "GG (1321)")
+diff --git a/le-types.tdl b/le-types.tdl
+index 10dcac8..069c8b8 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -2359,6 +2359,32 @@ np-int-clause-np-particle-verb-le :=
+ 					    ].
+ 
+ 
++;;; A question does not confer a result state on the addressee.
++;;; The passive is independent of secondary predication with haben.
++ask-nominal-le := verb-reg-subj-lex &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX
++    [ --STATE.--STATE-OK -,
++      --DASS-HOST [ --DASS-ADJ modified, --DASS-REQ + ] ] ].
++
++ask-one-np-le := ask-nominal-le & trans-nerg-str-verb-le.
++ask-two-np-le := ask-nominal-le & ditrans-nerg-verb-le.
++
++;;; An addressee and an embedded question. The same clause type as
++;;; fragen without an addressee selects both ob and interrogative wh.
++np-acc-int-clause-verb-le := subcat-closed-verb-lex &
++  verb-reg-subj-lex & reg-ocomp-comp-lex &
++  [ SYNSEM log-subj-nerg-ditrans-verb-synsem & aux-haben-verb-synsem &
++           no-particle-verb-synsem & main-verb-synsem-sem &
++    [ LOC [ CAT [ SUBJ < saturated-ref-comp-noun-synsem &
++                            [ LOC.CONT.HOOK.INDEX #speaker ] >,
++                  SUBCAT <! int-clause-synsem & [ LOC.CONT.HOOK.LTOP #question ],
++                            saturated-ref-comp-noun-synsem &
++                            [ LOC [ CAT [ HEAD.CAS struc-acc, GF gf-obj ],
++                                    UNIAGR a-n-g & [ CAS struc-acc ],
++                                    CONT.HOOK.INDEX #hearer & non_refl_ind &
++                                          [ SORT agentive & [ --ASK.--ASK-TARGET + ], --FREE-OBJECT + ] ] ] !> ],
++            CONT.KEY [ ARG1 #speaker, ARG2 #hearer, ARG3 #question ] ] ] ].
++
+ np-np-scomp-verb-le :=
+ 		      np-np-scomp-verb-lex & 
+ 		      reg-ocomp-comp-lex &
+diff --git a/lexicon.tdl b/lexicon.tdl
+index 5bcacfb..2db85df 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -108035,6 +108035,7 @@ einigermassen_sadx-var := intersect-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ einiges-qnp := quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-TARGET - ] &
+  [ MORPH.LIST.FIRST.STEM < "einiges" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_indef_q_rel",
+                     KEYAGR nda-s-n,
+@@ -128172,12 +128173,14 @@ etwaig-isect-att := adj-non-prd-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ etwas-adv := intersect-a-adv-v-grad-part-le &
++ [ SYNSEM.LOC.CAT.HEAD.MOD.LOC.CONT.HOOK.INDEX.SORT.--AMOUNT-MOD + ] &
+  [ MORPH.LIST.FIRST.STEM < "etwas" >,
+    SYNSEM.LKEYS [ KEYREL "_etwas_a_rel",
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ etwas-qnp := quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-TARGET - ] &
+  [ MORPH.LIST.FIRST.STEM < "etwas" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_indef_q_rel",
+                     KEYAGR nda-s-n,
+@@ -145400,6 +145403,7 @@ folgendermassen-adv := intersect-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ folgendes := quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-TARGET - ] &
+  [ MORPH.LIST.FIRST.STEM < "folgendes" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_indef_q_rel",
+                     KEYAGR nda-s-n,
+@@ -147700,12 +147704,36 @@ fragebogen-n := count-noun-le &
+                     MCLASS nclass-2_+u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;;; A single overt accusative can be the addressee or the content.
++;;; Keep the omitted role implicit. No optional object duplicates
++;;; the intransitive or the frames with selected PP and clause.
++fragen-np := ask-one-np-le &
++ [ SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-REL -,
++   MORPH.LIST.FIRST.STEM < "frag" >,
++   SYNSEM.LKEYS [ --COMPOPT -, --SUBJOPT -,
++                  KEYFORM haben-auxf, KEYREL "_fragen_v_n-a-haben_rel",
++                  KEYSORT asking_sit, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; The structural accusative denotes the addressee. The question
++;;; retains lexical accusative under passivization.
++fragen-double := ask-two-np-le &
++ [ SYNSEM.LOC.CAT [ SUBJ.FIRST.LOC.CONT.HOOK.INDEX.PNG #png,
++                    SUBCAT.LIST.REST.FIRST.--LOCAL-BINDER #png ],
++   MORPH.LIST.FIRST.STEM < "frag" >,
++   SYNSEM.LKEYS [ --COMPOPT -, --OCOMPAGR a-n-g, --OCOMPOPT -, --SUBJOPT -,
++                  --COMPSORT agentive & [ --ASK.--ASK-TARGET + ],
++                  --OCOMPSORT.--ASK.--ASK-CONTENT +,
++                  KEYREL "_fragen_v_n-a-a-haben_rel",
++                  KEYSORT asking_sit, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ fragen-i-var-itr := intrans-nerg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "frag" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYFORM haben-auxf,
+                     KEYREL "_fragen-nach_v_n-haben_rel",
+-                    KEYSORT communicat_sit,
++                    KEYSORT asking_sit,
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+@@ -147714,7 +147742,7 @@ fragen-int-i := np-int-clause-verb-le &
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+                     KEYREL "_fragen_v_n-h-haben_rel",
+-                    KEYSORT communicat_sit,
++                    KEYSORT asking_sit,
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+@@ -147723,7 +147751,7 @@ fragen-refl-int-i := np-refl-int-clause-verb-le &
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+                     KEYREL "_fragen_v_refl-haben_rel",
+-                    KEYSORT communicat_sit,
++                    KEYSORT asking_sit,
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+@@ -147735,7 +147763,7 @@ fragen-um-v-3644 := np-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYFORM haben-auxf,
+                     KEYREL "_fragen_v_n-um-haben_rel",
+-                    KEYSORT communicat_sit,
++                    KEYSORT asking_sit,
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+@@ -147747,7 +147775,7 @@ fragen_nach-op-var := np-pp-verb-le &
+                     --SUBJOPT -,
+                     KEYFORM haben-auxf,
+                     KEYREL "_fragen_v_n-nach-haben_rel",
+-                    KEYSORT communicat_sit,
++                    KEYSORT asking_sit,
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+@@ -147759,19 +147787,18 @@ fragen_nach-p-var := np-np-acc-pp-verb-le &
+                     --OCOMPOPT -,
+                     --SUBJOPT -,
+                     KEYREL "_fragen_v_n-a-nach-haben_rel",
+-                    KEYSORT communicat_sit,
++                    KEYSORT asking_sit,
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-fragen_np-ob-s := np-np-scomp-verb-le &
++fragen-np-int := np-acc-int-clause-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "frag" >,
+    SYNSEM.LKEYS [ --COMPAGR a-n-g,
+                     --COMPOPT -,
+-                    --OCOMPFORM ob-cf,
+                     --OCOMPOPT -,
+                     --SUBJOPT -,
+                     KEYREL "_fragen_v_n-a-h-haben_rel",
+-                    KEYSORT communicat_sit,
++                    KEYSORT asking_sit,
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+@@ -204922,6 +204949,7 @@ ihm-pis := pers-pron-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ihn-pis := pers-pron-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-CONTENT - ] &
+  [ MORPH.LIST.FIRST.STEM < "ihn" >,
+    SYNSEM.LKEYS [ KEYAGR a-s-m,
+                     KEYAGR2 3-n-g,
+@@ -212966,6 +212994,7 @@ irgend-etwas-pis := unflex-det-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ irgend-etwas-qnp := quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-TARGET - ] &
+  [ MORPH.LIST.FIRST.STEM < "irgend", "etwas" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_irgendein_q_rel",
+                     KEYAGR nda-s-n,
+@@ -213000,6 +213029,7 @@ irgendetwas-pis := unflex-det-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ irgendetwas-qnp := quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-TARGET - ] &
+  [ MORPH.LIST.FIRST.STEM < "irgendetwas" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_irgendein_q_rel",
+                     KEYAGR nda-s-n,
+@@ -213018,6 +213048,7 @@ irgendjemand-n := count-noun-le &
+ 
+ irgendjemand-qnp := base-quantifier-np-le &
+  [ SYNSEM.--ADDRESS imp-someone ] &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-CONTENT - ] &
+  [ MORPH.LIST.FIRST.STEM < "irgendjemand" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_indef_q_rel",
+                     KEYAGR nda-s-n,
+@@ -213044,6 +213075,7 @@ irgendwas-pis := unflex-det-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ irgendwas-qnp := quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-TARGET - ] &
+  [ MORPH.LIST.FIRST.STEM < "irgendwas" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_irgendein_q_rel",
+                     KEYAGR na-s-n,
+@@ -216124,6 +216156,7 @@ jeder-flex-qnp := flex-quantifier-np-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ jedermann-qnp := quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-CONTENT - ] &
+  [ MORPH.LIST.FIRST.STEM < "jedermann" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_all_q_rel",
+                     KEYAGR nda-s-n,
+@@ -216295,6 +216328,7 @@ jemals-scopal := scopal-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ jemand-flex-qnp := flex-quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-CONTENT - ] &
+  [ MORPH.LIST.FIRST.STEM < "jemand" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_indef_q_rel",
+                     KEYAGR c-n-g,
+@@ -216303,6 +216337,7 @@ jemand-flex-qnp := flex-quantifier-np-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ jemand-qnp := base-quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-CONTENT - ] &
+  [ SYNSEM.--ADDRESS imp-someone ] &
+  [ MORPH.LIST.FIRST.STEM < "jemand" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_indef_q_rel",
+@@ -297318,6 +297353,7 @@ nichtregierungsorganisation-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ nichts-qnp := quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-TARGET - ] &
+  [ MORPH.LIST.FIRST.STEM < "nichts" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_kein_q_rel",
+                     KEYAGR na-s-n,
+@@ -298072,6 +298108,7 @@ niemand-d := det-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ niemand-flex-qnp := flex-quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-CONTENT - ] &
+  [ MORPH.LIST.FIRST.STEM < "niemand" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_kein_q_rel",
+                     KEYAGR nda-s-m,
+@@ -298080,6 +298117,7 @@ niemand-flex-qnp := flex-quantifier-np-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ niemand-qnp := quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-CONTENT - ] &
+  [ MORPH.LIST.FIRST.STEM < "niemand" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_kein_q_rel",
+                     KEYAGR nda-s-m,
+@@ -298597,6 +298635,7 @@ nivellierung-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ nix-qnp := quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-TARGET - ] &
+  [ MORPH.LIST.FIRST.STEM < "nix" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_kein_q_rel",
+                     KEYAGR nda-s-n,
+@@ -376703,6 +376742,7 @@ sibylle-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ sich-pis := refl-pers-pron-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-CONTENT - ] &
+  [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--COURSE - ] &
+  [ MORPH.LIST.FIRST.STEM < "sich" >,
+    SYNSEM.LKEYS [ KEYAGR da-n-g,
+@@ -377478,6 +377518,7 @@ sids-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ sie-pis-fem := pers-pron-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-CONTENT - ] &
+  [ SYNSEM.--CASE-CUE - ] &
+  [ MORPH.LIST.FIRST.STEM < "sie" >,
+    SYNSEM.LKEYS [ KEYAGR na-n-g,
+@@ -377488,6 +377529,7 @@ sie-pis-fem := pers-pron-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ sie-pis-pl := pers-pron-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-CONTENT - ] &
+  [ SYNSEM.--CASE-CUE - ] &
+  [ MORPH.LIST.FIRST.STEM < "sie" >,
+    SYNSEM.LKEYS [ KEYAGR na-n-g,
+@@ -381213,6 +381255,7 @@ soetwas-pis := unflex-det-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ soetwas-qnp := quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-TARGET - ] &
+  [ MORPH.LIST.FIRST.STEM < "soetwas" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_indef_q_rel",
+                     KEYAGR nda-s-n,
+@@ -383992,6 +384035,7 @@ sowas-pis := unflex-det-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ sowas-qnp := quantifier-np-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-TARGET - ] &
+  [ MORPH.LIST.FIRST.STEM < "sowas" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_indef_q_rel",
+                     KEYAGR nda-s-n,
+@@ -473247,12 +473291,14 @@ warze-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ was-adv := intersect-a-adv-v-grad-part-le &
++ [ SYNSEM.LOC.CAT.HEAD.MOD.LOC.CONT.HOOK.INDEX.SORT.--AMOUNT-MOD + ] &
+  [ MORPH.LIST.FIRST.STEM < "was" >,
+    SYNSEM.LKEYS [ KEYREL "etwas",
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ was-qnp := quantifier-np-top-_le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-TARGET - ] &
+  [ MORPH.LIST.FIRST.STEM < "was" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_indef_q_rel",
+                     KEYAGR nda-s-n,
+@@ -478160,6 +478206,7 @@ wem-rp := unflex-rel-pron-np-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ wen-qnp := quantifier-np-top-_le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-CONTENT - ] &
+  [ MORPH.LIST.FIRST.STEM < "wen" >,
+    SYNSEM.LKEYS [ ALTKEYREL "_indef_q_rel",
+                     KEYAGR a-s-m,
+diff --git a/ont.tdl b/ont.tdl
+index e354112..26e8f99 100644
+--- a/ont.tdl
++++ b/ont.tdl
+@@ -17,7 +17,11 @@ relsort := sem-sort.
+ ;;; In the narrowly marked speech frames, people, information and fields
+ ;;; default to topics. Other sorts allow a source, path or channel reading.
+ ;;; Leave this open on the supertype. The test runs at adjunct attachment.
+-ontology := relsort & [ --FRAME-GROUND bool, --COURSE bool, --CLAIM bool, --OCCURRENCE bool ].
++ontology := relsort & [ --FRAME-GROUND bool, --COURSE bool, --CLAIM bool, --OCCURRENCE bool, --ASK *top*, --AMOUNT-MOD bool ].
++
++;;; Private restrictions on nominal arguments of fragen. A missing
++;;; value leaves the interpretation open for lexically underspecified NPs.
++ask-selection := *avm* & [ --ASK-CONTENT bool, --ASK-TARGET bool, --ASK-REL bool ].
+ 
+ 
+ anything := ontology.
+@@ -155,7 +159,7 @@ mass-time := mass & time.
+ count-time := count & time.
+ 
+ object := abstr_object_poly & inst_object_poly & ilcp_object_poly & ngloc_object_poly.
+-location := entity & time_location_poly.
++location := [ --ASK.--ASK-CONTENT - ] & entity & time_location_poly.
+ 
+ 
+ mass-location := mass & location.
+@@ -187,10 +191,10 @@ mass-nongeo_location := mass-location & nongeo_location.
+ non-mass-nongeo_location := non-mass-location & nongeo_location.
+ 
+ 
+-agentive := object & abstr_agentive_poly.
++agentive := [ --ASK.--ASK-CONTENT - ] & object & abstr_agentive_poly.
+ 
+ non-agentive-object := object & non-agentive-entity.
+-thing := non-agentive-object & abstr_thing_poly & act_thing_poly & ngloc_thing_poly & thing_time_poly & info_thing_poly.
++thing := [ --ASK.--ASK-CONTENT - ] & non-agentive-object & abstr_thing_poly & act_thing_poly & ngloc_thing_poly & thing_time_poly & info_thing_poly.
+ 
+ mass-thing := thing & mass.
+ 
+@@ -306,3 +310,7 @@ exclusive-adj := relational-adj.
+ 
+ 
+ 
++
++;;; A quantity word can express question content or modify another
++;;; predicate (etwas spaeter). Asking itself has no such degree scale.
++asking_sit := communicat_sit & [ --AMOUNT-MOD - ].
+diff --git a/schemata.tdl b/schemata.tdl
+index 6fadeb0..ba5a471 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -431,7 +431,8 @@ wh-np-h := wh-h-rule-type &
+ 
+ rel-clause := extraction-rel-clause-rule-type.
+ 
+-int-clause := extraction-int-clause-rule-type.
++;;; Like ob, an immediately selected wh clause has a direct parse.
++int-clause := extraction-int-clause-rule-type & [ SYNSEM.--DIRECT-CP - ].
+ 
+ coord :=
+         [ SYNSEM.--CASE-CUE #cue, ARGS.FIRST.SYNSEM.--CASE-CUE #cue ] &
+@@ -566,7 +567,11 @@ recursive-ev-coord-none :=
+ 			     ARGS <[SYNSEM.LOC.CONT.HOOK.INDEX [E.TENSE none]],
+ 				   [SYNSEM.LOC.CONT.HOOK.INDEX [E.TENSE none]]>].
+ 
++;;; An implicit list preserves whether the item after its comma
++;;; is a projected free relative. Explicit und/oder is independent.
+ recursive-nom-coord :=
++    [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--ASK.--ASK-REL #rel,
++      ARGS.REST.FIRST.RESTR-COLL.REL-CLAUSE-PROJ #rel ] &
+ 		      recursive-nom-coord-punct-rule-type.
+ pos-es :=
+ 	 pos-es & 
+diff --git a/types.tdl b/types.tdl
+index a272ce3..a17fcc5 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -7452,9 +7452,9 @@ fin-coord-lex :=
+ ;;; Their semantic sorts, agreement and referents remain independent.
+ nom-coord-lex :=
+                 [ SYNSEM.LOC.CONT.KEY
+-                    [ ARG0.SORT [ --CLAIM #c, --OCCURRENCE #o ],
+-                      L-INDEX.SORT [ --CLAIM #c, --OCCURRENCE #o ],
+-                      R-INDEX.SORT [ --CLAIM #c, --OCCURRENCE #o ] ] ] &
++                    [ ARG0.SORT [ --CLAIM #c, --OCCURRENCE #o, --ASK [ --ASK-CONTENT #q, --ASK-TARGET #t ] ],
++                      L-INDEX.SORT [ --CLAIM #c, --OCCURRENCE #o, --ASK [ --ASK-CONTENT #q, --ASK-TARGET #t ] ],
++                      R-INDEX.SORT [ --CLAIM #c, --OCCURRENCE #o, --ASK [ --ASK-CONTENT #q, --ASK-TARGET #t ] ] ] ] &
+                 coord-lex &
+ 		[synsem.loc [cat [head.spec.loc.cont.hook [index #lind & [mass-unit #mu]],
+ 				  subcat <! [loc.cont.hook [index #rind & [mass-unit #mu]]] !>], 

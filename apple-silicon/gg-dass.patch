@@ -1,0 +1,325 @@
+GG 1320 | 20 | Licensing free dass clauses with belief predicates
+Modified by Nicolai Kilian on 2026-12-14.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/le-types.tdl b/le-types.tdl
+index 660378c..10dcac8 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -220,11 +220,16 @@ basic-intersect-adv-le :=
+ 
+ ;; Attach a local adjectival modifier to the AP before raising.
+ ;; A fronted temporal predicate supplies no local manner host.
+-intersect-adv-le := basic-intersect-adv-le &
++local-intersect-adv-le := basic-intersect-adv-le &
+    [ SYNSEM [ LKEYS.MCLASS.--POST-CLASS #post,
+               LOC [ CAT.HEAD.--POST-TIME #post,
+                     --LOCAL-HOST._V1-HD.--ADJ-PRD - ] ] ].
+ 
++;;; Bare manner and frequency adverbs preserve the current value.
++;;; A degree modifier may still license the larger phrase (so fest).
++intersect-adv-le := local-intersect-adv-le &
++   [ SYNSEM [ --DASS-CUE #cue, LOC.CAT.HEAD.MOD.--DASS-CUE #cue ] ].
++
+ intersect-adv-abbrev-le := basic-intersect-adv-le &
+ 			   dotted_sign.
+ 
+@@ -241,6 +246,7 @@ iterative-adv-le := iterative-adv-lex &
+ ;; A fronted modifier needs the gap on the raised projection instead.
+ ;; Keep the block on verbal predicates where a lower gap is available.
+ basic-temp-adv-le :=
++                     [ SYNSEM [ --DASS-CUE #cue, LOC.CAT.HEAD.MOD.--DASS-CUE #cue ] ] &
+                      [ SYNSEM.LOC [ --LOCAL-HOST._V1-HD.PRD -,
+                                     CAT.HEAD.MOD.LOC.CAT.HEAD._V1-HD.--VERBAL-PRD - ] ] &
+ 		     intersect-adv-lex &
+diff --git a/lex-rule-types.tdl b/lex-rule-types.tdl
+index 8cc28d3..547ef5a 100644
+--- a/lex-rule-types.tdl
++++ b/lex-rule-types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -1589,6 +1589,7 @@ incoh-to-coh-lrule := incoh-to-coh-transport-rule &
+ 
+ 
+ reorder-lrule :=
++    [ SYNSEM.--DASS-CUE #cue, ARGS.FIRST.SYNSEM.--DASS-CUE #cue ] &
+ 		headed-unary-rule & 
+ 		[synsem verb-synsem & 
+ 			[loc [ erg #erg,
+diff --git a/lex-rules.tdl b/lex-rules.tdl
+index c932c03..f8b4e01 100644
+--- a/lex-rules.tdl
++++ b/lex-rules.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -9,7 +9,7 @@
+ 
+ ;;; Copyright: DFKI GmbH
+ 
+-fin-lrule := fin-lrule.
++fin-lrule := fin-lrule & [ SYNSEM.--DASS-CUE - ].
+ 
+ unpers-silr-lrule := unpers-SILR-lrule-type & 
+ 		     [synsem.loc.cont.hook.index.e #e,
+@@ -23,7 +23,7 @@ imp-addr-silr := imp-addr-silr-type.
+ 
+ non-fin-silr-lrule := non-fin-SILR-lrule.
+ 
+-perfective-non-fin-lrule := perfective-non-fin-lrule.
++perfective-non-fin-lrule := perfective-non-fin-lrule & [ SYNSEM.--DASS-CUE - ].
+ 
+ tensed-non-fin-lrule := tensed-non-fin-lrule.
+ 
+@@ -133,6 +133,7 @@ unpers-passiv-lrule :=
+ 
+ 
+ prd-secondary-predication-lrule :=
++    [ SYNSEM [ --DASS-CUE #cue, LOC.CAT.HEAD.MOD.--DASS-CUE #cue ] ] &
+ 			      secondary-predication-lrule &
+ 			      [ARGS <[SYNSEM adj-prd-synsem & [LOC.CAT.HEAD [PRD +]]]>].
+ 
+diff --git a/lexicon.tdl b/lexicon.tdl
+index 102dc25..5bcacfb 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -86816,11 +86816,12 @@ dass-comp := prop-non-mod-comp-le &
+ 		  MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-;;; Free final/consecutive "dass" follows a complete predicate. Only
+-;;; this use checks for additional modification on a stative host.
++;;; Selected clauses do not need a degree correlate. Free dass on a
++;;; belief predicate requires a potential result trigger in its projection.
+ dass-mod := mod-and-vlast-clause-le &
+- [ SYNSEM.LOC.CAT.HEAD.MOD.LOC
+-     [ CAT.SUBCAT.LIST <>, ADJUNCTION #a, CONT.HOOK.INDEX.--DASS-HOST #a ] ] &
++ [ SYNSEM.LOC.CAT.HEAD.MOD
++     [ --DASS-CUE #cue, LOC [ CAT.SUBCAT.LIST <>, ADJUNCTION #a,
++                              CONT.HOOK.INDEX.--DASS-HOST [ --DASS-ADJ #a, --DASS-REQ #cue ] ] ] ] &
+  [ MORPH.LIST.FIRST.STEM < "dass" >,
+    SYNSEM.LKEYS [ KEYREL "dass_final",
+                     MCLASS pclass ],
+@@ -90268,7 +90269,7 @@ derart-adv := pre-grad-adv-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-derartig-isect := intersect-adv-le &
++derartig-isect := local-intersect-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "derartig" >,
+    SYNSEM.LKEYS [ KEYREL "_derartig_a_rel",
+                     MCLASS aclass ],
+@@ -90387,7 +90388,7 @@ derlei-isect := intersect-adv-le &
+                     MCLASS aclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-dermassen-sa := intersect-adv-le &
++dermassen-sa := local-intersect-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "dermaßen" >,
+    SYNSEM.LKEYS [ KEYREL "_dermaßen_a_rel",
+                     MCLASS pclass ],
+@@ -172314,7 +172315,7 @@ glauben-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ glauben-tr-dat-var := trans-nerg-lex-verb-le &
+- [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST modified ] &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST [ --DASS-ADJ modified, --DASS-REQ + ] ] &
+  [ MORPH.LIST.FIRST.STEM < "glaub" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     --COMPOPT -,
+@@ -172328,7 +172329,7 @@ glauben-tr-dat-var := trans-nerg-lex-verb-le &
+ ;;; An accusative denotes what is believed. A personal source is dative.
+ ;;; Leave the source, clausal complement and prepositional frames independent.
+ glauben-tr-var := trans-nerg-str-verb-le &
+- [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST modified ] &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST [ --DASS-ADJ modified, --DASS-REQ + ] ] &
+  [ SYNSEM.LOC [ CAT.SUBCAT.LIST.FIRST.LOC.CONT.HOOK.INDEX.SORT.--CLAIM +,
+                 CONT.RELS cc-selection & [ --SECOND-THEME.LOC.CONT.HOOK.INDEX.SORT.--CLAIM + ] ] ] &
+  [ MORPH.LIST.FIRST.STEM < "glaub" >,
+@@ -172343,7 +172344,7 @@ glauben-tr-var := trans-nerg-str-verb-le &
+ ;;; The source and the content may both be overt. Neither is optional
+ ;;; in these frames, since the shorter frames are independent entries.
+ glauben-ditr := ditrans-nerg-verb-le &
+- [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST modified ] &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST [ --DASS-ADJ modified, --DASS-REQ + ] ] &
+  [ SYNSEM.LOC [ CAT.SUBCAT.LIST.REST.FIRST.LOC.CONT.HOOK.INDEX.SORT.--CLAIM +,
+                 CONT.RELS cc-selection & [ --SECOND-THEME.LOC.CONT.HOOK.INDEX.SORT.--CLAIM + ] ],
+    MORPH.LIST.FIRST.STEM < "glaub" >,
+@@ -172353,7 +172354,7 @@ glauben-ditr := ditrans-nerg-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ glauben-source-clause := np-scomp-v2-np-verb-le &
+- [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST modified ] &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST [ --DASS-ADJ modified, --DASS-REQ + ] ] &
+  [ MORPH.LIST.FIRST.STEM < "glaub" >,
+    SYNSEM.LKEYS [ --COMPOPT -, --OCOMPAGR d-n-g, --OCOMPOPT -, --SUBJOPT -,
+                    KEYREL "_glauben_v_n-h-d-haben_rel", KEYSORT mental_sit,
+@@ -172362,12 +172363,14 @@ glauben-source-clause := np-scomp-v2-np-verb-le &
+ 
+ ;;; In "Ich glaubte Peter tot", Peter is the subject of the predication.
+ glauben-raising := object-raising-adj-verb-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST [ --DASS-ADJ modified, --DASS-REQ + ] ] &
+  [ MORPH.LIST.FIRST.STEM < "glaub" >,
+    SYNSEM.LKEYS [ KEYREL "_glauben_v_n-h-haben_rel", KEYSORT mental_sit,
+                    MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ glauben-location := object-raising-location-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST [ --DASS-ADJ modified, --DASS-REQ + ] ] &
+  [ MORPH.LIST.FIRST.STEM < "glaub" >,
+    SYNSEM.LKEYS [ KEYREL "_glauben_v_n-h-haben_rel", KEYSORT mental_sit,
+                    MCLASS vclass-reg_+g ],
+@@ -172380,7 +172383,7 @@ glauben-correlate := correlate-clause-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ glauben-var := np-scomp-v2-nerg-verb-le &
+- [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST modified ] &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST [ --DASS-ADJ modified, --DASS-REQ + ] ] &
+  [ MORPH.LIST.FIRST.STEM < "glaub" >,
+    SYNSEM.LKEYS [ --COMPFORM dass-v2-cf,
+                     --COMPOPT -,
+@@ -372386,6 +372389,7 @@ sehr-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ sehr_sadx-adv := intersect-a-adv-v-grad-part-le &
++ [ SYNSEM [ --DASS-CUE #cue, LOC.CAT.HEAD.MOD.--DASS-CUE #cue ] ] &
+  [ SYNSEM.LOC.CAT.HEAD.MOD.LOC.--COMPARISON *undef* ] &
+  [ MORPH.LIST.FIRST.STEM < "sehr" >,
+    SYNSEM.LKEYS [ KEYREL "_sehr_a_rel",
+diff --git a/mrsbasic.tdl b/mrsbasic.tdl
+index 0da8f65..07cd143 100644
+--- a/mrsbasic.tdl
++++ b/mrsbasic.tdl
+@@ -59,6 +59,11 @@ secondary-state := *avm* &
+       --STATE-REQ bool,
+       --STATE-OK bool ].
+ 
++;;; Only events selecting or hosting free dass need this record.
++;;; Avoid a separate feature on every event in the chart.
++free-dass-host := *avm* &
++    [ --DASS-ADJ adjunction, --DASS-REQ bool ].
++
+ event := 
+ 	 ref-ind-or-event & 
+ 	 e-type &
+diff --git a/rule-types.tdl b/rule-types.tdl
+index 80cb94c..006d197 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -737,7 +737,10 @@ inher-ltops := headed-rule &
+ 	       
+ 
+ 
++;;; Arguments and scopal modification preserve any degree correlate.
++;;; In particular, a subject does not by itself license a free dass-clause.
+ super-general-valence-rule-type :=
++    [ SYNSEM.--DASS-CUE #cue, HEAD-DTR.SYNSEM.--DASS-CUE #cue ] &
+ 				  inher-ltops &
+ 				  bin-headed-inher-rule-type & 
+ 				  [synsem [ loc [ _third -,
+@@ -1494,6 +1497,9 @@ general-h-a-rule-type :=
+ ;; Only a locally combined modifier receives this host. A filler
+ ;; linked through SLASH has a MOD target but no local sister here.
+ general-h-isect-rule-type :=
++    ;;; The modifier sees the head through MOD. Neutral classes pass
++    ;;; its existing value, other modifiers may license a result.
++    [ SYNSEM.--DASS-CUE #cue, NON-HEAD-DTR.SYNSEM.--DASS-CUE #cue ] &
+     [ NON-HEAD-DTR.SYNSEM.LOC.CONT.HOOK.INDEX.--FRAME-OK #frame,
+       HEAD-DTR.SYNSEM.LOC.CONT.HOOK.INDEX.--TOPIC-FRAME #frame ] &
+     [ NON-HEAD-DTR.SYNSEM.LOC.--LOCAL-HOST #local,
+@@ -1514,6 +1520,7 @@ general-h-isect-rule-type :=
+ ;;; Scope preserves the controller. An intersective modifier can
+ ;;; instead form a frame adjunct, as in "so gesehen".
+ general-h-scop-rule-type :=
++    [ SYNSEM.--DASS-CUE #cue, HEAD-DTR.SYNSEM.--DASS-CUE #cue ] &
+     [ SYNSEM.LOC.CAT.--SEC-HOST #host,
+       HEAD-DTR.SYNSEM.LOC.CAT.--SEC-HOST #host ] &
+ 			    head-mod-liszt-2-rule &
+@@ -1532,6 +1539,7 @@ general-h-scop-rule-type :=
+ ;;; Need to set lowest handle
+ 
+ v-ini-scop-rule-type :=
++    [ SYNSEM.--DASS-CUE #cue, HEAD-DTR.SYNSEM.--DASS-CUE #cue ] &
+ 		       collect-2-liszt &
+ 		       general-h-a-rule-type & 
+ 		       head-first-rule &
+@@ -2174,6 +2182,7 @@ vc-participle-rule :=
+ 					    ].
+ 
+ vc-head-rule :=
++    [ SYNSEM.--DASS-CUE #cue, HEAD-DTR.SYNSEM.--DASS-CUE #cue ] &
+ 	       vc-rule-type & 
+ 	       head-last-rule &
+ 	       no-commapair-binary-rule-type &
+diff --git a/schemata.tdl b/schemata.tdl
+index c848cf4..6fadeb0 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -316,6 +316,7 @@ v1-term-scop := v_ini_term_scop_rule &
+  [ SYNSEM.--LAST-SCOPE #m, ARGS.FIRST.SYNSEM.--LAST-SCOPE #m ].
+ 
+ subj-slash-intro :=
++ [ SYNSEM.--DASS-CUE #c, HEAD-DTR.SYNSEM.--DASS-CUE #c ] &
+  ;;; Subject extraction adds no modifier. Its input is unmodified.
+  [ SYNSEM [ --DIRECT-CP #v, LOC [ CAT.HEAD.--V-INITIAL #v, ADJUNCTION unmodified ] ] ] &
+  [ SYNSEM.LOC [ SGF.--TAIL #tail, CAT.SUBCAT.LIST #tail ] ] &
+@@ -615,6 +616,7 @@ eps-vcomp-1:= eps-vc-rule-1+ &
+ ;;; The finite auxiliary is in the left bracket. Allow the PP above
+ ;;; this step, where it still modifies the very same event.
+ eps-vcomp-0 := restr-eps-vc-rule &
++    [ SYNSEM.--DASS-CUE #c, ARGS.FIRST.SYNSEM.--DASS-CUE #c ] &
+     [ ARGS.FIRST.SYNSEM.LOC.--LOW-ADJ.--OVERT-FORM *undef* ] &
+                  [synsem.loc.cat [head.v1.cat [subj *eps-1-list*,
+                                               subcat.list <>],
+@@ -685,7 +687,7 @@ reorder-3-2 :=
+                   [synsem.loc.cat.subcat.list <#1,#3 & [loc.cat.opt -],#2 . #sc>,
+                    args.first.synsem.loc.cat.subcat.list <#1,#2,#3 .#sc>].
+ 
+-v1-fin-lrule-no-rb := v1-fin-lrule-no-rb.
++v1-fin-lrule-no-rb := v1-fin-lrule-no-rb & [ SYNSEM.--DASS-CUE - ].
+ 
+ v1-fin-lrule-rb := v1-fin-lrule-rb.
+ 
+diff --git a/synsem-types.tdl b/synsem-types.tdl
+index be7c3ed..1c6bcc0 100644
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -207,7 +207,7 @@ synsem_min1 :=
+ 	     lkeys lexkeys_min].
+ 
+ synsem := synsem_min1 &
+-          [ --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --DIRECT-CP bool, --LAST-SCOPE *top* ] &
++          [ --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --DIRECT-CP bool, --DASS-CUE bool, --LAST-SCOPE *top* ] &
+ 	  [  ellipse      bool,
+ 	     lex-complete bool,
+ 	     cat-change   bool,
+diff --git a/types.tdl b/types.tdl
+index f2edd71..a272ce3 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -2584,6 +2584,7 @@ post-verb-mod-postp-head :=
+ 
+ 
+ modifying-prep-or-postp-synsem :=
++  [ --DASS-CUE #cue, LOC.CAT.HEAD.MOD.--DASS-CUE #cue ] &
+   modifier-synsem &
+   prep-or-postp-synsem     & [
+   loc [cat [ head mod-prep-or-postp-head,

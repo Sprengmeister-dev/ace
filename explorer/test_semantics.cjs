@@ -25,7 +25,8 @@ const result='Peter lief den Hund müde.',runner='Peter lief schneller.',nominal
 const mixed='Er hat roten und sie weissen getrunken.',gap='Ich trinke Bier und du Wein.';
 const sharedObj='Peter kauft und Maria liest das Buch.';
 const finalGap='Ich glaube, daß Karl den Kater füttert und Heinz den Hund.';
-const samples=[...examples,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const ask='Er fragte mich etwas.',askWh='Was hast du mich gefragt?',askRel='Der Mann, der mich fragte, sah mich.';
+const samples=[...examples,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -53,6 +54,16 @@ assert.ok(comparison(faster,'Vergleich')[0].proof.some(r=>r.name==='_als_p_sel_r
 assert.equal(comparison(taller,'Vergleich')[0].text,'als du');
 assert.equal(comparison(bare,'Vergleich').length,0);
 const columns=s=>Array.from(model(s).cards[0].cols,n=>n.text);
+function checkAsking(en){
+ for(const s of [ask,askWh]){
+  assert.deepEqual(Array.from(model(s).cards[0].cols.slice(2),n=>n.label),
+   en?['Who was asked','What was asked']:['Befragte Person','Frageinhalt']);
+ }
+ assert.deepEqual(columns(ask),['Er','fragte','mich','etwas']);
+ assert.deepEqual(Array.from(model(askRel).cards,c=>Array.from(c.cols,n=>n.text)),
+  [['Der Mann','sah','mich'],['Der Mann','fragte','mich']]);
+}
+checkAsking(false);
 function checkSilentHeads(en){
  const number=[];
  for(const reading of data.get(mixed)){
@@ -244,6 +255,7 @@ assert.ok(app.meaningMap(strange).ledger[1].text.includes('Mond'));
 assert.equal(app.meaningMap(strange).heading,'Bedeutung und Bezüge');
 
 vm.runInContext("language='en'",app);
+checkAsking(true);
 checkSilentHeads(true);
 assert.equal(comparison(faster,'Comparison')[0].text,'schneller als der Mann');
 assert.equal(model(surprise).force,'Surprise');

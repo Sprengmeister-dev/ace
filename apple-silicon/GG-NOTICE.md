@@ -1,11 +1,11 @@
 # German grammar GG
 
 Copyright DFKI GmbH and the respective contributors. Individual notices in
-the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1320)
+the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1321)
 identify the authors and rights holders. The original grammar was developed
 at DFKI and the University of Bonn. This is an independent adaptation.
 
-The nineteen grammar patches in this directory contain portions of GG. They
+The twenty-one grammar patches in this directory contain portions of GG. They
 and the grammar are distributed under the **Lesser General Public License
 for Linguistic Resources (LGPLLR)** without warranty. A complete copy,
 including the disclaimer of warranty, is in [LICENSE.GG](LICENSE.GG).
@@ -17,7 +17,7 @@ Each patch records its provenance and each affected grammar file carries
 a dated notice. Apply the full series to a clean
 [GG 1311 source tree](https://github.com/Sprengmeister-dev/gg/tree/gg-1311)
 in the order shown in the [build instructions](../README.md#alternative-build-from-gg-1311).
-GG 1320 includes the complete series. For the GG 1319 tag apply only patch 19. For GG 1318 apply patches 18 and 19. For GG 1317 apply patches 17 through 19. For GG 1316 apply patches 16 through 19.
+GG 1321 includes the complete series. For GG 1320 apply only patch 21. For GG 1319 apply patches 19 through 21. For GG 1318 start at 18, for GG 1317 at 17 and for GG 1316 at 16.
 
 | Patch | Change |
 | --- | --- |
@@ -40,6 +40,8 @@ GG 1320 includes the complete series. For the GG 1319 tag apply only patch 19. F
 | [17](gg-hoehle.patch) | Embedded gapping, peripheral sharing, split conjuncts and subject gaps after Höhle, version 1318 |
 | [18](gg-coord-series.patch) | Recursive coordination, auxiliary gaps, shared nominatives and combined right edges, version 1319 |
 | [19](gg-ambiguity.patch) | Belief complements and predication, event selection, possessive marking and local clause attachment, version 1320 |
+| [20](gg-dass.patch) | Free *dass* clauses and the projection of possible degree correlates |
+| [21](gg-questions.patch) | Accusative objects of *fragen*, interrogative complements and their selection |
 
 The Explorer reads the user-supplied grammar through ACE. Rebuild the
 image and the optional human-sense index to substitute a compatible

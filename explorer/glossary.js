@@ -11,8 +11,16 @@ function glossary(rows){
  return key=>map.get(key)?.();
 }
 const attribute=glossary(`
+--ASK|Welche Rolle kann ein Ausdruck bei „fragen“ spielen? Die Merkmale darunter unterscheiden die befragte Person und den Inhalt.|Which role can an expression play with “fragen”? The features below distinguish the addressee from the question content.
+--ASK-TARGET|Kann man diesen Beteiligten befragen? In „Ich frage dich etwas“ ist das „dich“.|Can this participant be asked a question? In “Ich frage dich etwas” this is “dich”.
+--ASK-CONTENT|Kann dieser Ausdruck als zweiter Akkusativ sagen, was gefragt wird, etwa „die Uhrzeit“?|Can this expression be the second accusative describing what is asked, as in “die Uhrzeit”?
+--ASK-REL|Kennzeichnet eine kommaweise Aufzählung, die sonst die Grenze vor einer indirekten Frage verdecken kann.|Marks a comma-separated list that could otherwise obscure the boundary before an indirect question.
+--AMOUNT-MOD|Kann „etwas“ hier den Grad angeben wie in „etwas später“? In „Er fragt mich etwas“ steht es für den Frageinhalt.|Can “etwas” express degree here, as in “etwas später”? In “Er fragt mich etwas” it expresses what is asked.
 --CLAIM|Kann dieser Ausdruck den Inhalt einer Überzeugung bezeichnen? Einer Person glaubt man im Dativ, eine Geschichte glaubt man im Akkusativ.|Can this expression be the content of a belief? German uses the dative for the person believed and the accusative for a story.
 --OCCURRENCE|Kann hier etwas geschehen? Bei „Der Fall tritt ein“ ist das Subjekt ein Ereignis. Eine Person kann dagegen einen Raum betreten.|Can this be something that happens? In “Der Fall tritt ein” the subject is an event. A person can instead enter a room.
+--DASS-ADJ|Hat das Verb bereits eine nähere Bestimmung? Eine Ergänzung wie „ihr“ allein zählt hier nicht.|Has a modifier been added to the verb? An argument such as “ihr” alone does not count.
+--DASS-REQ|Kennzeichnet Verben, bei denen ein zusätzlicher dass-Satz eine mögliche Folge ausdrücken muss. Bei „Ich glaube, dass …“ verlangt das Verb selbst den Inhalt.|Marks verbs where an extra dass clause needs a possible result reading. In “Ich glaube, dass …” the verb itself selects the content.
+--DASS-CUE|Kann der bisherige Ausdruck eine Folge nahelegen? „So sehr“ kann das leisten. Eine Ortsangabe allein reicht dafür nicht.|Can this phrase introduce a result? “So sehr” (so much) can do this. A location alone cannot.
 --DASS-HOST|Zeigt, ob ein freier dass-Satz einen bereits näher beschriebenen Vorgang braucht, etwa bei „so sehr, dass …“.|Shows whether a result or purpose clause needs a modified predicate, as in “so much that …”.
 --V-INITIAL|Das finite Verb steht vor dem Rest der Verbgruppe. Das erlaubt einen direkten Anschluss des Nebensatzes.|The finite verb precedes the rest of its phrase. A complement clause can attach directly.
 --DIRECT-CP|Hilft zu entscheiden, ob ein dass- oder ob-Satz direkt anschliesst. So entsteht für dieselbe Stelle keine zusätzliche Auslagerung.|Helps determine whether a “dass” or “ob” clause attaches directly, avoiding a duplicate extraposition at the same site.
@@ -443,6 +451,31 @@ function coordinationRows(body){
 // These are display groups. The AVM inspector always uses an actual
 // derivation node that contains the complete displayed span.
 function coordinationGroups(n,words){
+ function group(display,source,children){
+  return {id:display+':'+source.id,display,source,children,label:source.label,
+   start:children[0].start,end:children.at(-1).end};
+ }
+ // Keep the shared verb or particle outside both conjuncts. Each
+ // displayed clause maps to an ACE node with exactly the same span.
+ if(n.rule==='coord-verbal-edge'||n.rule==='coord-particle-edge'){
+  const [pair,shared]=n.children;
+  if(!['periphery-complements','periphery-pair'].includes(pair.rule))return;
+  const [left,joined]=pair.children;
+  if(!['periphery-und','periphery-oder'].includes(joined.rule))return;
+  const [join,right]=joined.children;
+  const labels={
+   'periphery-embedding':'S','periphery-main':'S',
+   'periphery-report':'VP','periphery-verb':'VP',
+   'periphery-dass':'CP','periphery-subject':'S · V ∅'
+  };
+  function project(node){
+   const display=labels[node.rule];
+   return display?group(display,node,node.children.map(project)):node;
+  }
+  const parts=[project(left),join,project(right),shared];
+  if(parts.map(words).join(' ')===words(n))return parts;
+  return;
+ }
  if(!['coord-ellipsis','coord-final-gap','coord-parts'].includes(n.rule))return;
  const [subject,body]=n.children;
  const {steps,rows}=coordinationRows(body);
@@ -456,10 +489,6 @@ function coordinationGroups(n,words){
   if(steps.has(rule))left.push(steps.get(rule).children[0]);
  }
  const end=steps.get('sharing-final')||steps.get('right-node-sharing')||steps.get('cluster-share');
- function group(display,source,children){
-  return {id:display+':'+source.id,display,source,children,label:source.label,
-   start:children[0].start,end:children.at(-1).end};
- }
  const result=[group('S',n,[subject,group(end?'VP ∅':'VP',body,left)])];
  for(const row of rows){
   const tail=row===rows.at(-1)&&(end||steps.get('parts-pred-right'));
@@ -475,8 +504,10 @@ function coordinationGroups(n,words){
  if(result.map(words).join(' ')===words(n))return result;
 }
 function treeHint(label,display){
+ if(label==='COORD-ELL'&&display==='CP')return L('Nebensatz mit „dass“. Das Verb ganz rechts gehört zu beiden Nebensätzen.','Clause introduced by “dass”. The verb at the far right belongs to both subordinate clauses.');
+ if(label==='COORD-ELL'&&display==='S · V ∅')return L('Hier stehen Subjekt und Ergänzung. Das Verb folgt einmal am Ende und gilt für beide Teilsätze.','This group contains the subject and its complement. Both clauses share the single verb at the end.');
  if(display==='VP ∅')return L('Verbalphrase mit mitverstandenem Verbteil. Das kann auch ein Hilfsverb oder Partizip sein.','Verb phrase with an understood verb, auxiliary or participle.');
- if(label==='COORD-ELL'&&display==='VP')return L('Diese Verbalphrase fasst Verb und Objekt zusammen. Die Merkmale zeigen die zugrunde liegende Koordinationsregel.','This verb phrase groups the verb and object. The features belong to the underlying coordination rule.');
+ if(label==='COORD-ELL'&&display==='VP')return L('Diese Verbalphrase fasst das Verb und seine Ergänzungen zusammen. Die Merkmale zeigen die zugrunde liegende Koordinationsregel.','This verb phrase groups the verb with its complements. The features belong to the underlying coordination rule.');
  if(label==='COORD-ELL'&&display==='S')return L('Teil der Koordination mit eigenem Subjekt und eigener Aussage. Die Merkmale zeigen die zugrunde liegende Regel.','One part of a coordination with its own subject and predication. Features show the underlying rule.');
  if(display==='VP')return L('Verbalphrase. Das Verb und seine Ergänzungen bilden hier die Aussage über das vorangestellte Subjekt. Die GG markiert dessen offene Stelle hinter dem Schrägstrich.','Verb phrase. The verb and its complements say something about the fronted subject. GG marks the subject gap after the slash.');
  if(display==='V')return L('Das Verb gehört zum vorangestellten Subjekt. Hinter dem Schrägstrich steht in der GG die Kategorie dieses Subjekts.','The verb goes with the fronted subject. The original GG label gives the subject category after the slash.');
@@ -486,6 +517,12 @@ function treeHint(label,display){
 }
 
 const atomic=glossary(`
+ask-selection|Bündelt Bedingungen an die beiden möglichen Objekte von „fragen“.|Groups constraints on the two possible objects of “fragen”.
+asking_sit|Ein Vorgang, bei dem jemand eine Frage stellt.|An event in which someone asks a question.
+ask-nominal-le|„Fragen“ mit einem oder zwei Objekten im Akkusativ.|“Fragen” with one or two accusative objects.
+ask-one-np-le|Ein Akkusativ nennt die befragte Person oder den Inhalt, etwa „ihn“ oder „das“.|A single accusative names the addressee or the content, for example “ihn” or “das”.
+ask-two-np-le|Zwei Akkusative nennen die befragte Person und den Inhalt wie in „Sie fragt ihn etwas“.|Two accusatives express the addressee and the question content, as in “Sie fragt ihn etwas”.
+np-acc-int-clause-verb-le|Ein Akkusativ nennt die befragte Person, ein Fragesatz den Inhalt wie in „Sie fragt ihn, wo er wohnt“.|An accusative names the addressee and an embedded question supplies the content, as in “Sie fragt ihn, wo er wohnt”.
 basic-property-adj-le|Adjektiv, das eine Eigenschaft zuschreibt, wie „müde“ in „Peter ist müde“.|An adjective that predicates a property, like “müde” in “Peter ist müde”.
 motion-result-adj-le motion-result-verb-le|Durch eine Bewegung erreicht jemand einen Zustand, wie „warm“ in „Sie läuft sich warm“.|Motion brings about a state, such as “warm” in “Sie läuft sich warm”.
 individual-actor-le actor-transitive-le actor-nonresult-le|Diese Verblesart erwartet jemanden, der handelt oder etwas wahrnimmt. Ein einzelnes Adjektiv wie „schneller“ reicht dafür nicht aus.|This sense expects an actor or perceiver. An adjective such as “schneller” cannot fill that role on its own.
@@ -540,6 +577,7 @@ nf-site|Mögliche Stelle für eine Angabe in einer Verbgruppe.|Possible position
 nf-aux|Ein Hilfsverb, das dasselbe Ereignis wie das Hauptverb beschreibt.|An auxiliary that shares the main verb’s event.
 nf-pp|Eine mit einer Präposition eingeleitete Angabe, etwa „im Garten“.|A modifier introduced by a preposition, such as “im Garten” (in the garden).
 nf-pp-aux|Bei einer Angabe vor der Verbgruppe prüft die Grammatik, ob hier ein gebeugtes Hilfsverb folgt.|For a modifier before a verb cluster, the grammar checks whether a finite auxiliary follows here.
+free-dass-host|Merkmale, mit denen die Grammatik prüft, ob ein zusätzlicher dass-Satz eine Folge ausdrücken kann.|Information used to check whether a further dass clause can express a result.
 secondary-state|Angaben dazu, welchen Zustand ein Partizip beschreibt und für wen oder was er gilt.|Information about the state described by a participle and who or what is in that state.
 nonresult-transitive-le|Verb mit Objekt, etwa „sehen“. Dass man jemanden sieht, versetzt ihn allein noch in keinen neuen Zustand.|Verb with an object, like “sehen” (see). Seeing someone does not by itself put them in a new state.
 past|Vergangenheit, etwa „er ging“. Zusammen mit PERF + ergibt sich das Plusquamperfekt, etwa „er war gegangen“.|Past tense, as in “he went”. Combined with PERF + this gives the past perfect, as in “he had gone”.
