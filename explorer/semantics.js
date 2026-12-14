@@ -117,6 +117,20 @@ function parallelEvents(rels,c){
  return {left,right,members,joins,copy,common,conjunction:c,sharedTail};
 }
 
+// Use parallelism only for presentation. Keep ACE ranks and all
+// alternatives intact, including an ordinary PP or NP attachment.
+function parallelOrder(rows,sentence,order){
+ if(rows.length<2)return;
+ const shared=new Set();
+ rows.forEach(({mrs,udf},i)=>{
+  if(/ coord-(particle|verbal)-edge /.test(udf)&&sharedEdges(readMeaning(mrs,sentence).rels).length)
+   shared.add(i+1);
+ });
+ if(!shared.size||shared.size===rows.length)return;
+ const ranks=order||rows.map((_,i)=>i+1);
+ return [...ranks.filter(k=>shared.has(k)),...ranks.filter(k=>!shared.has(k))];
+}
+
 // In a shared right edge the nouns have the same predicate but distinct
 // referents. Verify both adjective attachments and both particle indices.
 function sharedEdges(rels){

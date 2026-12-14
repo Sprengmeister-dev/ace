@@ -1,23 +1,23 @@
 # German grammar GG
 
 Copyright DFKI GmbH and the respective contributors. Individual notices in
-the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1319)
+the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1320)
 identify the authors and rights holders. The original grammar was developed
 at DFKI and the University of Bonn. This is an independent adaptation.
 
-The eighteen grammar patches in this directory contain portions of GG. They
+The nineteen grammar patches in this directory contain portions of GG. They
 and the grammar are distributed under the **Lesser General Public License
 for Linguistic Resources (LGPLLR)** without warranty. A complete copy,
 including the disclaimer of warranty, is in [LICENSE.GG](LICENSE.GG).
 Keep it with copies of the patches. The [software license](../LICENSE)
 covers ACE and lists terms for included components.
 
-Nicolai Kilian changed the following aspects of GG on 2026-12-13.
+Nicolai Kilian changed the following aspects of GG on 2026-12-13 and 2026-12-14.
 Each patch records its provenance and each affected grammar file carries
 a dated notice. Apply the full series to a clean
 [GG 1311 source tree](https://github.com/Sprengmeister-dev/gg/tree/gg-1311)
 in the order shown in the [build instructions](../README.md#alternative-build-from-gg-1311).
-GG 1319 includes the complete series. For a clean GG 1318 source tree, apply only patch 18. For GG 1317, apply patches 17 and 18. For GG 1316, apply patches 16 through 18.
+GG 1320 includes the complete series. For the GG 1319 tag apply only patch 19. For GG 1318 apply patches 18 and 19. For GG 1317 apply patches 17 through 19. For GG 1316 apply patches 16 through 19.
 
 | Patch | Change |
 | --- | --- |
@@ -39,6 +39,7 @@ GG 1319 includes the complete series. For a clean GG 1318 source tree, apply onl
 | [16](gg-coord-ellipsis.patch) | Gapping, shared participles and shared objects in coordinated V2 clauses and version 1317 |
 | [17](gg-hoehle.patch) | Embedded gapping, peripheral sharing, split conjuncts and subject gaps after Höhle, version 1318 |
 | [18](gg-coord-series.patch) | Recursive coordination, auxiliary gaps, shared nominatives and combined right edges, version 1319 |
+| [19](gg-ambiguity.patch) | Belief complements and predication, event selection, possessive marking and local clause attachment, version 1320 |
 
 The Explorer reads the user-supplied grammar through ACE. Rebuild the
 image and the optional human-sense index to substitute a compatible

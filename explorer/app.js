@@ -44,7 +44,7 @@ let result, rows=[], ranks=[0,1], comparing=false, view='tree', panes=[], busy=f
 const readingMode=$('readingMode');
 const readingOrder=$('readingOrder');
 const massMode=new Option('Stoff im Singular','mass');
-let drinkPairs=new Map(),preferMass=true,ordered=[];
+let drinkPairs=new Map(),preferMass=true,ordered=[],preferredOrder;
 const groups=new Map();
 try{
  preferMass=localStorage.getItem('ace.preferMass')!=='false';
@@ -145,7 +145,11 @@ async function analyze(estimate=false){
    readingMode.add(massMode);
    if(auto)readingMode.value='mass';
   }
-  readingOrder.hidden=!result.readingOrder;
+  const parallel=parallelOrder(rows,result.sentence,result.readingOrder);
+  preferredOrder=parallel||result.readingOrder;
+  readingOrder.options[0].textContent=parallel?'Parallelität zuerst':'Passiv-Ranking';
+  readingOrder.title=parallel?'Zeigt zuerst die Lesart, in der die Satzteile das Nomen und einen Teil des Verbs teilen. Die Nummern bleiben die ACE-Ränge.':'Bevorzugt im Passiv eine Person als Beteiligte oder einen ausdrücklich genannten Standort. Die Nummern bleiben die ACE-Ränge.';
+  readingOrder.hidden=!preferredOrder;
   orderReadings();
   $('filter').hidden=rows.length<7;
   $('filter').firstElementChild.value='';
@@ -187,8 +191,8 @@ function preview(n){
 // Reorder only the list. Array indices remain the original ACE ranks used
 // by feature requests, comparison, filtering and export.
 function orderReadings(){
- ordered=result.readingOrder&&readingOrder.value==='passive'
-  ? result.readingOrder.map(rank=>rank-1) : rows.map((_,i)=>i);
+ ordered=preferredOrder&&readingOrder.value==='passive'
+  ? preferredOrder.map(rank=>rank-1) : rows.map((_,i)=>i);
  if(readingMode.value==='mass')ordered=[...new Set(ordered.map(i=>drinkPairs.get(i)??i))];
  groups.clear();
  for(const i of ordered){
@@ -1047,8 +1051,8 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Lesarten</b> · „Alle Analysen“ zeigt sämtliche Ableitungen. „Eine je Bedeutung“ zeigt die erste Analyse jeder MRS-Gruppe mit ihrem ursprünglichen Rang. „Gruppiert“ lässt dich die Varianten aufklappen. Beim Vergleich der Strukturen bleiben Variablennummern, Reihenfolge der Relationen und Textpositionen unberücksichtigt. Rollen, Eigenschaften und Bezüge müssen übereinstimmen. Der JSON-Export enthält immer alle geladenen Analysen. Die Nummern entsprechen dem Rang bei ACE. Der ACE-Score gibt keine Wahrscheinlichkeit an.</p>
 <p><b>Stoff im Singular</b> · Bei „Er trinkt Wasser“ zeigt der Explorer bevorzugt den Stoff im Singular. Er blendet eine Pluralvariante nur aus, wenn dieselbe Analyse auch im Singular vorliegt. „Zwei Wasser“ bleibt als Mengenangabe erhalten. „Alle Analysen“ zeigt wieder beide Varianten.</p>
 <p><b>Passiv-Ranking</b> · Bei „von der Frau gesehen“ stehen Lesarten vorn, in denen die Frau diejenige ist, die sieht. Bei „von der Brücke aus“ erhält die zusammengehörige Ortsangabe Vorrang. Über „ACE-Reihenfolge“ siehst du die ursprüngliche Sortierung. Beide Ansichten enthalten dieselben Analysen.</p>
-<p>ACE 0.9.34 · GG (1319) · bis 500 Analysen pro Satz</p>
-<p>GG © DFKI GmbH et al. · Unabhängige Weiterentwicklung von GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · Lizenz und Gewährleistungsausschluss</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1319" target="_blank" rel="noopener noreferrer">Quelltext GG 1319</a></p>`,`
+<p>ACE 0.9.34 · GG (1320) · bis 500 Analysen pro Satz</p>
+<p>GG © DFKI GmbH et al. · Unabhängige Weiterentwicklung von GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · Lizenz und Gewährleistungsausschluss</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1320" target="_blank" rel="noopener noreferrer">Quelltext GG 1320</a></p>`,`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
 <p><b>DE / CH</b> · DE looks up “weiß” and “Straße” as written. CH also looks up the entries with ß when you enter “weiss” and “Strasse”. The interface language stays the same.</p>
 <p><b>Aa</b> · The grammar checks capitalization by default. In “Lest das mal!” the word “mal” is a particle. In “Lest das Mal!” it is a noun. Select Aa to switch modes and analyze the sentence again. Both modes enforce punctuation.</p>
@@ -1064,8 +1068,8 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Readings</b> · “All analyses” shows every derivation. “One per meaning” shows the first analysis of each MRS group with its original rank. “Grouped” lets you expand each group. Structural comparison ignores variable numbering, relation order and character offsets. Roles, properties and links must match. JSON always includes all loaded analyses. Numbers show the original ACE ranks. The ACE score is not a probability.</p>
 <p><b>Mass noun as singular</b> · For “Er trinkt Wasser” (he drinks water), the Explorer hides a plural variant only if the same analysis exists in the singular. Explicit quantities such as “zwei Wasser” (two waters) remain visible. Choose “All analyses” to see both variants.</p>
 <p><b>Passive ranking</b> · For “von der Frau gesehen” (seen by the woman), readings in which the woman does the seeing come first. For “von der Brücke aus” (from the bridge), the full viewpoint expression takes priority. Choose “ACE order” to restore the original order. Both views contain the same analyses.</p>
-<p>ACE 0.9.34 · GG (1319) · up to 500 analyses per sentence</p>
-<p>GG © DFKI GmbH et al. · Independent continuation of GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · License and warranty disclaimer</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1319" target="_blank" rel="noopener noreferrer">GG 1319 source</a></p>`));
+<p>ACE 0.9.34 · GG (1320) · up to 500 analyses per sentence</p>
+<p>GG © DFKI GmbH et al. · Independent continuation of GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · License and warranty disclaimer</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1320" target="_blank" rel="noopener noreferrer">GG 1320 source</a></p>`));
 function download(name,text,type){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type}));
  link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);

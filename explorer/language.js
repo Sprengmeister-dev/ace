@@ -3,8 +3,10 @@ let language='de';
 try{if(localStorage.getItem('ace.language')==='en')language='en'}catch{}
 const L=(de,en)=>language==='en'?en:de;
 const uiStrings=new Map(`ACE Explorer · Deutsche Grammatik|ACE Explorer · German grammar
-GG 1319 · Deutsch|GG 1319 · German
+GG 1320 · Deutsch|GG 1320 · German
 Reihenfolge der Lesarten|Reading order
+Parallelität zuerst|Parallel clauses first
+Zeigt zuerst die Lesart, in der die Satzteile das Nomen und einen Teil des Verbs teilen. Die Nummern bleiben die ACE-Ränge.|Shows the reading with a shared noun and verbal material first. Numbers show the original ACE ranks.
 Passiv-Ranking|Passive ranking
 ACE-Reihenfolge|ACE order
 Bevorzugt im Passiv eine Person als Beteiligte oder einen ausdrücklich genannten Standort. Die Nummern bleiben die ACE-Ränge.|Favors a person as the passive agent or an explicit viewpoint. Numbers show the original ACE ranks.

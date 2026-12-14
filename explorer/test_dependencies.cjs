@@ -35,7 +35,8 @@ const cluster='Ich glaube, dass Peter Bier getrunken hat, Maria Wein und Karl Te
 const edge='Karl tritt für die grosse und Heinz tritt für die kleine Lösung ein.';
 const edgeCP='Ich glaube, dass Karl für die große und du glaubst, dass Heinz für die kleine Lösung eintritt.';
 const distinct='Er hat das Buch gekauft und sie die Zeitung gelesen.';
-const samples=[chain,seriesFinal,seriesShared,objSeries,seriesAux,cluster,edge,edgeCP,distinct,wine,lastGap,lastBoth,sgf,mixedOrder,splitVP,splitNP,transfer,threeGap,mixed,gap,perfGap,shared,tail,explicit,main,dual,nested,wh,ordinary,joined,modal,passive,complex,embedded,participle,repeated];
+const stress='Ich glaube, dass Karl für die große und Maria glaubt, dass Heinz für die kleine Lösung eintritt.';
+const samples=[stress,chain,seriesFinal,seriesShared,objSeries,seriesAux,cluster,edge,edgeCP,distinct,wine,lastGap,lastBoth,sgf,mixedOrder,splitVP,splitNP,transfer,threeGap,mixed,gap,perfGap,shared,tail,explicit,main,dual,nested,wh,ordinary,joined,modal,passive,complex,embedded,participle,repeated];
 const script=`
 import json,sys
 from server import parse
@@ -44,7 +45,7 @@ def strip(node):
     for c in node['children']:
         strip(c)
     return node
-print(json.dumps({s:[(strip(r['tree']),r['mrs']) for r in parse(s)['analyses']]
+print(json.dumps({s:[(strip(r['tree']),r['mrs'],r['udf']) for r in parse(s)['analyses']]
                   for s in json.load(sys.stdin)}))
 `;
 const rows=JSON.parse(execFileSync('python3',['-c',script],{cwd:__dirname,maxBuffer:8*1024*1024,input:JSON.stringify(samples)}));
@@ -108,6 +109,15 @@ function cardsFor(s,i=0){
 assert.deepEqual(cardsFor(chain),[['Peter','trinkt','Bier'],['Maria','trinken','Wein'],['Hans','trinken','Wasser'],['Karl','trinken','Tee']]);
 assert.deepEqual(cardsFor(edge,edgeIndex),[['Karl','tritt … ein','für die grosse [Lösung]'],['Heinz','tritt … ein','für die kleine Lösung']]);
 assert.deepEqual(cardsFor(edgeCP).map(c=>c[0]),['Ich','Karl','du','Heinz']);
+function checkParallel(s){
+ const input=rows[s].map(([tree,mrs,udf])=>({tree,mrs,udf}));
+ const order=Array.from(app.parallelOrder(input,s));
+ assert.deepEqual([...order].sort((a,b)=>a-b),input.map((_,i)=>i+1));
+ assert.match(input[order[0]-1].udf,/ coord-(verbal|particle)-edge /);
+ return order[0]-1;
+}
+assert.equal(checkParallel(edge),edgeIndex);
+assert.deepEqual(cardsFor(stress,checkParallel(stress)).map(c=>c[0]),['Ich','Karl','Maria','Heinz']);
 assert.equal(rows[main].length,4);
 for(const i of rows[main].keys()){
  assert.deepEqual(pairs(main,i),[['particle','sah … ein']]);
@@ -127,7 +137,7 @@ assert.deepEqual(pairs(participle),[['bracket','hat … eingesehen']]);
 assert.deepEqual(pairs(wh),[['bracket','hast … gesagt'],['fronting','Was … gesagt']]);
 assert.deepEqual(pairs(embedded),[['fronting','worüber … unterhalten']]);
 assert.deepEqual(pairs(nested),[['fronting','Wen … sieht']]);
-assert.ok(rows[nested].some((_,i)=>!links(nested,i).length));
+assert.equal(rows[nested].length,1); // No competing matrix-object reading of Wen.
 for(const i of rows[mixed].keys()){
  assert.deepEqual(pairs(mixed,i),[['auxGap','hat … sie ∅ weissen'],['sharedVerb','hat … getrunken']]);
  const gapLink=links(mixed,i).find(l=>l.before);

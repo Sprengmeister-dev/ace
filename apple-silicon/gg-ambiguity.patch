@@ -1,0 +1,463 @@
+GG 1320 | 19 | Valence and local complement attachment
+Modified by Nicolai Kilian on 2026-12-14.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index b743c29..fb635a8 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -1,6 +1,6 @@
+ ;;; -*- Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1319)")
++(defparameter *grammar-version* "GG (1320)")
+diff --git a/coord-ellipsis-types.tdl b/coord-ellipsis-types.tdl
+index f4fec93..08b2304 100644
+--- a/coord-ellipsis-types.tdl
++++ b/coord-ellipsis-types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*-
+-;;; Nicolai Kilian, 2026-12-13, independent GG fork.
++;;; Nicolai Kilian, 2026-12-14, independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; A local record connects two predications. Its right semantic scope
+@@ -550,10 +550,10 @@ cc-series-common := cc-core & coord-mrs-binary-rule & got-no-rpunct-msgpred-rule
+ 
+ cc-series-link := cc-series-common &
+  [ SYNSEM.LOC.CAT.HEAD.--PARALLEL cc-same-verb &
+-         [ --OBJ-R.LOC.CONT.HOOK.INDEX [ SORT.--COURSE #course, --FREE-OBJECT #free ] ],
++         [ --OBJ-R.LOC.CONT.HOOK.INDEX [ SORT [ --COURSE #course, --CLAIM #claim ], --FREE-OBJECT #free ] ],
+    ARGS.REST.FIRST.SYNSEM.LOC.CAT.HEAD.--PARALLEL cc-same-verb &
+        [ --SUBJ-R.LOC.--BARE-SG-GENDER neu,
+-         --OBJ-R.LOC.CONT.HOOK.INDEX [ SORT.--COURSE #course, --FREE-OBJECT #free ],
++         --OBJ-R.LOC.CONT.HOOK.INDEX [ SORT [ --COURSE #course, --CLAIM #claim ], --FREE-OBJECT #free ],
+          --VERB-R #v ],
+    C-CONT.RELS.LIST < #v . *list* > ].
+ 
+diff --git a/le-types.tdl b/le-types.tdl
+index 0e59245..660378c 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -2777,6 +2777,37 @@ subject-raising-adj-particle-verb-le :=
+ 							   HCONS <! qeq !> ] ] ].
+ 
+ 
++;;; An accusative correlate contributes no second referent or belief.
++;;; The selected clause alone supplies ARG2.
++correlate-clause-verb-le := non-aux-verb-lex & verb-reg-subj-lex &
++ [ SYNSEM log-subj-nerg-ditrans-verb-synsem & aux-haben-verb-synsem &
++          no-particle-verb-synsem & verb-synsem-sem &
++    [ LOC [ CAT [ SUBJ < saturated-ref-comp-noun-synsem & [ LOC.CONT.HOOK.INDEX #actor ] >,
++                  SUBCAT <! expl-noun-synsem & [ LOC.UNIAGR a-s-n ],
++                            comp-synsem & [ LOC [ CAT [ HEAD.CFORM dass-cf, OPT - ],
++                                                  CONT.HOOK.LTOP #content ] ] !> ],
++            CONT [ KEY #v & [ ARG1 #actor, ARG2 #content ],
++                   RELS <! #v !>, HCONS <! !> ] ] ] ].
++
++;;; A selected predicative PP supplies the content of a belief.
++;;; The raised NP bears structural accusative and the PP predicates a
++;;; location of it. The locative is not a modifier of the matrix event.
++object-raising-location-le := non-aux-verb-lex & verb-reg-subj-lex &
++ [ SYNSEM log-subj-nerg-ditrans-verb-synsem & aux-haben-verb-synsem &
++          no-particle-verb-synsem & verb-synsem-sem &
++    [ LOC [ CAT [ SUBJ < saturated-ref-comp-noun-synsem & [ LOC.CONT.HOOK.INDEX #actor ] >,
++                  SUBCAT <! prd-pp-synsem &
++                         [ LOC [ CAT [ HEAD.EXTRA na_or_-, DROP -, _DROP -, OPT - ],
++                                 CONT [ KEY locative-prd-rel & [ ARG1 #figure ],
++                                        HOOK [ LTOP #l, INDEX.E [ TENSE no_tense,
++                                               MOOD no_mood, PERFECTIVE - ] ] ] ] ],
++                         saturated-ref-comp-noun-synsem &
++                         [ LOC [ CAT [ HEAD.CAS struc-acc, GF gf-obj, DROP -, _DROP -, OPT - ],
++                                 UNIAGR a-n-g & [ CAS struc-acc ],
++                                 CONT.HOOK.INDEX #figure ] ] !> ],
++            CONT [ KEY #v & [ ARG1 #actor, ARG2 #h ],
++                   RELS <! #v !>, HCONS <! qeq & [ HARG #h, LARG #l ] !> ] ] ] ].
++
+ object-raising-adj-verb-le :=
+ 			     object-raising-adj-verb-lex &
+ 			     verb-reg-subj-lex &
+diff --git a/lexicon.tdl b/lexicon.tdl
+index 351e8fd..102dc25 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -1,4 +1,4 @@
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ Collage-Station-ne := proper-noun-name-le &
+  [ MORPH.LIST.FIRST.STEM < "College-", "Station"  >,
+@@ -86810,12 +86810,17 @@ dash := dash-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ dass-comp := prop-non-mod-comp-le &
++ [ SYNSEM.--DIRECT-CP - ] &
+  [ MORPH.LIST.FIRST.STEM < "dass" >,
+    SYNSEM.LKEYS [ KEYFORM dass-cf,
+ 		  MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;;; Free final/consecutive "dass" follows a complete predicate. Only
++;;; this use checks for additional modification on a stative host.
+ dass-mod := mod-and-vlast-clause-le &
++ [ SYNSEM.LOC.CAT.HEAD.MOD.LOC
++     [ CAT.SUBCAT.LIST <>, ADJUNCTION #a, CONT.HOOK.INDEX.--DASS-HOST #a ] ] &
+  [ MORPH.LIST.FIRST.STEM < "dass" >,
+    SYNSEM.LKEYS [ KEYREL "dass_final",
+                     MCLASS pclass ],
+@@ -111062,7 +111067,9 @@ eintreibung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;;; "Geschehen" takes an eventuality, unlike entering a room or supporting a cause.
+ eintreten-i-v-2770 := intrans-erg-particle-verb-le &
++ [ SYNSEM.LOC.CAT.SUBJ.FIRST.LOC.CONT.HOOK.INDEX.SORT.--OCCURRENCE + ] &
+  [ MORPH.LIST.FIRST.STEM < "tret" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     --VCOMPFORM ein-sp-form,
+@@ -172307,6 +172314,7 @@ glauben-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ glauben-tr-dat-var := trans-nerg-lex-verb-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST modified ] &
+  [ MORPH.LIST.FIRST.STEM < "glaub" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     --COMPOPT -,
+@@ -172317,7 +172325,12 @@ glauben-tr-dat-var := trans-nerg-lex-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;;; An accusative denotes what is believed. A personal source is dative.
++;;; Leave the source, clausal complement and prepositional frames independent.
+ glauben-tr-var := trans-nerg-str-verb-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST modified ] &
++ [ SYNSEM.LOC [ CAT.SUBCAT.LIST.FIRST.LOC.CONT.HOOK.INDEX.SORT.--CLAIM +,
++                CONT.RELS cc-selection & [ --SECOND-THEME.LOC.CONT.HOOK.INDEX.SORT.--CLAIM + ] ] ] &
+  [ MORPH.LIST.FIRST.STEM < "glaub" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -172327,7 +172340,47 @@ glauben-tr-var := trans-nerg-str-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;;; The source and the content may both be overt. Neither is optional
++;;; in these frames, since the shorter frames are independent entries.
++glauben-ditr := ditrans-nerg-verb-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST modified ] &
++ [ SYNSEM.LOC [ CAT.SUBCAT.LIST.REST.FIRST.LOC.CONT.HOOK.INDEX.SORT.--CLAIM +,
++                CONT.RELS cc-selection & [ --SECOND-THEME.LOC.CONT.HOOK.INDEX.SORT.--CLAIM + ] ],
++   MORPH.LIST.FIRST.STEM < "glaub" >,
++   SYNSEM.LKEYS [ --COMPOPT -, --OCOMPAGR d-n-g, --OCOMPOPT -, --SUBJOPT -,
++                   KEYREL "_glauben_v_n-a-d-haben_rel", KEYSORT mental_sit,
++                   MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++glauben-source-clause := np-scomp-v2-np-verb-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST modified ] &
++ [ MORPH.LIST.FIRST.STEM < "glaub" >,
++   SYNSEM.LKEYS [ --COMPOPT -, --OCOMPAGR d-n-g, --OCOMPOPT -, --SUBJOPT -,
++                   KEYREL "_glauben_v_n-h-d-haben_rel", KEYSORT mental_sit,
++                   MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; In "Ich glaubte Peter tot", Peter is the subject of the predication.
++glauben-raising := object-raising-adj-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "glaub" >,
++   SYNSEM.LKEYS [ KEYREL "_glauben_v_n-h-haben_rel", KEYSORT mental_sit,
++                   MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++glauben-location := object-raising-location-le &
++ [ MORPH.LIST.FIRST.STEM < "glaub" >,
++   SYNSEM.LKEYS [ KEYREL "_glauben_v_n-h-haben_rel", KEYSORT mental_sit,
++                   MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++glauben-correlate := correlate-clause-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "glaub" >,
++   SYNSEM.LKEYS [ KEYREL "_glauben_v_n-h-haben_rel", KEYSORT mental_sit,
++                   MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ glauben-var := np-scomp-v2-nerg-verb-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--DASS-HOST modified ] &
+  [ MORPH.LIST.FIRST.STEM < "glaub" >,
+    SYNSEM.LKEYS [ --COMPFORM dass-v2-cf,
+                     --COMPOPT -,
+@@ -301932,6 +301985,7 @@ oase-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ob-comp := ques-non-mod-comp-le &
++ [ SYNSEM.--DIRECT-CP - ] &
+  [ MORPH.LIST.FIRST.STEM < "ob" >,
+    SYNSEM.LKEYS [ KEYFORM ob-cf,
+ 		  MCLASS pclass ],
+diff --git a/mrsbasic.tdl b/mrsbasic.tdl
+index ad9622d..0da8f65 100644
+--- a/mrsbasic.tdl
++++ b/mrsbasic.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -62,7 +62,7 @@ secondary-state := *avm* &
+ event := 
+ 	 ref-ind-or-event & 
+ 	 e-type &
+-	 [SF iforce, --STATE *top* ].
++	 [SF iforce, --STATE *top*, --DASS-HOST *top* ].
+ 
+ 
+ 
+diff --git a/ont.tdl b/ont.tdl
+index 2213e9c..e354112 100644
+--- a/ont.tdl
++++ b/ont.tdl
+@@ -1,6 +1,6 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+ 
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -17,7 +17,7 @@ relsort := sem-sort.
+ ;;; In the narrowly marked speech frames, people, information and fields
+ ;;; default to topics. Other sorts allow a source, path or channel reading.
+ ;;; Leave this open on the supertype. The test runs at adjunct attachment.
+-ontology := relsort & [ --FRAME-GROUND bool, --COURSE bool ].
++ontology := relsort & [ --FRAME-GROUND bool, --COURSE bool, --CLAIM bool, --OCCURRENCE bool ].
+ 
+ 
+ anything := ontology.
+@@ -214,7 +214,7 @@ non-mass-food := food & count-thing & non-mass-food_meet_poly.
+ 
+ vehicle := count-thing & vehicle_ngloc_poly &
+            inst_human_vehicle_poly. ;;; name clash
+-human := [ --FRAME-GROUND -, --COURSE - ] & inst_human_poly & abstr_human_poly & human_ngloc_poly &
++human := [ --FRAME-GROUND -, --COURSE -, --CLAIM -, --OCCURRENCE - ] & inst_human_poly & abstr_human_poly & human_ngloc_poly &
+          ilcp_human_poly & human_instr_poly & human_meet_poly & 
+          human_info_poly & human_sit_poly.
+ 
+diff --git a/schemata.tdl b/schemata.tdl
+index 090c4ca..c848cf4 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -191,7 +191,7 @@ n-mod-gen-np :=
+ np-to-det := np-to-det-rule-type.
+ 
+ 
+-h-subj := h-s-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ].
++h-subj := h-s-rule-type & [ SYNSEM.--DIRECT-CP + ] & [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ].
+ subj-h := s-h-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ].
+ imp-h-subj := h-s-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX [ E imp, SF comm ] ].
+ imp-subj-h := s-h-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX [ E imp, SF comm ] ].
+@@ -201,7 +201,8 @@ h-ucomp := h-uc-rule-type & [head-dtr.synsem.loc.coord bool,
+ 
+ comparative-standard := comparative-standard-rule-type.
+ 
+-h-comp := [ NON-HEAD-DTR.SYNSEM [ --LOCAL-BINDER #b, LOC.--BINDER-PNG #b ] ] & h-comp-rule-type.
++h-comp := [ SYNSEM [ --DIRECT-CP #v, LOC.CAT.HEAD.--V-INITIAL #v ],
++            NON-HEAD-DTR.SYNSEM [ --LOCAL-BINDER #b, LOC.--BINDER-PNG #b ] ] & h-comp-rule-type.
+ 
+ #|
+ h-subj-corr := h-subj-corr-rule-type.
+@@ -232,7 +233,12 @@ comp-h := [ NON-HEAD-DTR.SYNSEM [ --LOCAL-BINDER #b, LOC.--BINDER-PNG #b ] ] & c
+ ucomp-h := uc-h-rule-type.
+ 
+ h-subj-extraposed := h-extra-s-rule-type & [head-dtr.key-arg +].
+-h-comp-extraposed := h-extra-c-rule-type & [non-head-dtr.key-arg +].
++;;; Prefer direct attachment immediately after subject saturation or
++;;; subject extraction with a verb-initial head. Do not pass this signal
++;;; through an intervening extraposition or the right verbal bracket.
++h-comp-extraposed := h-extra-c-rule-type &
++ [ HEAD-DTR.SYNSEM.--DIRECT-CP #d,
++   NON-HEAD-DTR [ KEY-ARG +, SYNSEM.--DIRECT-CP #d ] ].
+ h-ucomp-extraposed := h-extra-uc-rule-type & [non-head-dtr.key-arg +].
+ 
+ #|
+@@ -289,7 +295,8 @@ vcomp-h-4 := vc-head-rule &
+                           head-dtr [synsem.loc.cat [subcat.list <#4>,
+                                                  vcomp <[loc.cat.subcat.list <#1,#2,#3 .#sc>]>]]].
+ 
+-h-isect := h-isect-rule.
++;;; A following modifier cannot supply a missing possessive affix.
++h-isect := h-isect-rule & [ POSS-AFF #p, HEAD-DTR.POSS-AFF #p ].
+ 
+ isect-h := isect-h-rule &
+     [ SYNSEM.LOC.--LOW-ADJ #pp,
+@@ -309,6 +316,8 @@ v1-term-scop := v_ini_term_scop_rule &
+  [ SYNSEM.--LAST-SCOPE #m, ARGS.FIRST.SYNSEM.--LAST-SCOPE #m ].
+ 
+ subj-slash-intro :=
++ ;;; Subject extraction adds no modifier. Its input is unmodified.
++ [ SYNSEM [ --DIRECT-CP #v, LOC [ CAT.HEAD.--V-INITIAL #v, ADJUNCTION unmodified ] ] ] &
+  [ SYNSEM.LOC [ SGF.--TAIL #tail, CAT.SUBCAT.LIST #tail ] ] &
+ 			subj-slash-intro-rule.
+ 
+@@ -654,7 +663,8 @@ aux-s := aux-s-rule-type.
+ 
+ v1-s := v1-s-rule-type.
+ 
+-comp-s := comp-s-rule-type.
++comp-s := comp-s-rule-type &
++ [ SYNSEM.--DIRECT-CP #d, HEAD-DTR.SYNSEM.--DIRECT-CP #d ].
+ 
+ ;third-to-pvp-rule := third-to-pvp-rule.
+ 
+diff --git a/sem-types.tdl b/sem-types.tdl
+index ed0f641..33e050a 100644
+--- a/sem-types.tdl
++++ b/sem-types.tdl
+@@ -1,5 +1,8 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+ 
++;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
++
+ ;;; Authors: 
+ ;;; 1997-2000 Walter Kasper & Stefan Müller
+ ;;; 2000-2002 Stefan Müller
+@@ -150,7 +153,9 @@ abzueglich_rel :=  prep-mod-rel & [pred "_abzüglich_p_rel"].
+ 
+ als_rel :=  prep-mod-rel & [pred "_als_p_rel"].
+ 
+-an_rel :=  prep-mod-rel & [pred "_an_p_rel"].
++;;; Predicative spatial relations that can supply a believed location.
++locative-prd-rel := prep-mod-rel.
++an_rel :=  locative-prd-rel & [pred "_an_p_rel"].
+ 
+ angesichts_rel :=  prep-mod-rel & [pred "_angesichts_p_rel"].
+ 
+@@ -162,7 +167,7 @@ anstatt_rel :=  prep-mod-rel & [pred "_anstatt_p_rel"].
+ 
+ anstelle_rel :=  prep-mod-rel & [pred "_anstelle_p_rel"].
+ 
+-auf_rel :=  prep-mod-rel & [pred "_auf_p_rel"].
++auf_rel :=  locative-prd-rel & [pred "_auf_p_rel"].
+ 
+ aufgrund_rel :=  prep-mod-rel & [pred "_aufgrund_p_rel"].
+ 
+@@ -175,7 +180,7 @@ ausser_rel :=  prep-mod-rel & [pred "_außer_p_rel"].
+ ausserhalb_rel :=  prep-mod-rel & [pred "_außerhalb_p_rel"].
+ 
+ 
+-bei_rel :=  prep-mod-rel & [pred "_bei_p_rel"].
++bei_rel :=  locative-prd-rel & [pred "_bei_p_rel"].
+ 
+ betreffens_rel :=  prep-mod-rel & [pred "_betreffens_p_rel"].
+ 
+@@ -210,7 +215,7 @@ halber_rel :=  prep-mod-rel & [pred "_halber_p_rel"].
+ 
+ hinter_rel :=  prep-mod-rel & [pred "_hinter_p_rel"].
+ 
+-in_rel :=  prep-mod-rel & [pred "_in_p_rel"].
++in_rel :=  locative-prd-rel & [pred "_in_p_rel"].
+ 
+ inbegriffen_rel :=  prep-mod-rel & [pred "_inbegriffen_p_rel"].
+ 
+@@ -238,7 +243,7 @@ nach_rel :=  prep-mod-rel & [pred "_nach_p_rel"].
+ 
+ naechst_sprep_rel :=  prep-mod-rel & [pred "_nächst_p_rel"].
+ 
+-neben_rel :=  prep-mod-rel & [pred "_neben_p_rel"].
++neben_rel :=  locative-prd-rel & [pred "_neben_p_rel"].
+ 
+ oestlich_rel :=  prep-mod-rel & [pred "_östlich_p_rel"].
+ 
+@@ -280,7 +285,7 @@ von_an_rel :=  prep-mod-rel & [pred "_von-an_p_rel"].
+ 
+ von_aus_rel :=  prep-mod-rel & [pred "_von-aus_p_rel"].
+ 
+-vor_rel :=  prep-mod-rel & [pred "_vor_p_rel"].
++vor_rel :=  locative-prd-rel & [pred "_vor_p_rel"].
+ 
+ vorbehaltlich_rel :=  prep-mod-rel & [pred "_vorbehaltlich_p_rel"].
+ 
+diff --git a/synsem-types.tdl b/synsem-types.tdl
+index 46f450b..be7c3ed 100644
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -23,6 +23,7 @@ head :=
+ 	[--NONSGF-TPC *top*,
+ 	 --TIME-PRED bool,
+ 	 --TIME-FRONT bool,
++	 --V-INITIAL bool,
+ 	 --POST-TIME bool,
+ 	 --ADJ-PRD *top*,
+ 	 --VERBAL-PRD *top*,
+@@ -206,7 +207,7 @@ synsem_min1 :=
+ 	     lkeys lexkeys_min].
+ 
+ synsem := synsem_min1 &
+-          [ --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --LAST-SCOPE *top* ] &
++          [ --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --DIRECT-CP bool, --LAST-SCOPE *top* ] &
+ 	  [  ellipse      bool,
+ 	     lex-complete bool,
+ 	     cat-change   bool,
+diff --git a/types.tdl b/types.tdl
+index d4cfdaf..f2edd71 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -4077,7 +4077,7 @@ root-head := head.
+ 
+ gg-attribution-head := head.
+ 
+-initial_+_fin-verb-head := gg-attribution-head &
++initial_+_fin-verb-head := gg-attribution-head & [ --V-INITIAL + ] &
+ 			  initial_+-or-eps-verb-head &
+ 			  v1-head &
+ 			  initial_+_noncomp-head &
+@@ -7447,8 +7447,14 @@ fin-coord-lex :=
+ 
+ 
+ 
++;;; Distribute the content requirement over both nominal conjuncts.
++;;; Their semantic sorts, agreement and referents remain independent.
+ nom-coord-lex :=
+-		coord-lex & 
++                [ SYNSEM.LOC.CONT.KEY
++                    [ ARG0.SORT [ --CLAIM #c, --OCCURRENCE #o ],
++                      L-INDEX.SORT [ --CLAIM #c, --OCCURRENCE #o ],
++                      R-INDEX.SORT [ --CLAIM #c, --OCCURRENCE #o ] ] ] &
++                coord-lex &
+ 		[synsem.loc [cat [head.spec.loc.cont.hook [index #lind & [mass-unit #mu]],
+ 				  subcat <! [loc.cont.hook [index #rind & [mass-unit #mu]]] !>], 
+ 			     cont [rels <! [lbl #larg,

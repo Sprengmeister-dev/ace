@@ -1,4 +1,4 @@
-"""Integration tests with a locally built ACE and the German GG 1319 image."""
+"""Integration tests with a locally built ACE and the German GG 1320 image."""
 import re
 import unittest
 from server import HERE, parse
@@ -18,8 +18,8 @@ class ExplorerTest(unittest.TestCase):
             for conjunction in ('daß', 'dass'):
                 text = f'Ich glaube, {conjunction} Karl den Kater füttert und Heinz den Hund.'
                 rows = parse(text, spelling=spelling)['analyses']
-                self.assertEqual(len(rows), 2)
-                self.assertEqual(len({r['mrs'] for r in rows}), 1)
+                self.assertEqual(len(rows), 1)
+                self.assertNotIn(' h-comp-extraposed ', rows[0]['udf'])
                 for row in rows:
                     self.assertIn(' gapping-final ', row['udf'])
                     self.assertEqual(row['mrs'].count('_füttern_v_n-a-haben_rel'), 2)

@@ -40,8 +40,14 @@ for(let i=0;i<4;i++){
  assert.equal(pair[0].includes('_immer+noch_a_rel'),pair[1].includes('_immer+noch_a_rel'));
  assert.notEqual(pair[0].includes('sehen-look'),pair[1].includes('sehen-look'));
 }
-assert.equal(choices(main,0,[0,2]).length,0);
-assert.equal(choices(main,0,[0,3])[0].variants.find(v=>!v.selected).same,false);
+// ACE can permute equally ranked derivations after grammar compilation.
+const readings=results.get(main);
+const sameSense=readings.findIndex(({mrs},i)=>i>0&&mrs.includes('sehen-look')===readings[0].mrs.includes('sehen-look'));
+const differentBoth=readings.findIndex(({mrs})=>mrs.includes('sehen-look')!==readings[0].mrs.includes('sehen-look')
+ && mrs.includes('_immer+noch_a_rel')!==readings[0].mrs.includes('_immer+noch_a_rel'));
+assert.ok(sameSense>0&&differentBoth>0);
+assert.equal(choices(main,0,[0,sameSense]).length,0);
+assert.equal(choices(main,0,[0,differentBoth])[0].variants.find(v=>!v.selected).same,false);
 assert.match(app.sensePanel(choices(main)),/einen Fehler einsehen/);
 assert.match(app.sensePanel(choices(main)),/eine Akte einsehen/);
 assert.equal(choices(joined)[0].sense.lemma,'einsehen');

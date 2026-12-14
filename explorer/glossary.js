@@ -11,6 +11,11 @@ function glossary(rows){
  return key=>map.get(key)?.();
 }
 const attribute=glossary(`
+--CLAIM|Kann dieser Ausdruck den Inhalt einer Überzeugung bezeichnen? Einer Person glaubt man im Dativ, eine Geschichte glaubt man im Akkusativ.|Can this expression be the content of a belief? German uses the dative for the person believed and the accusative for a story.
+--OCCURRENCE|Kann hier etwas geschehen? Bei „Der Fall tritt ein“ ist das Subjekt ein Ereignis. Eine Person kann dagegen einen Raum betreten.|Can this be something that happens? In “Der Fall tritt ein” the subject is an event. A person can instead enter a room.
+--DASS-HOST|Zeigt, ob ein freier dass-Satz einen bereits näher beschriebenen Vorgang braucht, etwa bei „so sehr, dass …“.|Shows whether a result or purpose clause needs a modified predicate, as in “so much that …”.
+--V-INITIAL|Das finite Verb steht vor dem Rest der Verbgruppe. Das erlaubt einen direkten Anschluss des Nebensatzes.|The finite verb precedes the rest of its phrase. A complement clause can attach directly.
+--DIRECT-CP|Hilft zu entscheiden, ob ein dass- oder ob-Satz direkt anschliesst. So entsteht für dieselbe Stelle keine zusätzliche Auslagerung.|Helps determine whether a “dass” or “ob” clause attaches directly, avoiding a duplicate extraposition at the same site.
 --ORDER|Unterscheidet eine Lücke im Hauptsatz, eine Lücke im Nebensatz und ein gemeinsames Schlussverb.|Distinguishes a main-clause gap, an embedded gap and a shared final verb.
 --TARGET|Zeigt, woran die Verbindung rechts anschliesst. Das kann die gesamte restliche Aufzählung sein.|The right side of the coordination may include the entire remaining list.
 --FREE-OBJECT|Hält fest, ob das Verb hier ein nicht reflexives Objekt verlangt.|Tracks whether this predicate requires a non-reflexive object here.
