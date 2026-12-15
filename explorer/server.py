@@ -1,6 +1,7 @@
 """Loopback-only ACE Explorer. Run with Python 3.9+ from any directory."""
 import argparse
 import gzip
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
@@ -78,6 +79,26 @@ def tree(d, labels, sentence):
 SENTENCE_ROOTS = 'utterance-v-scnd utterance-turn-seq utterance-coord'
 
 
+@lru_cache(maxsize=1)
+def load_glosses(path, modified):
+    """The build installs the matching dictionary beside the grammar image."""
+    with path.open(encoding="utf8") as source:
+        return {pred: [lemma, gloss] for pred, lemma, gloss in
+                (line.rstrip("\n").split("\t", 2) for line in source)}
+
+
+def dictionary_entries(analyses):
+    path = BUILD / "wiktionary-senses.tsv"
+    if not path.is_file():
+        path = BUILD / "gg" / path.name
+    if not analyses or not path.is_file():
+        return {}
+    index = load_glosses(path, path.stat().st_mtime_ns)
+    predicates = {pred for analysis in analyses for pred in
+                  re.findall(r'\[\s*"?(_[^"\s<]+_rel)"?\s*<', analysis["mrs"])}
+    return {p: index[p] for p in predicates if p in index}
+
+
 def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', sentences_only=False):
     base = [str(BUILD / 'ace'), '-g', str(BUILD / 'gg.dat')]
     options = ['--max-chart-megabytes', '900', '--max-unpack-megabytes', '900']
@@ -135,7 +156,7 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
     if not analyses:
         diagnostic = diagnostics.explain(sentence, proc.stderr, base + options, env,
                                          strict_case, spelling, 45 - (time.monotonic() - start))
-    return dict(diagnostic=diagnostic, sentencesOnly=sentences_only, sentence=sentence, strictCase=strict_case, spelling=spelling, analyses=analyses, groups=group_readings(analyses), ms=elapsed,
+    return dict(dictionary=dictionary_entries(analyses), diagnostic=diagnostic, sentencesOnly=sentences_only, sentence=sentence, strictCase=strict_case, spelling=spelling, analyses=analyses, groups=group_readings(analyses), ms=elapsed,
                 readingOrder=passive.reading_order(analyses, BUILD),
                 estimates=hints, canEstimate=not analyses and not estimate and word_classes.MODEL.is_file(),
                 truncated=len(rows) > LIMIT, edges=int(stats[1]) if stats else None,

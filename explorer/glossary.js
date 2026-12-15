@@ -818,9 +818,19 @@ rund|rund_ungef_a|ungefähr|approximately|rund zehn Minuten
  const entry={lemma,gloss:()=>L(de,en),example};
  for(const key of keys.split(' '))senseGlosses.set('_'+key+'_rel',entry);
 }
+const importedPredicates=new Set();
+function registerDictionary(entries={}){
+ for(const key of importedPredicates)senseGlosses.delete(key);
+ importedPredicates.clear();
+ for(const [key,[lemma,text]] of Object.entries(entries)){
+  if(senseGlosses.has(key))continue;
+  importedPredicates.add(key);
+  senseGlosses.set(key,{lemma,gloss:()=>text,source:'https://de.wiktionary.org/wiki/'+encodeURIComponent(lemma)});
+ }
+}
 function predicate(t){
  const sense=senseGlosses.get(t);
- if(sense)return sense.lemma+' · '+sense.gloss()+' ('+sense.example+')';
+ if(sense)return sense.lemma+' · '+sense.gloss()+(sense.example?' ('+sense.example+')':' · Wiktionary (DE)');
  if(relations(t))return relations(t);
  const [,word,pos,detail]=t.match(/^_?(.+?)_([nvapq])(?:_(.+))?_rel$/)||[];
  if(!word)return L('Bedeutungsbeziehung zwischen den angegebenen Beteiligten.','Semantic relation connecting the listed participants.');

@@ -1,0 +1,332 @@
+GG 1325 | 26 | German Wiktionary integration
+Modified by Nicolai Kilian on 2026-12-15.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index d8a1262..214bff3 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+
+-(defparameter *grammar-version* "GG (1324)")
++(defparameter *grammar-version* "GG (1325)")
+diff --git a/ace/config.tdl b/ace/config.tdl
+index 65e6e9b..3608140 100644
+--- a/ace/config.tdl
++++ b/ace/config.tdl
+@@ -12,7 +12,7 @@ variable-property-mapping := "../semi.vpm".
+ generation-trigger-rules  := "../trigger.mtr".
+ version                   := "../Version.lisp".
+
+-irregular-forms           := ../nx-irregs.tab ../nx-old.tab ../ax-pos-e-irregs.tab.
++irregular-forms           := ../nx-irregs.tab ../nx-old.tab ../ax-pos-e-irregs.tab ../wiktionary.tab.
+ irregular-form-rule-suffix := _INFL_RULE.
+
+ semantic-interface        := "../gg.smi".
+@@ -215,7 +215,7 @@ lattice-mapping-context-path := +CONTEXT.
+ lattice-mapping-position-path := +POSITION.
+
+ ;; GG is big.
+-freezer-megabytes := 448.
++freezer-megabytes := 850.
+
+ ; below here are not technically settings, but types that ACE needs to import that PET (owner of english.tdl) doesn't need.
+
+diff --git a/adj-inflr.tdl b/adj-inflr.tdl
+index 4f171ad..3755acd 100644
+--- a/adj-inflr.tdl
++++ b/adj-inflr.tdl
+@@ -139,7 +139,18 @@ ax-comp_infl_rule :=
+
+ 
+ ax-super_infl_rule := 
+-%suffix (* st) (!c !cest) (!vr !vrst) (!i!c !i!cest) (!m !mst)  (ck ckst) (cht chtest) (ckt cktest) (scht schtest) (al alst) (ell ellst) (ig igst) (lich lichst)  (kret kretest) (gut best) (größ größt)   
++%suffix (* st)
++			 adj-super-inflr &
++			 [needs-affix +,
++			  args < [ lr [u -],
++				   morph <! [ head amorph-head &
++						   [CPR super,
++						    mclass aclass-super ]] !>
++				      ] >
++				      ].
++
++ax-super-alternant_infl_rule :=
++%suffix (!c !cest) (!i!c !i!cest) (cht chtest) (ckt cktest) (scht schtest) (kret kretest) (gut best) (größ größt)
+ 			 adj-super-inflr & 
+ 			 [needs-affix +,
+ 			  args < [ lr [u -],
+diff --git a/common.tdl b/common.tdl
+index 61b92ff..b2db17c 100644
+--- a/common.tdl
++++ b/common.tdl
+@@ -117,6 +117,7 @@
+ :begin :instance :status lex-entry.
+ ;:include "tiger.tdl".
+ :include "lexicon.tdl".
++:include "wiktionary.tdl".
+ :include "quoted-lex.tdl".
+ :include "GG.main.new.tdl".
+ :include "GG.main.skip.tdl".
+diff --git a/le-types.tdl b/le-types.tdl
+index 4197ee5..21d2b7e 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -6123,3 +6123,13 @@ pas-bekommen-inf-le := -pvp-lex &
+ 		 bekommen-pas-le &
+ 		 [synsem.loc.cat.head.flip -,
+ 		  morph <! [head vx-sup-bare] !>].
++
++; A singular paradigm alone does not distinguish mass from count.
++; Keep SORT open and require a determiner until bare use is supported.
++dict-singular-synsem := oblig-intr-det-ref-comp-noun-synsem-syn & common-noun-synsem-sem.
++
++dict-singular-noun-le := form-noun-flex & lexical-sign & nocomma-sign &
++ nom-reg-key-lex & reg-noun-morph-le & non-carg-noun-lex &
++ [ SYNSEM dict-singular-synsem &
++   [ NONLOC undef-nonlocs_min, QUE <! !>, LOC.CONT [ KEY std_nom_rel,
++     HOOK.INDEX.MASS-UNIT - ] ] ].
+diff --git a/lfr.tdl b/lfr.tdl
+index 272313e..2767e95 100644
+--- a/lfr.tdl
++++ b/lfr.tdl
+@@ -398,8 +398,17 @@ strict_case_capital_stem_lfr := lower_case_filter &
+ strict_case_verb_lfr := upper_case_filter &
+ [ +INPUT < [ SYNSEM.LOC.CAT.HEAD verb-head ] > ].
+
++; A multiword adverb may start with a noun (Hals über Kopf).
+ strict_case_adv_lfr := upper_case_filter &
+-[ +INPUT < [ SYNSEM.LOC.CAT.HEAD adv-head ] > ].
++[ +INPUT < [ SYNSEM.LOC.CAT.HEAD adv-head, ORTH.FIRST ^[[:lower:]].*$ ] > ].
++
++; Do not filter semantically empty items such as infinitival zu and expletive es.
++strict_case_dict_noun_lfr := lower_case_filter &
++[ +INPUT < [ SYNSEM common-noun-synsem-sem &
++    [ LKEYS.MCLASS nclass-dict, LOC.CAT.HEAD noun-head ] ] > ].
++
++strict_case_upper_initial_component_lfr := lower_case_filter &
++[ +INPUT < [ ORTH [ FIRST ^[[:upper:]].*$, REST *cons* ] ] > ].
+
+ strict_case_prd-adj_lfr := upper_case_filter &
+ [ +INPUT < [ SYNSEM.LOC.CAT.HEAD prd-adj-head ] > ].
+@@ -455,6 +464,56 @@ strict_case_second_lower_lfr := lexical_filtering_rule &
+              TOKENS.+LIST.REST.FIRST.+CLASS alphabetic & [ +CASE capitalized ] ] >,
+   +OUTPUT < >, +POSITION "" ].
+
++strict_case_3_noun_lfr := lexical_filtering_rule &
++[ +INPUT < [ ORTH.REST.REST.FIRST ^[[:upper:]][[:alpha:]]+[[:punct:]]*$,
++             TOKENS.+LIST.REST.REST.FIRST.+CLASS alphabetic & [ +CASE non_capitalized+lower ] ] >,
++  +OUTPUT < >, +POSITION "" ].
++
++strict_case_3_lower_lfr := lexical_filtering_rule &
++[ +INPUT < [ ORTH.REST.REST.FIRST ^[[:lower:]]+[[:punct:]]*$,
++             TOKENS.+LIST.REST.REST.FIRST.+CLASS alphabetic & [ +CASE capitalized ] ] >,
++  +OUTPUT < >, +POSITION "" ].
++
++strict_case_4_noun_lfr := lexical_filtering_rule &
++[ +INPUT < [ ORTH.REST.REST.REST.FIRST ^[[:upper:]][[:alpha:]]+[[:punct:]]*$,
++             TOKENS.+LIST.REST.REST.REST.FIRST.+CLASS alphabetic & [ +CASE non_capitalized+lower ] ] >,
++  +OUTPUT < >, +POSITION "" ].
++
++strict_case_4_lower_lfr := lexical_filtering_rule &
++[ +INPUT < [ ORTH.REST.REST.REST.FIRST ^[[:lower:]]+[[:punct:]]*$,
++             TOKENS.+LIST.REST.REST.REST.FIRST.+CLASS alphabetic & [ +CASE capitalized ] ] >,
++  +OUTPUT < >, +POSITION "" ].
++
++strict_case_5_noun_lfr := lexical_filtering_rule &
++[ +INPUT < [ ORTH.REST.REST.REST.REST.FIRST ^[[:upper:]][[:alpha:]]+[[:punct:]]*$,
++             TOKENS.+LIST.REST.REST.REST.REST.FIRST.+CLASS alphabetic & [ +CASE non_capitalized+lower ] ] >,
++  +OUTPUT < >, +POSITION "" ].
++
++strict_case_5_lower_lfr := lexical_filtering_rule &
++[ +INPUT < [ ORTH.REST.REST.REST.REST.FIRST ^[[:lower:]]+[[:punct:]]*$,
++             TOKENS.+LIST.REST.REST.REST.REST.FIRST.+CLASS alphabetic & [ +CASE capitalized ] ] >,
++  +OUTPUT < >, +POSITION "" ].
++
++strict_case_6_noun_lfr := lexical_filtering_rule &
++[ +INPUT < [ ORTH.REST.REST.REST.REST.REST.FIRST ^[[:upper:]][[:alpha:]]+[[:punct:]]*$,
++             TOKENS.+LIST.REST.REST.REST.REST.REST.FIRST.+CLASS alphabetic & [ +CASE non_capitalized+lower ] ] >,
++  +OUTPUT < >, +POSITION "" ].
++
++strict_case_6_lower_lfr := lexical_filtering_rule &
++[ +INPUT < [ ORTH.REST.REST.REST.REST.REST.FIRST ^[[:lower:]]+[[:punct:]]*$,
++             TOKENS.+LIST.REST.REST.REST.REST.REST.FIRST.+CLASS alphabetic & [ +CASE capitalized ] ] >,
++  +OUTPUT < >, +POSITION "" ].
++
++strict_case_7_noun_lfr := lexical_filtering_rule &
++[ +INPUT < [ ORTH.REST.REST.REST.REST.REST.REST.FIRST ^[[:upper:]][[:alpha:]]+[[:punct:]]*$,
++             TOKENS.+LIST.REST.REST.REST.REST.REST.REST.FIRST.+CLASS alphabetic & [ +CASE non_capitalized+lower ] ] >,
++  +OUTPUT < >, +POSITION "" ].
++
++strict_case_7_lower_lfr := lexical_filtering_rule &
++[ +INPUT < [ ORTH.REST.REST.REST.REST.REST.REST.FIRST ^[[:lower:]]+[[:punct:]]*$,
++             TOKENS.+LIST.REST.REST.REST.REST.REST.REST.FIRST.+CLASS alphabetic & [ +CASE capitalized ] ] >,
++  +OUTPUT < >, +POSITION "" ].
++
+ ;; Only short initialisms here. GG also stores longer surnames and
+ ;; place names in block capitals, e.g. LANGE and DRESDEN.
+ strict_case_acronym_lfr := case_filter &
+diff --git a/morph.tdl b/morph.tdl
+index 538d1a8..253fe32 100644
+--- a/morph.tdl
++++ b/morph.tdl
+@@ -1905,7 +1905,12 @@ aclass_+c := aclass.
+
+ aclass_-s := aclass_-c.
+
+-aclass_+s := aclass_-c.
++; Regular -st and the wider legacy inventory share the simple suffix.
++; The regular paradigm also licenses -er, but no epenthetic -est.
++aclass-super := aclass.
++aclass-st := aclass-super & [u -].
++aclass-st-comp := aclass-st & aclass_+c.
++aclass_+s := aclass_-c & aclass-super.
+
+ aclass_+u_+c := aclass_+u & aclass_+c.
+
+@@ -2271,3 +2276,6 @@ vx-sup-zu		:= vmorph-inf-head &
+ 			   [ --zu -,
+ 			     vform inf-sm ].
+
++
++; Only the dictionary tables license these forms, including identity pairs.
++nclass-dict := nclass & [u -].
+diff --git a/noun-inflr.tdl b/noun-inflr.tdl
+index 3e7b19d..63482a9 100644
+--- a/noun-inflr.tdl
++++ b/noun-inflr.tdl
+@@ -338,3 +338,117 @@ nx-generic_infl_rule :=
+ 					  [mclass nclass-generic & 
+ 						  [uniagr c-n-g ]]]!>]>].
+
++
++; Attested case syncretism. Identity pairs also come from wiktionary.tab.
++
++nx-dict-c-s_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR c-s-g ] ] ] !> ] > ].
++
++nx-dict-nda-s_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR nda-s-g ] ] ] !> ] > ].
++
++nx-dict-n-s_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR n-s-g ] ] ] !> ] > ].
++
++nx-dict-g-s_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR g-s-g ] ] ] !> ] > ].
++
++nx-dict-d-s_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR d-s-g ] ] ] !> ] > ].
++
++nx-dict-a-s_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR a-s-g ] ] ] !> ] > ].
++
++nx-dict-gda-s_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR gda-s-g ] ] ] !> ] > ].
++
++nx-dict-na-s_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR na-s-g ] ] ] !> ] > ].
++
++nx-dict-gd-s_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR gd-s-g ] ] ] !> ] > ].
++
++nx-dict-da-s_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR da-s-g ] ] ] !> ] > ].
++
++nx-dict-c-p_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR c-p-g ] ] ] !> ] > ].
++
++nx-dict-nga-p_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR nga-p-g ] ] ] !> ] > ].
++
++nx-dict-d-p_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR d-p-g ] ] ] !> ] > ].
++
++nx-dict-n-p_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR n-p-g ] ] ] !> ] > ].
++
++nx-dict-g-p_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR g-p-g ] ] ] !> ] > ].
++
++nx-dict-a-p_infl_rule :=
++%suffix (___do_not_apply_this_rule___ ___do_not_apply_this_rule___)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-dict & [ UNIAGR a-p-g ] ] ] !> ] > ].
+diff --git a/sp-types.tdl b/sp-types.tdl
+index 0482ffa..4fe0683 100644
+--- a/sp-types.tdl
++++ b/sp-types.tdl
+@@ -189,4 +189,6 @@ dicht-sp-form := sp-form_+.
+ sp-form_+ := sp-form.
+
+ sp-form_- := sp-form.
+-sp-form := *sort*.
+\ No newline at end of file
++sp-form := *sort*.
++; The selected predicate distinguishes the fixed complements of idioms.
++dict-sp-form := sp-form_+.

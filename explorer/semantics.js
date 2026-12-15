@@ -88,7 +88,7 @@ function drinkPluralAlternatives(rows,sentence){
 function selectedParticle(rels,v){
  if(!v.lemma?.includes('+')||!v.ARG0||v.a<0)return;
  return rels.find(r=>r.pos==='x'&&r.frame==='sel'&&r.ARG1===v.ARG0&&
-   r.lemma===v.lemma.split('+')[0]&&r.a>=v.b&&r.b>r.a);
+   r.lemma===v.lemma.slice(0,v.lemma.lastIndexOf('+'))&&r.a>=v.b&&r.b>r.a);
 }
 
 // A parallel clause has two distinct events. Require both handles and
@@ -762,6 +762,7 @@ function meaningMap(m,{withLedger=true}={}){
        'The verb from the first part is understood here. Its dictionary form is '+quote(name)+'.');
    action.proof=[...parallel.members,...parallel.joins];
   }
+  if(gloss?.source&&lemma.includes(' '))action.sense=gloss;
   cols.push(action);
   if(first?.kind==='clause')cols.push(first);
   for(const i of Object.keys(v).filter(k=>/^ARG[2-9]$/.test(k)).map(k=>+k[3]).sort()){
@@ -1311,7 +1312,7 @@ function sensePanel(choices){
     '<div class="sense-options">'+variants.map(({sense,rank,selected,same})=>
      '<button type="button" data-sense-rank="'+rank+'" aria-pressed="'+selected+'">'+
      '<span class="sense-check" aria-hidden="true">'+(selected?'✓':'→')+'</span>'+
-     '<span><b>'+esc(sense.gloss())+'</b><small>'+L('z. B. ','e.g. ')+'<span lang="de">'+esc(sense.example)+'</span></small>'+
+     '<span><b>'+esc(sense.gloss())+'</b><small>'+(sense.source?'Wiktionary (DE)':L('z. B. ','e.g. ')+'<span lang="de">'+esc(sense.example)+'</span>')+'</small>'+
      (same?'':'<small>'+L('Auch die übrige Analyse kann wechseln.','Other parts of the analysis may change too.')+'</small>')+
      '</span></button>').join('')+'</div></section>';
  }).join('');
@@ -1346,7 +1347,11 @@ function showSemantics(area,row){
   const node=senseItem(map,r);
   if(node){node.sense=sense;firstSense??=node}
  }
- const switcher=sensePanel(choices);
+ const dictionary=[...new Set(m.rels.map(r=>senseGlosses.get(r.name)).filter(s=>s?.source))];
+ const references=dictionary.map(s=>'<p lang="de"><a href="'+esc(s.source)+'" target="_blank" rel="noopener noreferrer">'+esc(s.lemma)+'</a> · '+esc(s.gloss())+'</p>').join('');
+ const switcher=sensePanel(choices)+(references?'<details class="word-senses dictionary"><summary>'+
+  L('Wörterbuch','Dictionary')+' · Wiktionary (DE)</summary>'+references+
+  '<small>Wiktionary · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></small></details>':'');
  body.addEventListener('click',event=>{
   const button=event.target.closest('[data-sense-rank]');
   if(!button||button.getAttribute('aria-pressed')==='true')return;
