@@ -1,4 +1,4 @@
-GG 1322 | 24 | Depictive predicates, settings and copular control
+GG 1323 | 24 | Depictive predicates, settings and copular control
 Modified by Nicolai Kilian on 2026-12-15.
 Original GG copyright DFKI GmbH and contributors. See individual file notices.
 SPDX-License-Identifier: LGPLLR
@@ -1211,3 +1211,11 @@ index 804279d..aea77db 100644
    copula-verb-synsem & [
    loc.cat [  subj   < saturated-ref-comp-noun-synsem & [ 
                             loc [cat [ head.cas struc-case,
+diff --git a/Version.lisp b/Version.lisp
+index 586d8ca..88a2daa 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -5,2 +5,2 @@
+
+-(defparameter *grammar-version* "GG (1322)")
++(defparameter *grammar-version* "GG (1323)")

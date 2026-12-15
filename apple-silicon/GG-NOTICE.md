@@ -1,7 +1,7 @@
 # German grammar GG
 
 Copyright DFKI GmbH and the respective contributors. Individual notices in
-the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1322)
+the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1323)
 identify the authors and rights holders. The original grammar was developed
 at DFKI and the University of Bonn. This is an independent adaptation.
 
@@ -17,7 +17,7 @@ Each patch records its provenance and each affected grammar file carries
 a dated notice. Apply the full series to a clean
 [GG 1311 source tree](https://github.com/Sprengmeister-dev/gg/tree/gg-1311)
 in the order shown in the [build instructions](../README.md#alternative-build-from-gg-1311).
-For GG 1322 apply patches 23 and 24. For GG 1321 apply patches 22–24. For GG 1320 apply patches 21–24. For GG 1319 start at 19, for GG 1318 at 18, for GG 1317 at 17 and for GG 1316 at 16.
+GG 1323 already contains all 24 patches. For GG 1322 apply patches 23 and 24. For GG 1321 apply patches 22–24. For GG 1320 apply patches 21–24. For GG 1319 start at 19, for GG 1318 at 18, for GG 1317 at 17 and for GG 1316 at 16.
 
 | Patch | Change |
 | --- | --- |

@@ -28,7 +28,27 @@ const finalGap='Ich glaube, daß Karl den Kater füttert und Heinz den Hund.';
 const ask='Er fragte mich etwas.',askWh='Was hast du mich gefragt?',askRel='Der Mann, der mich fragte, sah mich.';
 const askTopic='Er fragte mich nach dem Weg.',askPassive='Was wurde ich gefragt?';
 const windowState='Er hat das Fenster geöffnet.';
-const samples=[...examples,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const when='Wann hast du ihn gestern gesehen?',whereYesterday='Wo hast du ihn gestern gesehen?';
+const appointment='Wann ist der Termin?',both='Wann und wo schläft er?';
+const requests=[
+ ['Womit fährt er?','Womit?','Womit?'],
+ ['Worüber spricht er?','Worüber?','Worüber?'],
+ ['Wovon redet er?','Wovon?','Wovon?'],
+ ['Wie schläft er?','Art und Weise','Manner'],
+ ['Wie ist er?','Eigenschaft oder Zustand','Property or state'],
+ ['Wie groß ist er?','Größe','Size'],
+ ['Wie alt ist Peter?','Alter','Age'],
+ ['Wie schnell läuft er?','Geschwindigkeit','Speed'],
+ ['Wie lange schläft er?','Dauer','Duration'],
+ ['Wie oft schläft er?','Häufigkeit','Frequency'],
+ ['Warum hast du es mir nicht gesagt?','Grund','Reason'],
+ ['Wieso schläft er?','Grund','Reason'],
+ ['Weshalb schläft er?','Grund','Reason'],
+ ['Weswegen schläft er?','Grund','Reason'],
+ ['Wohin fährt er?','Ziel','Destination'],
+ ['Woher kommt er?','Herkunft','Origin']
+];
+const samples=[...examples,...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -48,6 +68,37 @@ function parseBatch(samples){
 }
 const out=parseBatch(samples);
 const model=(s,i=0)=>app.meaningMap(data.get(s)[i]);
+function checkRequested(sentence,expected){
+ assert.ok(data.get(sentence).length,sentence);
+ for(const m of data.get(sentence)){
+  const map=app.meaningMap(m);
+  const actions=Array.from(map.cards.filter(c=>c.v.name==='unspec_loc_rel'),c=>c.action);
+  assert.deepEqual(actions.map(a=>a.text).sort(),expected.slice().sort(),sentence);
+  for(const action of actions){
+   assert.ok(action.tip.includes(({Zeitpunkt:'Wann',Ort:'Wo',Time:'When',Location:'Where'})[action.text]));
+   assert.ok(map.ledger.some(n=>n.label.startsWith(action.text+' ')));
+  }
+ }
+}
+function checkQuestions(label,column){
+ for(const row of requests){
+  const [sentence]=row;
+  const readings=data.get(sentence).filter(m=>m.rels.some(r=>r.name==='wh_q_rel'));
+  assert.ok(readings.length,sentence);
+  for(const m of readings){
+   const requested=app.meaningMap(m).items.filter(n=>n.label===label);
+   assert.deepEqual(Array.from(requested,n=>n.text),[row[column]],sentence);
+   assert.ok(requested[0].proof.some(r=>r.name==='wh_q_rel'));
+  }
+ }
+}
+checkQuestions('Gesucht',1);
+assert.ok(model('Was sieht er?').items.some(n=>n.text==='Was'));
+assert.ok(data.get('Wie viele Männer schlafen?').some(m=>app.meaningMap(m).items.some(n=>n.text==='Menge')));
+checkRequested(when,['Zeitpunkt']);
+checkRequested(whereYesterday,['Ort']);
+checkRequested(both,['Zeitpunkt','Ort']);
+assert.match(model(appointment).heading,/Zeitpunkt/);
 const comparison=(s,label)=>model(s).cards[0].action.children.filter(n=>n.label===label);
 assert.equal(comparison(faster,'Vergleich').length,1);
 assert.equal(comparison(faster,'Vergleich')[0].text,'schneller als der Mann');
@@ -288,6 +339,11 @@ assert.equal(model(command).force,'Command');
 assert.equal(model(exclaim).cards[0].action.label,'Idiom');
 assert.match(model(tag).heading,/confirmed/);
 assert.match(model(where).heading,/location/);
+checkQuestions('Requested',2);
+checkRequested(when,['Time']);
+checkRequested(whereYesterday,['Location']);
+checkRequested(both,['Time','Location']);
+assert.match(model(appointment).heading,/time/);
 assert.match(model(nested).heading,/parts/);
 assert.equal(model(tag).force,'Tag question');
 assert.deepEqual(badges(app.meaningTitle(model(future))),[['ques','Question'],['future','Future']]);

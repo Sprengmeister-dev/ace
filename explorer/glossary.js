@@ -734,8 +734,15 @@ q-tag|Die Rückfrage bittet um Bestätigung. ARG1 verweist auf den gesamten Inha
 _def_q_rel|Bestimmter Artikel. Es geht um etwas Identifizierbares wie „der Hund“.|Definite article. Refers to something identifiable, as in “the dog”.
 _ein_q_rel udef_q_rel|Unbestimmter Bezug, etwa „ein Hund“.|Indefinite reference, as in “a dog”.
 pronoun_q_rel pron_rel _pron_n_ppro_rel pron_n_rel _pron_n_rel|Bezug durch ein Pronomen wie „ich“ oder „sie“.|Reference through a pronoun such as “ich” (I) or “sie” (she).
-wh_q_rel|Eine Frage lässt offen, welches Ding oder welche Person gemeint ist.|A question asks which entity or person is meant.
-place_rel unspec_loc_rel|Ortsangabe, deren genauer Ort offenbleibt.|Location whose precise identity is left open.
+wh_q_rel|Markiert, wonach gefragt wird, etwa eine Person, eine Zeit oder einen Grund.|Marks the information being asked for, such as a person, time or reason.
+abstr_property_rel abstr_apply_a_rel|Eine Eigenschaft oder die Art und Weise, wie etwas geschieht.|A property or the manner in which something happens.
+measure_rel abstr_degree_rel abstr_deg_rel|Gibt an, wie stark eine Eigenschaft ausgeprägt ist oder um welche Menge es geht.|Indicates the degree of a property or the quantity involved.
+reason _cause_a_rel|Der Grund, weshalb etwas geschieht.|The reason why something happens.
+_goal_a_rel|Das Ziel einer Bewegung.|The destination of a movement.
+_source_a_rel|Der Ausgangspunkt einer Bewegung.|The starting point of a movement.
+time_rel|Zeitpunkt, etwa der mit „wann“ erfragte Zeitpunkt.|A point in time, such as the time asked about by “when”.
+unspec_loc_rel|Verknüpft etwas mit einer Zeit oder einem Ort. Die Bedeutung von ARG2 zeigt, welche Angabe gemeint ist.|Links something to a time or place. The meaning of ARG2 tells you which one.
+place_rel|Ortsangabe, deren genauer Ort offenbleibt.|Location whose precise identity is left open.
 subord_rel|Verbindet einen untergeordneten Satz mit dem übergeordneten.|Connects a subordinate clause to its main clause.
 poss_rel|Zugehörigkeit, etwa die Beziehung zwischen „mein“ und „Hund“.|Possession, such as the link between “my” and “dog”.
 topic_d_rel|Markiert, worüber gesprochen wird.|Marks what the sentence is about.

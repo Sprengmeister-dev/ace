@@ -429,12 +429,69 @@ function semanticGraph(m){
  return {neg,coord,tag,events,resolve,main,roots};
 }
 
+// Resolve each open value separately. GG shares unspec_loc_rel between
+// time and place, and uses two representations for degree questions.
+function questionValues(rels){
+ const values=new Map();
+ const dimensions={
+  time_rel:['Zeitpunkt','Time','Wann?','When?'],
+  place_rel:['Ort','Location','Wo?','Where?'],
+  _cause_a_rel:['Grund','Reason','Warum?','Why?'],
+  _goal_a_rel:['Ziel','Destination','Wohin?','Where to?'],
+  _source_a_rel:['Herkunft','Origin','Woher?','Where from?']
+ };
+ const scales={
+  oft:['Häufigkeit','Frequency'],häufig:['Häufigkeit','Frequency'],
+  alt:['Alter','Age'],schnell:['Geschwindigkeit','Speed'],
+  groß:['Größe','Size'],viel:['Menge','Quantity'],wenig:['Menge','Quantity'],
+  weit:['Entfernung','Distance'],teuer:['Preis','Price']
+ };
+ for(const r of rels){
+  const id=r.name==='abstr_deg_rel'?r.ARG0:r.ARG2;
+  if(!id)continue;
+  const wh=rels.find(q=>q.name==='wh_q_rel'&&q.ARG0===id);
+  if(!wh&&r.name!=='unspec_loc_rel')continue;
+  const type=rels.find(t=>t.ARG0===id&&t!==wh&&t.pos!=='q');
+  let dimension=dimensions[r.name],scale;
+  if(r.name==='unspec_loc_rel')dimension=dimensions[type?.name]||['Angabe','Detail'];
+  if(r.name==='abstr_apply_a_rel')dimension=r.ARG1?.startsWith('e')?
+   ['Art und Weise','Manner','Wie geschieht etwas?','How does it happen?']:
+   ['Eigenschaft oder Zustand','Property or state','Wie ist jemand oder etwas?','What is someone or something like?'];
+  if(r.name==='measure_rel'||r.name==='abstr_deg_rel'){
+   scale=rels.find(a=>a.ARG0===r.ARG1&&a!==r&&a.pos!=='q');
+   dimension=scales[scale?.lemma]||['Ausmaß','Degree'];
+   if(scale?.lemma==='lang')dimension=scale.word?.toLowerCase()==='lange'?
+    ['Dauer','Duration']:['Länge oder Dauer','Length or duration'];
+  }
+  // A selected preposition can be linked through its own event index.
+  // Preserve the question instead of assuming e.g. mit always means tool.
+  if(type?.name==='thing_rel'&&['p','a'].includes(r.pos)&&r.word&&/^wo/i.test(r.word)){
+   const prep=r.lemma.replace('ue','ü').replace('ae','ä');
+   const word=r.word+'?';
+   dimension=[word,word,'Was gehört hier zu „'+prep+'“?', 'What goes with the preposition “'+prep+'”?'];
+  }
+  if(!dimension)continue;
+  const [de,en,question,english]=dimension;
+  const text=L(de,en);
+  const tip=question?L(question,english):
+   scale?.word?L('Wie stark ist die Eigenschaft „'+scale.word+'“ ausgeprägt?',
+                 'The question asks about the degree of “'+scale.word+'”.'):
+   L('Die Frage lässt diese Angabe offen.','The question leaves this value open.');
+  const title=de.endsWith('?')?text:L(de+' gesucht',en+' sought');
+  values.set(r,{text,tip,scale,type:type?.name,proof:[r,wh,type,scale],title});
+ }
+ return values;
+}
+
 // Choose a question only when the reading supplies its premise.
-function meaningHeading(m,cards,items,tag,attr){
+function meaningHeading(m,cards,items,tag,attr,questions){
  const root=cards.find(c=>c.v.ARG0===m.index);
  const force=attr(m.index,'SF');
  if(tag)return L('Was soll bestätigt werden?','What is being confirmed?');
- if(root?.v.name==='unspec_loc_rel'&&force==='ques')return L('Welcher Ort ist gesucht?','Which location is being asked about?');
+ if(root?.v.name==='unspec_loc_rel'&&force==='ques'){
+  if(questions.get(root.v)?.type==='time_rel')return L('Welcher Zeitpunkt ist gesucht?','What time is being asked about?');
+  if(questions.get(root.v)?.type==='place_rel')return L('Welcher Ort ist gesucht?','Which location is being asked about?');
+ }
  if(cards.length>1)return L('Wie hängen die Satzteile zusammen?','How do the parts of the sentence connect?');
  if(force==='ques')return L('Wonach wird gefragt?','What is being asked?');
  if(force==='surprise')return L('Damit hätte ich nicht gerechnet!','I wasn’t expecting that!');
@@ -496,7 +553,7 @@ function meaningMap(m,{withLedger=true}={}){
   return a>=0?span(a,head.b):sentencePart(head);
  };
  const attr=(id,k)=>props.get(id)?.match(new RegExp('(?:^| )'+k+': (\\S+)'))?.[1];
- const cards=[],items=[];
+ const cards=[],items=[],questions=questionValues(rels);
  function item(kind,label,text,tip,proof,id){
   const node={kind,label,text,tip,proof:[...new Set(proof.filter(Boolean))],id,n:items.length,children:[]};
   items.push(node);return node;
@@ -588,9 +645,9 @@ function meaningMap(m,{withLedger=true}={}){
   }
   // A wh quantifier can carry the only surface span for an abstract
   // argument. Distinguish the requested information from an omitted agent.
-  if(v.name==='_fragen_v_n-a-a-haben_rel'&&!arg?.word){
+  if(!arg?.word){
    const wh=rels.find(r=>r.name==='wh_q_rel'&&r.ARG0===id&&r.word);
-   if(wh)return item('person',roleLabel(v,n),sentencePart(wh),
+   if(wh&&(!arg||arg.name==='thing_rel'||v.name==='_fragen_v_n-a-a-haben_rel'))return item('person',roleLabel(v,n),sentencePart(wh),
     L('Dieses Fragewort zeigt, welche Information die Antwort liefern soll.',
       'This question word identifies the information the answer should supply.'),[v,wh,arg],id);
   }
@@ -646,7 +703,7 @@ function meaningMap(m,{withLedger=true}={}){
   }
  }
  for(const v of events){
-  const loc=v.name==='unspec_loc_rel',adj=v.pos==='a';
+  const requested=questions.get(v),adj=v.pos==='a';
   const cols=[];
   const first=participant(v,1);
   if(first&&first.kind!=='clause')cols.push(first);
@@ -654,17 +711,17 @@ function meaningMap(m,{withLedger=true}={}){
   const surprise=attr(v.ARG0,'SF')==='surprise';
   const gloss=senseGlosses.get(v.name);
   const lemma=gloss?.lemma||v.lemma?.replaceAll('+','');
-  const action=item('event',surprise?L('Redewendung','Idiom'):loc?L('Gesucht','Requested'):adj?L('Wie ist es?','What is it like?'):L('Was passiert?','What happens?'),
-   loc?L('Ort','Location'):name,
+  const action=item('event',surprise?L('Redewendung','Idiom'):requested?L('Gesucht','Requested'):adj?L('Wie ist es?','What is it like?'):L('Was passiert?','What happens?'),
+   requested?requested.text:name,
    surprise?L('Die Verbform ist ein Imperativ. Mit dieser Wendung zeigt die sprechende Person, dass sie etwas überrascht.',
      'The verb is in the imperative. The speaker uses this expression to convey surprise.'):
-   loc?L('Die Frage sucht den Ort des genannten Gegenstands.','The question asks for the location of the named item.'):
+   requested?requested.tip:
    v.estimated?L('Die Wortart ist geschätzt. ACE nutzt dafür einen allgemeinen Lexikoneintrag.',
      'The part of speech is predicted. ACE uses a generic lexical entry here.'):
    adj?L('Dieses Wort beschreibt eine Eigenschaft.','This word describes a property.'):
    gloss?L('„'+lemma+'“ bedeutet hier „'+gloss.gloss()+'“.','Here “'+lemma+'” means “'+gloss.gloss()+'”.'):
    L('Das Verb '+quote(name)+' verbindet die Beteiligten. Seine Grundform ist '+quote(lemma)+'.',
-     'The verb '+quote(name)+' connects the participants. Its dictionary form is '+quote(lemma)+'.'),[v,particle(v)],v.ARG0);
+     'The verb '+quote(name)+' connects the participants. Its dictionary form is '+quote(lemma)+'.'),requested?.proof||[v,particle(v)],v.ARG0);
   if(shared(v)||recovered(v)){
    const parallel=pairs.get(v);
    action.label=shared(v)?L('Gemeinsames Verb','Shared verb'):L('Mitverstanden','Understood');
@@ -677,7 +734,7 @@ function meaningMap(m,{withLedger=true}={}){
   cols.push(action);
   if(first?.kind==='clause')cols.push(first);
   for(const i of Object.keys(v).filter(k=>/^ARG[2-9]$/.test(k)).map(k=>+k[3]).sort()){
-   if(loc&&i===2)continue;
+   if(requested&&i===2)continue;
    const other=participant(v,i);
    if(other)cols.push(other);
   }
@@ -780,6 +837,19 @@ function meaningMap(m,{withLedger=true}={}){
  }
  for(const r of rels){
   if(compared.has(r))continue;
+  const value=questions.get(r);
+  if(value&&!events.includes(r)){
+   const scale=value.scale;
+   const bridge=scale&&rels.find(t=>t.name==='subord_rel'&&t.ARG2===scale.LBL);
+   const selected=r.frame==='sel'&&cards.find(c=>Object.keys(c.v).some(k=>/^ARG[1-9]$/.test(k)&&c.v[k]===r.ARG0));
+   const anchor=anchorFor(r.ARG1,r)||(scale&&anchorFor(scale.ARG1,r))||(bridge&&anchorFor(bridge.ARG1,r))||
+    (selected&&{node:selected.action,ref:selected.v,id:selected.v.ARG0});
+   if(anchor){
+    anchor.node.children.push(item('extra',L('Gesucht','Requested'),value.text,value.tip,
+     [...value.proof,bridge,anchor.ref],anchor.id));
+    continue;
+   }
+  }
   if(r.name==='poss_rel'){
    const anchor=anchorFor(r.ARG1,r),owner=at(r.ARG2);
    if(anchor&&owner){
@@ -954,7 +1024,7 @@ function meaningMap(m,{withLedger=true}={}){
  // A second, exhaustive view also includes silent predicates, discourse
  // structure and quantifier restrictions. It does not depend on verb frames.
  const ledger=[];
- const heading=meaningHeading(m,cards,items,tag,attr);
+ const heading=meaningHeading(m,cards,items,tag,attr,questions);
  if(!withLedger)return {items,cards,force,forceKind,confirmation,ledger,heading};
  const titles={q:L('Bestimmung','Determiner'),v:L('Vorgang','Event'),n:L('Person oder Sache','Referent'),
   a:L('Eigenschaft oder Angabe','Property or modifier'),p:L('Bezug','Link'),x:L('Satzverbindung','Clause link')};
@@ -964,7 +1034,7 @@ function meaningMap(m,{withLedger=true}={}){
   topic_d_rel:L('Thema','Topic'),focus_d_rel:L('Hervorhebung','Focus'),
   'topic-or-focus_d_rel':L('Thema oder Hervorhebung','Topic or focus'),
   parg_d_rel:L('Beteiligte Rolle','Participant role'),abstr_nom_rel:L('Indirekter Bezug','Abstract referent'),
-  person_rel:L('Person','Person'),place_rel:L('Ort','Place'),unspec_loc_rel:L('Ort gesucht','Location sought'),
+  person_rel:L('Person','Person'),place_rel:L('Ort','Place'),time_rel:L('Zeitpunkt','Time'),
   parenthesis_rel:L('Einschub','Aside'),title_rel:L('Titel','Title'),
   'v1-parenthesis_rel':L('Begleitsatz','Reporting clause'),udef_communicat_rel:L('Quelle','Source'),
   comp_rel:L('Vergleich','Comparison'),_als_p_sel_rel:L('Vergleichsmaßstab','Standard of comparison'),
@@ -973,6 +1043,7 @@ function meaningMap(m,{withLedger=true}={}){
  const title=r=>recovered(r)?L('Mitverstandenes Verb','Understood verb'):silentHeads.has(r)?L('Adjektiv ohne Nomen','Adjective without a noun'):
   r.lemma==='pronoun'||r.lemma==='pron'?L('Pronomen','Pronoun'):
   r.lemma==='wh'?L('Fragewort','Question word'):coord(r)?L('Verknüpfung','Coordination'):neg(r)?L('Verneinung','Negation'):
+  questions.has(r)?questions.get(r).title:
   special[r.name]||titles[r.pos]||L('Weitere Beziehung','Additional relation');
  const source=r=>r.word?sentencePart(r):r.CARG?.replace(/^"|"$/g,'')||title(r);
  const nominal=r=>r.pos==='n'||r.name==='named_rel'||r.name==='abstr_nom_rel';
