@@ -1,0 +1,973 @@
+GG 1326 | 27 | Lexical coverage and degree modification
+Modified by Nicolai Kilian on 2026-12-15.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index 214bff3..9aaafd7 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1325)")
++(defparameter *grammar-version* "GG (1326)")
+diff --git a/adj-inflr.tdl b/adj-inflr.tdl
+index 3755acd..cac2a50 100644
+--- a/adj-inflr.tdl
++++ b/adj-inflr.tdl
+@@ -1,4 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
+ 
+ ;;; Authors: 
+ ;;; 2005-2006 Berthold Crysmann
+@@ -7,7 +8,7 @@
+ 
+ 
+ ax-umlaut_infl_rule := 
+-%suffix (u ü) (u!c ü!c) (uch üch) (uchs üchs) (ucht ücht) (uchter üchter) (uck ück) (uden üden) (uder üder) (udt üdt) (ufen üfen) (uft üft) (ugel ügel) (ugen ügen) (uhl ühl) (uhn ühn) (uld üld) (ulf ülf) (ull üll) (ult ült) (ulz ülz) (umm ümm) (ummer ümmer) (umpf ümpf) (umt ümt) (und ünd) (unft ünft) (ung üng) (ungel üngel) (unk ünk) (unn ünn) (unsch ünsch) (unst ünst) (untel üntel) (unz ünz) (upf üpf) (upfel üpfel) (upst üpst) (urb ürb) (urcht ürcht) (urf ürf) (urkt ürkt) (urt ürt) (urm ürm) (ursch ürsch) (urten ürten) (urzt ürzt) (uss üss) (uß üß) (ust üst) (usten üsten) (uter üter) (utt ütt) (utter ütter) (utz ütz) (a ä) (a!c ä!c) (ach äch) (achs ächs) (acht ächt) (achter ächter) (ack äck) (aden äden) (ader äder) (adt ädt) (afen äfen) (aft äft) (agel ägel) (agen ägen) (ahl ähl) (ahn ähn) (ald äld) (alf älf) (all äll) (alt ält) (alz älz) (amm ämm) (ammer ämmer) (ampf ämpf) (amt ämt) (and änd) (anft änft) (ang äng) (angel ängel) (ank änk) (ann änn) (ansch änsch) (anst änst) (antel äntel) (anz änz) (apf äpf) (apfel äpfel) (apst äpst) (arb ärb) (archt ärcht) (arf ärf) (arkt ärkt) (art ärt) (arm ärm) (arsch ärsch) (arten ärten) (arzt ärzt) (ass äss) (aß äß) (ast äst) (asten ästen) (ater äter) (att ätt) (atter ätter) (atz ätz) (o ö) (o!c ö!c) (och öch) (ochs öchs) (ocht öcht) (ochter öchter) (ock öck) (oden öden) (oder öder) (odt ödt) (ofen öfen) (oft öft) (ogel ögel) (ogen ögen) (ohl öhl) (ohn öhn) (old öld) (olf ölf) (oll öll) (olt ölt) (olz ölz) (omm ömm) (ommer ömmer) (ompf ömpf) (omt ömt) (ond önd) (onft önft) (ong öng) (ongel öngel) (onk önk) (onn önn) (onsch önsch) (onst önst) (ontel öntel) (onz önz) (opf öpf) (opfel öpfel) (opst öpst) (orb örb) (orcht örcht) (orf örf) (orkt örkt) (ort ört) (orm örm) (orsch örsch) (orten örten) (orzt örzt) (oss öss) (oß öß) (ost öst) (osten östen) (oter öter) (ott ött) (otter ötter) (otz ötz) (au äu) (au!c äu!c) (auch äuch) (aupt äupt) (ausch äusch) (aust äust) (arz ärz) 
++%suffix (u ü) (u!c ü!c) (uch üch) (uchs üchs) (ucht ücht) (uchter üchter) (uck ück) (uden üden) (uder üder) (udt üdt) (ufen üfen) (uft üft) (ugel ügel) (ugen ügen) (uhl ühl) (uhn ühn) (uld üld) (ulf ülf) (ull üll) (ult ült) (ulz ülz) (umm ümm) (ummer ümmer) (umpf ümpf) (umt ümt) (und ünd) (unft ünft) (ung üng) (ungel üngel) (unk ünk) (unn ünn) (unsch ünsch) (unst ünst) (untel üntel) (unz ünz) (upf üpf) (upfel üpfel) (upst üpst) (urb ürb) (urcht ürcht) (urf ürf) (urkt ürkt) (urt ürt) (urm ürm) (ursch ürsch) (urten ürten) (urzt ürzt) (uss üss) (uß üß) (ust üst) (usten üsten) (uter üter) (utt ütt) (utter ütter) (utz ütz) (a ä) (a!c ä!c) (ach äch) (achs ächs) (acht ächt) (achter ächter) (ack äck) (aden äden) (ader äder) (adt ädt) (afen äfen) (aft äft) (agel ägel) (agen ägen) (ahl ähl) (ahn ähn) (ald äld) (alf älf) (all äll) (alt ält) (alz älz) (amm ämm) (ammer ämmer) (ampf ämpf) (amt ämt) (and änd) (anft änft) (ang äng) (angel ängel) (ank änk) (ann änn) (ansch änsch) (anst änst) (antel äntel) (anz änz) (apf äpf) (apfel äpfel) (apst äpst) (arb ärb) (archt ärcht) (arf ärf) (arkt ärkt) (art ärt) (arm ärm) (arsch ärsch) (arten ärten) (arzt ärzt) (ass äss) (aß äß) (ast äst) (asten ästen) (ater äter) (att ätt) (atter ätter) (atz ätz) (o ö) (o!c ö!c) (och öch) (ochs öchs) (ocht öcht) (ochter öchter) (ock öck) (oden öden) (oder öder) (odt ödt) (ofen öfen) (oft öft) (ogel ögel) (ogen ögen) (ohl öhl) (ohn öhn) (old öld) (olf ölf) (oll öll) (olt ölt) (olz ölz) (omm ömm) (ommer ömmer) (ompf ömpf) (omt ömt) (ond önd) (onft önft) (ong öng) (ongel öngel) (onk önk) (onn önn) (onsch önsch) (onst önst) (ontel öntel) (onz önz) (opf öpf) (opfel öpfel) (opst öpst) (orb örb) (orcht örcht) (orf örf) (orkt örkt) (ort ört) (orm örm) (orsch örsch) (orten örten) (orzt örzt) (oss öss) (oß öß) (ost öst) (osten östen) (oter öter) (ott ött) (otter ötter) (otz ötz) (au äu) (au!c äu!c) (auch äuch) (aupt äupt) (ausch äusch) (aust äust) (arz ärz) (urz ürz)
+ 		       pre_infl_lrule & 
+ 		       [needs-affix +,
+ 			lr [u -],
+@@ -124,7 +125,7 @@ ax-en_infl_rule :=
+ 
+ 
+ ax-comp_infl_rule :=
+-%suffix (!a !aer) (el ler) (iel ieler) (e er) (teuer teurer) (hoch höher) (eitel eitler) (gut besser)
++%suffix (!a !aer) (el ler) (iel ieler) (e er) (teuer teurer) (höch höher) (eitel eitler) (gut besser)
+ 			 adj-comp-inflr & 
+ 			 [needs-affix +,
+ 			  lr [basic na_or_-],
+@@ -139,7 +140,7 @@ ax-comp_infl_rule :=
+ 
+ 
+ ax-super_infl_rule := 
+-%suffix (* st)
++%suffix (* st) (neu neuest)
+ 			 adj-super-inflr &
+ 			 [needs-affix +,
+ 			  args < [ lr [u -],
+diff --git a/gen-lex-pet.tdl b/gen-lex-pet.tdl
+index 9ac0aba..0f20f8a 100644
+--- a/gen-lex-pet.tdl
++++ b/gen-lex-pet.tdl
+@@ -1,4 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
+ 
+ ;;; Authors: 
+ ;;; 2002-2009 Berthold Crysmann
+@@ -304,3 +305,15 @@ generic_ordinal := numeric-ordinal-number-le &
+    SYNSEM.LKEYS [ KEYAGR c-n-g,
+ 		  KEYAGR2 p-n-g,
+ 		  KEYTAG #carg ] ].
++
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
++
++clock-reading-lex := clocktime-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "_clock_reading_" >,
++   SYNSEM.LKEYS [ KEYREL "clock_time_hour_minute_rel", KEYTAG #time ],
++   TOKENS.+LIST < [ +TRAIT generic_trait, +CARG #time, +CLASS clock_reading ] > ].
++
++technical-prefix-lex := adj-non-prd-unflex-le &
++ [ MORPH.LIST.FIRST.STEM < "_technical_prefix_" >,
++   SYNSEM.LKEYS [ KEYREL #pred, KEYSORT anything ],
++   TOKENS.+LIST < [ +TRAIT generic_trait, +PRED #pred, +CLASS technical_prefix ] > ].
+diff --git a/irr-spelling-verb-inflr.tdl b/irr-spelling-verb-inflr.tdl
+index 7980e46..5014592 100644
+--- a/irr-spelling-verb-inflr.tdl
++++ b/irr-spelling-verb-inflr.tdl
+@@ -1,4 +1,5 @@
+ ;; -*- Mode: TDL; Coding: utf-8 -*- 
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
+ ;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+@@ -48,25 +49,25 @@ VX-PAST-CONJ-SG-2-irr_infl_rule :=
+ 							     uniagr c-s-g & [png 2-s-g ]] ] !> ]>].
+ 
+ VX-PAST-IND-PL-1-3-irr_infl_rule :=
+-%suffix  (tu taten) (les lasen) (seh sahen) (sei waren) (lad luden) (hab hatten) (geb gaben) (ess aßen) (heb hoben) (beheb behoben) (wend wandten) (kenn kannten) (denk dachten) (zieh zogen) (bitt baten) (sing sangen) (sinn sannen) (bieg bogen) (sitz sassen) (wäg wogen) (fahr fuhren) (mög mochten) (back buken) (helf halfen) (gelt galten) (werb warben) (sink sanken) (ring rangen) (wiss wussten) (melk molken) (send sandten) (werf warfen) (lieg lagen) (rinn rannen) (mess maßen) (steh standen) (soll sollten) (biet boten) (trag trugen) (sauf soffen) (komm kamen) (find fanden) (grab gruben) (nehm nahmen) (tret traten) (berg bargen) (bind banden) (renn rannten) (werd wurden) (nenn nannten) (dring drangen) (müss mussten) (zwing zwangen) (wasch wuschen) (fecht fochten) (trink tranken) (wachs wuchsen) (sterb starben) (flieh flohen) (kling klangen) (schling schlangen) (beweg bewogen) (brech brachen) (quell quollen) (fress fraßen) (riech rochen) (dürf durften) (stink stanken) (pfleg pflogen) (erheb erhoben) (brenn brannten) (steck staken) (könn konnten) (gieß gossen) (frier froren) (treff trafen) (stech stachen) (flieg flogen) (bring brachten) (stehl stahlen) (erring errangen) (schlag schlugen) (bedenk bedachten) (bewerb bewarben) (gebär gebaren) (benenn benannten) (schieb schoben) (befind befanden) (besitz besassen) (geling gelangen) (erwerb erwarben) (sprech sprachen) (bewerf bewarfen) (schaff schufen) (ernenn ernannten) (gesteh gestanden) (fließ flossen) (gedenk gedachten) (benehm benahmen) (erlieg erlagen) (bekenn bekannten) (ersteh erstanden) (erwäg erwogen) (bezieh bezogen) (beginn begannen) (brauch brauchten) (erbitt erbaten) (entheb enthoben) (besteh bestanden) (erkenn erkannten) (spring sprangen) (erzieh erzogen) (gewinn gewonnen) (befehl befahlen) (erfind erfanden) (erbring erbrachten) (vermög vermochten) (verberg verbargen) (entbind entbanden) (versteh verstanden) (empfehl empfahlen) (versink versanken) (verhelf verhalfen) (erklimm erklommen) (gescheh geschahen) (entwerf entwarfen) (bezwing bezwangen) (verbind verbanden) (schreck schraken) (erkling erklangen) (ertrink ertranken) (schwing schwangen) (verwerf verwarfen) (betrüg betrogen) (versend versandten) (schwimm schwammen) (empfind empfanden) (begieß begossen) (vergess vergaßen) (erzwing erzwangen) (entsend entsandten) (verdenk verdachten) (schmelz schmolzen) (schieß schossen) (vernehm vernahmen) (verrenn verrannten) (schwind schwanden) (bedürf bedurften) (verbiet verboten) (gefrier gefroren) (verderb verdarben) (entsteh entstanden) (entnehm entnahmen) (genieß genossen) (betreff betrafen) (betrink betranken) (bestech bestachen) (verlier verloren) (entzieh entzogen) (verpfleg verpflogen) (besprech besprachen) (versterb verstarben) (verflieg verflogen) (verbrenn verbrannten) (verbring verbrachten) (schließ schlossen) (entflieh entflohen) (vollzieh vollzogen) (missling misslangen) (unterlieg unterlagen) (überwind überwanden) (vollbring vollbrachten) (umschling umschlangen) (untersteh unterstanden) (beschieß beschossen) (erschieß erschossen) (verschieb verschoben) (unternehm unternahmen) (versprech versprachen) (unterwerf unterwarfen) (übernehm übernahmen) (beschwör beschworen) (überdenk überdachten) (entsprech entsprachen) (überbiet überboten) (überbring überbrachten) (übertreff übertrafen) (beschließ beschlossen) (erschließ erschlossen) (hinterzieh hinterzogen) (umschließ umschlossen) (verschwind verschwanden) (unterbrech unterbrachen) (missversteh missverstanden) (widersprech widersprachen) (entschließ entschlossen) (verschließ verschlossen) 
++%suffix  (tu taten) (les lasen) (seh sahen) (sei waren) (lad luden) (hab hatten) (geb gaben) (ess aßen) (heb hoben) (beheb behoben) (wend wandten) (kenn kannten) (denk dachten) (zieh zogen) (bitt baten) (sing sangen) (sinn sannen) (bieg bogen) (sitz saßen) (wäg wogen) (fahr fuhren) (mög mochten) (back buken) (helf halfen) (gelt galten) (werb warben) (sink sanken) (ring rangen) (wiss wussten) (melk molken) (send sandten) (werf warfen) (lieg lagen) (rinn rannen) (mess maßen) (steh standen) (soll sollten) (biet boten) (trag trugen) (sauf soffen) (komm kamen) (find fanden) (grab gruben) (nehm nahmen) (tret traten) (berg bargen) (bind banden) (renn rannten) (werd wurden) (nenn nannten) (dring drangen) (müss mussten) (zwing zwangen) (wasch wuschen) (fecht fochten) (trink tranken) (wachs wuchsen) (sterb starben) (flieh flohen) (kling klangen) (schling schlangen) (beweg bewogen) (brech brachen) (quell quollen) (fress fraßen) (riech rochen) (dürf durften) (stink stanken) (pfleg pflogen) (erheb erhoben) (brenn brannten) (steck staken) (könn konnten) (gieß gossen) (frier froren) (treff trafen) (stech stachen) (flieg flogen) (bring brachten) (stehl stahlen) (erring errangen) (schlag schlugen) (bedenk bedachten) (bewerb bewarben) (gebär gebaren) (benenn benannten) (schieb schoben) (befind befanden) (besitz besaßen) (geling gelangen) (erwerb erwarben) (sprech sprachen) (bewerf bewarfen) (schaff schufen) (ernenn ernannten) (gesteh gestanden) (fließ flossen) (gedenk gedachten) (benehm benahmen) (erlieg erlagen) (bekenn bekannten) (ersteh erstanden) (erwäg erwogen) (bezieh bezogen) (beginn begannen) (brauch brauchten) (erbitt erbaten) (entheb enthoben) (besteh bestanden) (erkenn erkannten) (spring sprangen) (erzieh erzogen) (gewinn gewonnen) (befehl befahlen) (erfind erfanden) (erbring erbrachten) (vermög vermochten) (verberg verbargen) (entbind entbanden) (versteh verstanden) (empfehl empfahlen) (versink versanken) (verhelf verhalfen) (erklimm erklommen) (gescheh geschahen) (entwerf entwarfen) (bezwing bezwangen) (verbind verbanden) (schreck schraken) (erkling erklangen) (ertrink ertranken) (schwing schwangen) (verwerf verwarfen) (betrüg betrogen) (versend versandten) (schwimm schwammen) (empfind empfanden) (begieß begossen) (vergess vergaßen) (erzwing erzwangen) (entsend entsandten) (verdenk verdachten) (schmelz schmolzen) (schieß schossen) (vernehm vernahmen) (verrenn verrannten) (schwind schwanden) (bedürf bedurften) (verbiet verboten) (gefrier gefroren) (verderb verdarben) (entsteh entstanden) (entnehm entnahmen) (genieß genossen) (betreff betrafen) (betrink betranken) (bestech bestachen) (verlier verloren) (entzieh entzogen) (verpfleg verpflogen) (besprech besprachen) (versterb verstarben) (verflieg verflogen) (verbrenn verbrannten) (verbring verbrachten) (schließ schlossen) (entflieh entflohen) (vollzieh vollzogen) (missling misslangen) (unterlieg unterlagen) (überwind überwanden) (vollbring vollbrachten) (umschling umschlangen) (untersteh unterstanden) (beschieß beschossen) (erschieß erschossen) (verschieb verschoben) (unternehm unternahmen) (versprech versprachen) (unterwerf unterwarfen) (übernehm übernahmen) (beschwör beschworen) (überdenk überdachten) (entsprech entsprachen) (überbiet überboten) (überbring überbrachten) (übertreff übertrafen) (beschließ beschlossen) (erschließ erschlossen) (hinterzieh hinterzogen) (umschließ umschlossen) (verschwind verschwanden) (unterbrech unterbrachen) (missversteh missverstanden) (widersprech widersprachen) (entschließ entschlossen) (verschließ verschlossen)
+ 			       vx_fin_irr_infl_lrule & 
+ 			       [ARGS < [ MORPH <! [ head.fin [e pst-ind,
+ 							      uniagr c-p-g & [png 13-p-g ]] ] !> ]>].
+ 
+ VX-PAST-IND-PL-2-irr_infl_rule :=
+-%suffix  (tu tatet) (les last) (seh saht) (ruf rieft) (sei wart) (lad ludet) (hab hattet) (geb gabt) (ess aßt) (hau hiebt) (heb hobt) (beheb behobt) (geh gingt) (wend wandtet) (kenn kanntet) (denk dachtet) (zieh zogt) (bitt batet) (sing sangt) (sinn sannt) (bieg bogt) (sitz sasst) (wäg wogt) (fahr fuhrt) (mög mochtet) (back bukt) (helf halft) (gelt galtet) (werb warbt) (sink sankt) (fall fielt) (weis wiest) (ring rangt) (lass ließt) (wiss wusstet) (melk molkt) (send sandtet) (leih lieht) (blas bliest) (werf warft) (lauf lieft) (lieg lagt) (rinn rannt) (mess maßt) (steh standet) (soll solltet) (fang fingt) (biet botet) (trag trugt) (sauf sofft) (komm kamt) (find fandet) (grab grubt) (nehm nahmt) (tret tratet) (berg bargt) (bind bandet) (reib riebt) (renn ranntet) (werd wurdet) (nenn nanntet) (dring drangt) (müss musstet) (greif grifft) (zwing zwangt) (wasch wuscht) (fecht fochtet) (trink trankt) (wachs wuchst) (sterb starbt) (bleib bliebt) (heiß hießt) (flieh floht) (kling klangt) (beweg bewogt) (brech bracht) (weich wicht) (preis priest) (ergeh ergingt) (quell quollt) (fress fraßt) (reiß risst) (schmeiß schmisst) (riech rocht) (beiß bisst) (dürf durftet) (stink stankt) (begeh begingt) (pfleg pflogt) (erheb erhobt) (brenn branntet) (treib triebt) (steck stakt) (könn konntet) (gieß gosst) (frier frort) (stoß stießt) (treff traft) (pfeif pfifft) (steig stiegt) (stech stacht) (flieg flogt) (bring brachtet) (stehl stahlt) (häng hingt) (erring errangt) (schlag schlugt) (bedenk bedachtet) (bewerb bewarbt) (gebär gebart) (benenn benanntet) (schieb schobt) (befind befandet) (besitz besasst) (geling gelangt) (erwerb erwarbt) (vergeh vergingt) (sprech spracht) (bewerf bewarft) (schaff schuft) (ernenn ernanntet) (gesteh gestandet) (fließ flosst) (gedeih gedieht) (beweis bewiest) (gedenk gedachtet) (entgeh entgingt) (benehm benahmt) (erlieg erlagt) (schein schient) (bekenn bekanntet) (ersteh erstandet) (erwäg erwogt) (bezieh bezogt) (beginn begannt) (brauch brauchtet) (erbitt erbatet) (gleich glicht) (entheb enthobt) (besteh bestandet) (erkenn erkanntet) (spring sprangt) (erzieh erzogt) (gewinn gewannt) (befehl befahlt) (erfind erfandet) (schlaf schlieft) (erbring erbrachtet) (vermög vermochtet) (verberg verbargt) (entbind entbandet) (versteh verstandet) (empfehl empfahlt) (versink versankt) (verhelf verhalft) (gescheh geschaht) (entwerf entwarft) (bezwing bezwangt) (verbind verbandet) (schreck schrakt) (verleih verlieht) (erkling erklangt) (besteig bestiegt) (schweig schwiegt) (ertrink ertrankt) (erhäng erhingt) (schwing schwangt) (begreif begrifft) (verwerf verwarft) (betrüg betrogt) (versend versandtet) (schwimm schwammt) (empfind empfandet) (schreib schriebt) (begieß begosst) (vergess vergaßt) (erzwing erzwangt) (entsend entsandtet) (verdenk verdachtet) (schmelz schmolzt) (betreib betriebt) (ersteig erstiegt) (schieß schosst) (vernehm vernahmt) (verrenn verranntet) (ergreif ergrifft) (schwind schwandet) (bedürf bedurftet) (verbiet verbotet) (verderb verdarbt) (verweis verwiest) (entsteh entstandet) (streich stricht) (entnehm entnahmt) (genieß genosst) (betreff betraft) (betrink betrankt) (bestech bestacht) (verlier verlort) (entzieh entzogt) (verpfleg verpflogt) (besprech bespracht) (versterb verstarbt) (verflieg verflogt) (erschein erschient) (vertreib vertriebt) (verbleib verbliebt) (schleich schlicht) (verhäng verhingt) (verbring verbrachtet) (schließ schlosst) (begleich beglicht) (entflieh entfloht) (vollzieh vollzogt) (missling misslangt) (unterlieg unterlagt) (überwind überwandet) (vollbring vollbrachtet) (umschling umschlangt) (beschreib beschriebt) (untersteh unterstandet) (beschieß beschosst) (erschieß erschosst) (verschieb verschobt) (unternehm unternahmt) (versprech verspracht) (unterwerf unterwarft) (übernehm übernahmt) (beschwör beschwort) (überdenk überdachtet) (entsprech entspracht) (vergleich verglicht) (umschreib umschriebt) (überbiet überbotet) (überweis überwiest) (überbring überbrachtet) (übertreff übertraft) (erschleich erschlicht) (beschließ beschlosst) (unterbleib unterbliebt) (erschließ erschlosst) (hinterzieh hinterzogt) (übertreib übertriebt) (umschließ umschlosst) (verschwind verschwandet) (verschweig verschwiegt) (unterbrech unterbracht) (übersteig überstiegt) (verstreich verstricht) (missversteh missverstandet) (widersprech widerspracht) (entschließ entschlosst) (verschließ verschlosst) (unterschreib unterschriebt) (unterstreich unterstricht)
++%suffix  (tu tatet) (les last) (seh saht) (ruf rieft) (sei wart) (lad ludet) (hab hattet) (geb gabt) (ess aßt) (hau hiebt) (heb hobt) (beheb behobt) (geh gingt) (wend wandtet) (kenn kanntet) (denk dachtet) (zieh zogt) (bitt batet) (sing sangt) (sinn sannt) (bieg bogt) (sitz saßt) (wäg wogt) (fahr fuhrt) (mög mochtet) (back bukt) (helf halft) (gelt galtet) (werb warbt) (sink sankt) (fall fielt) (weis wiest) (ring rangt) (lass ließt) (wiss wusstet) (melk molkt) (send sandtet) (leih lieht) (blas bliest) (werf warft) (lauf lieft) (lieg lagt) (rinn rannt) (mess maßt) (steh standet) (soll solltet) (fang fingt) (biet botet) (trag trugt) (sauf sofft) (komm kamt) (find fandet) (grab grubt) (nehm nahmt) (tret tratet) (berg bargt) (bind bandet) (reib riebt) (renn ranntet) (werd wurdet) (nenn nanntet) (dring drangt) (müss musstet) (greif grifft) (zwing zwangt) (wasch wuscht) (fecht fochtet) (trink trankt) (wachs wuchst) (sterb starbt) (bleib bliebt) (heiß hießt) (flieh floht) (kling klangt) (beweg bewogt) (brech bracht) (weich wicht) (preis priest) (ergeh ergingt) (quell quollt) (fress fraßt) (reiß risst) (schmeiß schmisst) (riech rocht) (beiß bisst) (dürf durftet) (stink stankt) (begeh begingt) (pfleg pflogt) (erheb erhobt) (brenn branntet) (treib triebt) (steck stakt) (könn konntet) (gieß gosst) (frier frort) (stoß stießt) (treff traft) (pfeif pfifft) (steig stiegt) (stech stacht) (flieg flogt) (bring brachtet) (stehl stahlt) (häng hingt) (erring errangt) (schlag schlugt) (bedenk bedachtet) (bewerb bewarbt) (gebär gebart) (benenn benanntet) (schieb schobt) (befind befandet) (besitz besaßt) (geling gelangt) (erwerb erwarbt) (vergeh vergingt) (sprech spracht) (bewerf bewarft) (schaff schuft) (ernenn ernanntet) (gesteh gestandet) (fließ flosst) (gedeih gedieht) (beweis bewiest) (gedenk gedachtet) (entgeh entgingt) (benehm benahmt) (erlieg erlagt) (schein schient) (bekenn bekanntet) (ersteh erstandet) (erwäg erwogt) (bezieh bezogt) (beginn begannt) (brauch brauchtet) (erbitt erbatet) (gleich glicht) (entheb enthobt) (besteh bestandet) (erkenn erkanntet) (spring sprangt) (erzieh erzogt) (gewinn gewannt) (befehl befahlt) (erfind erfandet) (schlaf schlieft) (erbring erbrachtet) (vermög vermochtet) (verberg verbargt) (entbind entbandet) (versteh verstandet) (empfehl empfahlt) (versink versankt) (verhelf verhalft) (gescheh geschaht) (entwerf entwarft) (bezwing bezwangt) (verbind verbandet) (schreck schrakt) (verleih verlieht) (erkling erklangt) (besteig bestiegt) (schweig schwiegt) (ertrink ertrankt) (erhäng erhingt) (schwing schwangt) (begreif begrifft) (verwerf verwarft) (betrüg betrogt) (versend versandtet) (schwimm schwammt) (empfind empfandet) (schreib schriebt) (begieß begosst) (vergess vergaßt) (erzwing erzwangt) (entsend entsandtet) (verdenk verdachtet) (schmelz schmolzt) (betreib betriebt) (ersteig erstiegt) (schieß schosst) (vernehm vernahmt) (verrenn verranntet) (ergreif ergrifft) (schwind schwandet) (bedürf bedurftet) (verbiet verbotet) (verderb verdarbt) (verweis verwiest) (entsteh entstandet) (streich stricht) (entnehm entnahmt) (genieß genosst) (betreff betraft) (betrink betrankt) (bestech bestacht) (verlier verlort) (entzieh entzogt) (verpfleg verpflogt) (besprech bespracht) (versterb verstarbt) (verflieg verflogt) (erschein erschient) (vertreib vertriebt) (verbleib verbliebt) (schleich schlicht) (verhäng verhingt) (verbring verbrachtet) (schließ schlosst) (begleich beglicht) (entflieh entfloht) (vollzieh vollzogt) (missling misslangt) (unterlieg unterlagt) (überwind überwandet) (vollbring vollbrachtet) (umschling umschlangt) (beschreib beschriebt) (untersteh unterstandet) (beschieß beschosst) (erschieß erschosst) (verschieb verschobt) (unternehm unternahmt) (versprech verspracht) (unterwerf unterwarft) (übernehm übernahmt) (beschwör beschwort) (überdenk überdachtet) (entsprech entspracht) (vergleich verglicht) (umschreib umschriebt) (überbiet überbotet) (überweis überwiest) (überbring überbrachtet) (übertreff übertraft) (erschleich erschlicht) (beschließ beschlosst) (unterbleib unterbliebt) (erschließ erschlosst) (hinterzieh hinterzogt) (übertreib übertriebt) (umschließ umschlosst) (verschwind verschwandet) (verschweig verschwiegt) (unterbrech unterbracht) (übersteig überstiegt) (verstreich verstricht) (missversteh missverstandet) (widersprech widerspracht) (entschließ entschlosst) (verschließ verschlosst) (unterschreib unterschriebt) (unterstreich unterstricht)
+ 			       vx_fin_irr_infl_lrule & 
+ 			       [ARGS < [ MORPH <! [ head.fin [e pst-ind,
+ 							      uniagr c-p-g & [png 2-p-g ]] ] !> ]>].
+ 
+ VX-PAST-IND-SG-1-3-irr_infl_rule :=
+-%suffix  (tu tat) (les las) (seh sah) (ruf rief) (sei war) (lad lud) (rat riet) (hab hatte) (geb gab) (ess aß) (hau hieb) (heb hob) (beheb behob) (geh ging) (wend wandte) (kenn kannte) (denk dachte) (zieh zog) (bitt bat) (sing sang) (sinn sann) (bieg bog) (sitz sass) (wäg wog) (fahr fuhr) (mög mochte) (back buk) (helf half) (gelt galt) (werb warb) (sink sank) (fall fiel) (weis wies) (ring rang) (lass ließ) (wiss wusste) (melk molk) (send sandte) (leih lieh) (blas blies) (werf warf) (leid litt) (lauf lief) (lieg lag) (halt hielt) (rinn rann) (mess maß) (steh stand) (soll sollte) (fang fing) (biet bot) (trag trug) (sauf soff) (komm kam) (find fand) (grab grub) (nehm nahm) (tret trat) (berg barg) (bind band) (reib rieb) (renn rannte) (werd wurde) (nenn nannte) (reit ritt) (dring drang) (müss musste) (greif griff) (zwing zwang) (wasch wusch) (fecht focht) (trink trank) (wachs wuchs) (sterb starb) (bleib blieb) (heiß hieß) (flieh floh) (kling klang) (schling schlang) (beweg bewog) (brech brach) (weich wich) (preis pries) (ergeh erging) (quell quoll) (fress fraß) (reiß riss) (schmeiß schmiss) (riech roch) (beiß biss) (dürf durfte) (stink stank) (begeh beging) (pfleg pflog) (erheb erhob) (brenn brannte) (treib trieb) (steck stak) (könn konnte) (gieß goss) (frier fror) (stoß stieß) (treff traf) (pfeif pfiff) (steig stieg) (stech stach) (flieg flog) (bring brachte) (stehl stahl) (häng hing) (erring errang) (schlag schlug) (bedenk bedachte) (bewerb bewarb) (gebär gebar) (benenn benannte) (scheid schied) (schieb schob) (befind befand) (besitz besass) (geling gelang) (erwerb erwarb) (vergeh verging) (sprech sprach) (bewerf bewarf) (schaff schuf) (ernenn ernannte) (gesteh gestand) (fließ floss) (gedeih gedieh) (beweis bewies) (gedenk gedachte) (entgeh entging) (benehm benahm) (erlieg erlag) (schein schien) (bekenn bekannte) (ersteh erstand) (erleid erlitt) (erwäg erwog) (bezieh bezog) (streit stritt) (beginn begann) (brauch brauchte) (erbitt erbat) (gleich glich) (entheb enthob) (besteh bestand) (erkenn erkannte) (spring sprang) (erzieh erzog) (gewinn gewann) (befehl befahl) (erfind erfand) (schlaf schlief) (vermeid vermied) (erbring erbrachte) (vermög vermochte) (verberg verbarg) (entbind entband) (versteh verstand) (empfehl empfahl) (versink versank) (verhelf verhalf) (gescheh geschah) (entwerf entwarf) (schreit schritt) (bezwing bezwang) (verbind verband) (schreck schrak) (verleih verlieh) (erkling erklang) (besteig bestieg) (schweig schwieg) (ertrink ertrank) (erhäng erhing) (schwing schwang) (begreif begriff) (verwerf verwarf) (betrüg betrog) (versend versandte) (schwimm schwamm) (empfind empfand) (schreib schrieb) (begieß begoss) (vergess vergaß) (erzwing erzwang) (entsend entsandte) (verdenk verdachte) (schmelz schmolz) (betreib betrieb) (ersteig erstieg) (schieß schoss) (vernehm vernahm) (verrenn verrannte) (ergreif ergriff) (schwind schwand) (bedürf bedurfte) (verbiet verbot) (verderb verdarb) (verweis verwies) (entsteh entstand) (streich strich) (entnehm entnahm) (genieß genoss) (betreff betraf) (betrink betrank) (bestech bestach) (verlier verlor) (entzieh entzog) (schneid schnitt) (verpfleg verpflog) (besprech besprach) (versterb verstarb) (verflieg verflog) (erschein erschien) (vertreib vertrieb) (bescheid beschied) (verbleib verblieb) (verbrenn verbrannte) (schleich schlich) (bestreit bestritt) (verhäng verhing) (verbring verbrachte) (schließ schloss) (begleich beglich) (entflieh entfloh) (vollzieh vollzog) (missling misslang) (unterlieg unterlag) (entscheid entschied) (überwind überwand) (vollbring vollbrachte) (umschling umschlang) (beschreib beschrieb) (untersteh unterstand) (beschieß beschoss) (erschieß erschoss) (verschieb verschob) (unternehm unternahm) (versprech versprach) (unterwerf unterwarf) (übernehm übernahm) (beschwör beschwor) (überdenk überdachte) (entsprech entsprach) (vergleich verglich) (beschneid beschnitt) (durchleid durchlitt) (umschreib umschrieb) (überbiet überbot) (überweis überwies) (überbring überbrachte) (übertreff übertraf) (erschleich erschlich) (beschließ beschloss) (unterbleib unterblieb) (erschließ erschloss) (hinterzieh hinterzog) (übertreib übertrieb) (umschließ umschloss) (verschwind verschwand) (verschweig verschwieg) (unterbrech unterbrach) (übersteig überstieg) (verstreich verstrich) (missversteh missverstand) (unterscheid unterschied) (widersprech widersprach) (entschließ entschloss) (verschließ verschloss) (unterschreib unterschrieb) (überschreit überschritt) (überschneid überschnitt) (unterstreich unterstrich)
++%suffix  (tu tat) (les las) (seh sah) (ruf rief) (sei war) (lad lud) (rat riet) (hab hatte) (geb gab) (ess aß) (hau hieb) (heb hob) (beheb behob) (geh ging) (wend wandte) (kenn kannte) (denk dachte) (zieh zog) (bitt bat) (sing sang) (sinn sann) (bieg bog) (sitz saß) (wäg wog) (fahr fuhr) (mög mochte) (back buk) (helf half) (gelt galt) (werb warb) (sink sank) (fall fiel) (weis wies) (ring rang) (lass ließ) (wiss wusste) (melk molk) (send sandte) (leih lieh) (blas blies) (werf warf) (leid litt) (lauf lief) (lieg lag) (halt hielt) (rinn rann) (mess maß) (steh stand) (soll sollte) (fang fing) (biet bot) (trag trug) (sauf soff) (komm kam) (find fand) (grab grub) (nehm nahm) (tret trat) (berg barg) (bind band) (reib rieb) (renn rannte) (werd wurde) (nenn nannte) (reit ritt) (dring drang) (müss musste) (greif griff) (zwing zwang) (wasch wusch) (fecht focht) (trink trank) (wachs wuchs) (sterb starb) (bleib blieb) (heiß hieß) (flieh floh) (kling klang) (schling schlang) (beweg bewog) (brech brach) (weich wich) (preis pries) (ergeh erging) (quell quoll) (fress fraß) (reiß riss) (schmeiß schmiss) (riech roch) (beiß biss) (dürf durfte) (stink stank) (begeh beging) (pfleg pflog) (erheb erhob) (brenn brannte) (treib trieb) (steck stak) (könn konnte) (gieß goss) (frier fror) (stoß stieß) (treff traf) (pfeif pfiff) (steig stieg) (stech stach) (flieg flog) (bring brachte) (stehl stahl) (häng hing) (erring errang) (schlag schlug) (bedenk bedachte) (bewerb bewarb) (gebär gebar) (benenn benannte) (scheid schied) (schieb schob) (befind befand) (besitz besaß) (geling gelang) (erwerb erwarb) (vergeh verging) (sprech sprach) (bewerf bewarf) (schaff schuf) (ernenn ernannte) (gesteh gestand) (fließ floss) (gedeih gedieh) (beweis bewies) (gedenk gedachte) (entgeh entging) (benehm benahm) (erlieg erlag) (schein schien) (bekenn bekannte) (ersteh erstand) (erleid erlitt) (erwäg erwog) (bezieh bezog) (streit stritt) (beginn begann) (brauch brauchte) (erbitt erbat) (gleich glich) (entheb enthob) (besteh bestand) (erkenn erkannte) (spring sprang) (erzieh erzog) (gewinn gewann) (befehl befahl) (erfind erfand) (schlaf schlief) (vermeid vermied) (erbring erbrachte) (vermög vermochte) (verberg verbarg) (entbind entband) (versteh verstand) (empfehl empfahl) (versink versank) (verhelf verhalf) (gescheh geschah) (entwerf entwarf) (schreit schritt) (bezwing bezwang) (verbind verband) (schreck schrak) (verleih verlieh) (erkling erklang) (besteig bestieg) (schweig schwieg) (ertrink ertrank) (erhäng erhing) (schwing schwang) (begreif begriff) (verwerf verwarf) (betrüg betrog) (versend versandte) (schwimm schwamm) (empfind empfand) (schreib schrieb) (begieß begoss) (vergess vergaß) (erzwing erzwang) (entsend entsandte) (verdenk verdachte) (schmelz schmolz) (betreib betrieb) (ersteig erstieg) (schieß schoss) (vernehm vernahm) (verrenn verrannte) (ergreif ergriff) (schwind schwand) (bedürf bedurfte) (verbiet verbot) (verderb verdarb) (verweis verwies) (entsteh entstand) (streich strich) (entnehm entnahm) (genieß genoss) (betreff betraf) (betrink betrank) (bestech bestach) (verlier verlor) (entzieh entzog) (schneid schnitt) (verpfleg verpflog) (besprech besprach) (versterb verstarb) (verflieg verflog) (erschein erschien) (vertreib vertrieb) (bescheid beschied) (verbleib verblieb) (verbrenn verbrannte) (schleich schlich) (bestreit bestritt) (verhäng verhing) (verbring verbrachte) (schließ schloss) (begleich beglich) (entflieh entfloh) (vollzieh vollzog) (missling misslang) (unterlieg unterlag) (entscheid entschied) (überwind überwand) (vollbring vollbrachte) (umschling umschlang) (beschreib beschrieb) (untersteh unterstand) (beschieß beschoss) (erschieß erschoss) (verschieb verschob) (unternehm unternahm) (versprech versprach) (unterwerf unterwarf) (übernehm übernahm) (beschwör beschwor) (überdenk überdachte) (entsprech entsprach) (vergleich verglich) (beschneid beschnitt) (durchleid durchlitt) (umschreib umschrieb) (überbiet überbot) (überweis überwies) (überbring überbrachte) (übertreff übertraf) (erschleich erschlich) (beschließ beschloss) (unterbleib unterblieb) (erschließ erschloss) (hinterzieh hinterzog) (übertreib übertrieb) (umschließ umschloss) (verschwind verschwand) (verschweig verschwieg) (unterbrech unterbrach) (übersteig überstieg) (verstreich verstrich) (missversteh missverstand) (unterscheid unterschied) (widersprech widersprach) (entschließ entschloss) (verschließ verschloss) (unterschreib unterschrieb) (überschreit überschritt) (überschneid überschnitt) (unterstreich unterstrich)
+ 			       vx_fin_irr_infl_lrule & 
+ 			       [ARGS < [ MORPH <! [ head.fin [e pst-ind,
+ 							      uniagr c-s-g & [png 13-s-g ]] ] !> ]>].
+ 
+ VX-PAST-IND-SG-2-irr_infl_rule :=
+-%suffix  (tu tatst) (les lasest) (seh sahst) (ruf riefst) (sei warst) (lad ludst) (rat rietst) (hab hattest) (geb gabst) (ess aßest) (hau hiebst) (heb hobst) (beheb behobst) (geh gingst) (wend wandtest) (kenn kanntest) (denk dachtest) (zieh zogst) (bitt batst) (sing sangst) (sinn sannst) (bieg bogst) (sitz sassest) (wäg wogst) (fahr fuhrst) (mög mochtest) (back bukst) (helf halfst) (gelt galtest) (werb warbst) (sink sankst) (fall fielst) (ring rangst) (wiss wusstest) (melk molkst) (send sandtest) (leih liehst) (werf warfst) (leid littst) (lauf liefst) (lieg lagst) (halt hieltst) (rinn rannst) (mess maßest) (steh standst) (fang fingst) (biet botst) (trag trugst) (sauf soffst) (komm kamst) (find fandst) (grab grubst) (nehm nahmst) (tret tratest) (berg bargst) (bind bandst) (reib riebst) (renn ranntest) (werd wurdest) (nenn nanntest) (reit rittst) (dring drangst) (müss musstest) (greif griffst) (zwing zwangst) (wasch wuschst) (fecht fochtest) (trink trankst) (wachs wuchsest) (sterb starbst) (bleib bliebst) (flieh flohst) (kling klangst) (beweg bewogst) (brech brachst) (weich wichst) (ergeh ergingst) (quell quollst) (fress fraßest) (riech rochst) (dürf durftest) (stink stankst) (begeh begingst) (pfleg pflogst) (erheb erhobst) (brenn branntest) (treib triebst) (steck stakst) (könn konntest) (gieß gossest) (frier frorst) (treff trafst) (pfeif pfiffst) (steig stiegst) (stech stachst) (flieg flogst) (bring brachtest) (stehl stahlst) (häng hingst) (erring errangst) (schlag schlugst) (bedenk bedachtest) (bewerb bewarbst) (gebär gebarst) (benenn benanntest) (scheid schiedst) (schieb schobst) (befind befandst) (besitz besassest) (geling gelangst) (erwerb erwarbst) (vergeh vergingst) (sprech sprachst) (bewerf bewarfst) (schaff schufst) (ernenn ernanntest) (gesteh gestandst) (fließ flossest) (gedeih gediehst) (gedenk gedachtest) (entgeh entgingst) (benehm benahmst) (erlieg erlagst) (schein schienst) (bekenn bekanntest) (ersteh erstandst) (erleid erlittst) (erwäg erwogst) (bezieh bezogst) (streit strittst) (beginn begannst) (brauch brauchtest) (erbitt erbatst) (gleich glichst) (entheb enthobst) (besteh bestandst) (erkenn erkanntest) (spring sprangst) (erzieh erzogst) (gewinn gewannst) (befehl befahlst) (erfind erfandst) (schlaf schliefst) (vermeid vermiedst) (erbring erbrachtest) (vermög vermochtest) (verberg verbargst) (entbind entbandst) (versteh verstandst) (empfehl empfahlst) (versink versankst) (verhelf verhalfst) (gescheh geschahst) (entwerf entwarfst) (schreit schrittst) (bezwing bezwangst) (verbind verbandst) (schreck schrakst) (verleih verliehst) (erkling erklangst) (besteig bestiegst) (schweig schwiegst) (ertrink ertrankst) (erhäng erhingst) (schwing schwangst) (begreif begriffst) (verwerf verwarfst) (betrüg betrogst) (versend versandtest) (schwimm schwammst) (empfind empfandst) (schreib schriebst) (begieß begossest) (vergess vergaßest) (erzwing erzwangst) (entsend entsandtest) (verdenk verdachtest) (schmelz schmolzest) (betreib betriebst) (ersteig erstiegst) (schieß schossest) (vernehm vernahmst) (verrenn verranntest) (ergreif ergriffst) (schwind schwandst) (bedürf bedurftest) (verbiet verbotst) (verderb verdarbst) (entsteh entstandst) (streich strichst) (entnehm entnahmst) (genieß genossest) (betreff betrafst) (betrink betrankst) (bestech bestachst) (verlier verlorst) (entzieh entzogst) (schneid schnittst) (verpfleg verpflogst) (besprech besprachst) (versterb verstarbst) (verflieg verflogst) (erschein erschienst) (vertreib vertriebst) (bescheid beschiedst) (verbleib verbliebst) (schleich schlichst) (bestreit bestrittst) (verhäng verhingst) (verbring verbrachtest) (schließ schlossest) (begleich beglichst) (entflieh entflohst) (vollzieh vollzogst) (missling misslangst) (unterlieg unterlagst) (entscheid entschiedst) (überwind überwandst) (vollbring vollbrachtest) (umschling umschlangst) (beschreib beschriebst) (untersteh unterstandst) (beschieß beschossest) (erschieß erschossest) (verschieb verschobst) (unternehm unternahmst) (versprech versprachst) (unterwerf unterwarfst) (übernehm übernahmst) (beschwör beschworst) (überdenk überdachtest) (entsprech entsprachst) (vergleich verglichst) (beschneid beschnittst) (durchleid durchlittst) (umschreib umschriebst) (überbiet überbotst) (überbring überbrachtest) (übertreff übertrafst) (erschleich erschlichst) (beschließ beschlossest) (unterbleib unterbliebst) (erschließ erschlossest) (hinterzieh hinterzogst) (übertreib übertriebst) (umschließ umschlossest) (verschwind verschwandst) (verschweig verschwiegst) (unterbrech unterbrachst) (übersteig überstiegst) (verstreich verstrichst) (missversteh missverstandst) (unterscheid unterschiedst) (widersprech widersprachst) (entschließ entschlossest) (verschließ verschlossest) (unterschreib unterschriebst) (überschreit überschrittst) (überschneid überschnittst) (unterstreich unterstrichst) 
++%suffix  (tu tatst) (les lasest) (seh sahst) (ruf riefst) (sei warst) (lad ludst) (rat rietst) (hab hattest) (geb gabst) (ess aßest) (hau hiebst) (heb hobst) (beheb behobst) (geh gingst) (wend wandtest) (kenn kanntest) (denk dachtest) (zieh zogst) (bitt batst) (sing sangst) (sinn sannst) (bieg bogst) (sitz saßest) (wäg wogst) (fahr fuhrst) (mög mochtest) (back bukst) (helf halfst) (gelt galtest) (werb warbst) (sink sankst) (fall fielst) (ring rangst) (wiss wusstest) (melk molkst) (send sandtest) (leih liehst) (werf warfst) (leid littst) (lauf liefst) (lieg lagst) (halt hieltst) (rinn rannst) (mess maßest) (steh standst) (fang fingst) (biet botst) (trag trugst) (sauf soffst) (komm kamst) (find fandst) (grab grubst) (nehm nahmst) (tret tratest) (berg bargst) (bind bandst) (reib riebst) (renn ranntest) (werd wurdest) (nenn nanntest) (reit rittst) (dring drangst) (müss musstest) (greif griffst) (zwing zwangst) (wasch wuschst) (fecht fochtest) (trink trankst) (wachs wuchsest) (sterb starbst) (bleib bliebst) (flieh flohst) (kling klangst) (beweg bewogst) (brech brachst) (weich wichst) (ergeh ergingst) (quell quollst) (fress fraßest) (riech rochst) (dürf durftest) (stink stankst) (begeh begingst) (pfleg pflogst) (erheb erhobst) (brenn branntest) (treib triebst) (steck stakst) (könn konntest) (gieß gossest) (frier frorst) (treff trafst) (pfeif pfiffst) (steig stiegst) (stech stachst) (flieg flogst) (bring brachtest) (stehl stahlst) (häng hingst) (erring errangst) (schlag schlugst) (bedenk bedachtest) (bewerb bewarbst) (gebär gebarst) (benenn benanntest) (scheid schiedst) (schieb schobst) (befind befandst) (besitz besaßest) (geling gelangst) (erwerb erwarbst) (vergeh vergingst) (sprech sprachst) (bewerf bewarfst) (schaff schufst) (ernenn ernanntest) (gesteh gestandst) (fließ flossest) (gedeih gediehst) (gedenk gedachtest) (entgeh entgingst) (benehm benahmst) (erlieg erlagst) (schein schienst) (bekenn bekanntest) (ersteh erstandst) (erleid erlittst) (erwäg erwogst) (bezieh bezogst) (streit strittst) (beginn begannst) (brauch brauchtest) (erbitt erbatst) (gleich glichst) (entheb enthobst) (besteh bestandst) (erkenn erkanntest) (spring sprangst) (erzieh erzogst) (gewinn gewannst) (befehl befahlst) (erfind erfandst) (schlaf schliefst) (vermeid vermiedst) (erbring erbrachtest) (vermög vermochtest) (verberg verbargst) (entbind entbandst) (versteh verstandst) (empfehl empfahlst) (versink versankst) (verhelf verhalfst) (gescheh geschahst) (entwerf entwarfst) (schreit schrittst) (bezwing bezwangst) (verbind verbandst) (schreck schrakst) (verleih verliehst) (erkling erklangst) (besteig bestiegst) (schweig schwiegst) (ertrink ertrankst) (erhäng erhingst) (schwing schwangst) (begreif begriffst) (verwerf verwarfst) (betrüg betrogst) (versend versandtest) (schwimm schwammst) (empfind empfandst) (schreib schriebst) (begieß begossest) (vergess vergaßest) (erzwing erzwangst) (entsend entsandtest) (verdenk verdachtest) (schmelz schmolzest) (betreib betriebst) (ersteig erstiegst) (schieß schossest) (vernehm vernahmst) (verrenn verranntest) (ergreif ergriffst) (schwind schwandst) (bedürf bedurftest) (verbiet verbotst) (verderb verdarbst) (entsteh entstandst) (streich strichst) (entnehm entnahmst) (genieß genossest) (betreff betrafst) (betrink betrankst) (bestech bestachst) (verlier verlorst) (entzieh entzogst) (schneid schnittst) (verpfleg verpflogst) (besprech besprachst) (versterb verstarbst) (verflieg verflogst) (erschein erschienst) (vertreib vertriebst) (bescheid beschiedst) (verbleib verbliebst) (schleich schlichst) (bestreit bestrittst) (verhäng verhingst) (verbring verbrachtest) (schließ schlossest) (begleich beglichst) (entflieh entflohst) (vollzieh vollzogst) (missling misslangst) (unterlieg unterlagst) (entscheid entschiedst) (überwind überwandst) (vollbring vollbrachtest) (umschling umschlangst) (beschreib beschriebst) (untersteh unterstandst) (beschieß beschossest) (erschieß erschossest) (verschieb verschobst) (unternehm unternahmst) (versprech versprachst) (unterwerf unterwarfst) (übernehm übernahmst) (beschwör beschworst) (überdenk überdachtest) (entsprech entsprachst) (vergleich verglichst) (beschneid beschnittst) (durchleid durchlittst) (umschreib umschriebst) (überbiet überbotst) (überbring überbrachtest) (übertreff übertrafst) (erschleich erschlichst) (beschließ beschlossest) (unterbleib unterbliebst) (erschließ erschlossest) (hinterzieh hinterzogst) (übertreib übertriebst) (umschließ umschlossest) (verschwind verschwandst) (verschweig verschwiegst) (unterbrech unterbrachst) (übersteig überstiegst) (verstreich verstrichst) (missversteh missverstandst) (unterscheid unterschiedst) (widersprech widersprachst) (entschließ entschlossest) (verschließ verschlossest) (unterschreib unterschriebst) (überschreit überschrittst) (überschneid überschnittst) (unterstreich unterstrichst)
+ 			     vx_fin_irr_infl_lrule & 
+ 			     [ARGS < [ MORPH <! [ head.fin [e pst-ind,
+ 							    uniagr c-s-g & [png 2-s-g ]] ] !> ]>].
+@@ -247,7 +248,7 @@ VX-SUP-PERF-irr_infl_rule :=
+   ].
+ 
+ VX-SUP-PERF-no-ge-irr_infl_rule :=
+-%suffix (befahr befahren) (begeb begeben) (behalt behalten) (bekomm bekommen) (belad beladen) (belass belassen) (belauf belaufen) (bemess bemessen) (berat beraten) (beruf berufen) (besauf besoffen) (beschreit beschritten) (beschwör beschworen) (beseh besehen) (bestreich bestrichen) (betrag betragen) (betret betreten) (bewachs bewachsen) (empfang empfangen) (entbrenn entbrannt) (entfall entfallen) (enthalt enthalten) (entkomm entkommen) (entlad entladen) (entlass entlassen) (entreiß entrissen) (entrinn entronnen) (entschlaf entschlafen) (entsinn entsonnen) (entspring entsprungen) (entwachs entwachsen) (erfahr erfahren) (erfrier erfroren) (ergeb ergeben) (erhalt erhalten) (erlass erlassen) (erlösch erloschen) (errat erraten) (erschaff erschaffen) (erseh ersehen) (ersinn ersonnen) (erstech erstochen) (ertrag ertragen) (erwachs erwachsen) (erzieh erzogen) (gerat geraten) (gescheh geschehen) (hinterlass hinterlassen) (missrat missraten) (umgeb umgeben) (umreiß umrissen) (umwerb umworben) (unterhalt unterhalten) (unterlauf unterlaufen) (verfahr verfahren) (verfall verfallen) (verflecht verflochten) (vergeb vergeben) (vergess vergessen) (vergieß vergossen) (vergrab vergraben) (vergreif vergriffen) (verhalt verhalten) (verheiß verheißen) (verkenn verkannt) (verkneif verkniffen) (verkomm verkommen) (verlad verladen) (verlass verlassen) (verlauf verlaufen) (verles verlesen) (vermess vermessen) (verrat verraten) (verschlaf verschlafen) (verschlag verschlagen) (verschmelz verschmolzen) (verschwimm verschwommen) (verseh versehen) (verstoß verstoßen) (vertrag vertragen) (vertret vertreten) (verzieh verzogen) (widerfahr widerfahren) (widerruf widerrufen) (widersteh widerstanden) (zerfall zerfallen) (zerschlag zerschlagen) (zerschneid zerschnitten) (zerstreit zerstritten) (übergeb übergeben) (überlass überlassen) (übertrag übertragen)
++%suffix (unterbind unterbunden) (befahr befahren) (begeb begeben) (behalt behalten) (bekomm bekommen) (belad beladen) (belass belassen) (belauf belaufen) (bemess bemessen) (berat beraten) (beruf berufen) (besauf besoffen) (beschreit beschritten) (beschwör beschworen) (beseh besehen) (bestreich bestrichen) (betrag betragen) (betret betreten) (bewachs bewachsen) (empfang empfangen) (entbrenn entbrannt) (entfall entfallen) (enthalt enthalten) (entkomm entkommen) (entlad entladen) (entlass entlassen) (entreiß entrissen) (entrinn entronnen) (entschlaf entschlafen) (entsinn entsonnen) (entspring entsprungen) (entwachs entwachsen) (erfahr erfahren) (erfrier erfroren) (ergeb ergeben) (erhalt erhalten) (erlass erlassen) (erlösch erloschen) (errat erraten) (erschaff erschaffen) (erseh ersehen) (ersinn ersonnen) (erstech erstochen) (ertrag ertragen) (erwachs erwachsen) (erzieh erzogen) (gerat geraten) (gescheh geschehen) (hinterlass hinterlassen) (missrat missraten) (umgeb umgeben) (umreiß umrissen) (umwerb umworben) (unterhalt unterhalten) (unterlauf unterlaufen) (verfahr verfahren) (verfall verfallen) (verflecht verflochten) (vergeb vergeben) (vergess vergessen) (vergieß vergossen) (vergrab vergraben) (vergreif vergriffen) (verhalt verhalten) (verheiß verheißen) (verkenn verkannt) (verkneif verkniffen) (verkomm verkommen) (verlad verladen) (verlass verlassen) (verlauf verlaufen) (verles verlesen) (vermess vermessen) (verrat verraten) (verschlaf verschlafen) (verschlag verschlagen) (verschmelz verschmolzen) (verschwimm verschwommen) (verseh versehen) (verstoß verstoßen) (vertrag vertragen) (vertret vertreten) (verzieh verzogen) (widerfahr widerfahren) (widerruf widerrufen) (widersteh widerstanden) (zerfall zerfallen) (zerschlag zerschlagen) (zerschneid zerschnitten) (zerstreit zerstritten) (übergeb übergeben) (überlass überlassen) (übertrag übertragen)
+   vx_nonfin_irr_infl_lrule & [
+   ARGS < [synsem.lkeys.mclass vclass-irr-no-ge,
+           synsem.loc.cat.head [flip -,
+diff --git a/lexicon.tdl b/lexicon.tdl
+index e6fc369..e9e8b16 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -120381,19 +120381,19 @@ erdrosselung-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erdrueckend-isect := intersect-adv-le &
+- [ MORPH.LIST.FIRST.STEM < "edrückend" >,
++ [ MORPH.LIST.FIRST.STEM < "erdrückend" >,
+    SYNSEM.LKEYS [ KEYREL "_erdrückend_a_rel",
+                     MCLASS aclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erdrueckend-isect-att := adj-non-prd-le &
+- [ MORPH.LIST.FIRST.STEM < "edrückend" >,
++ [ MORPH.LIST.FIRST.STEM < "erdrückend" >,
+    SYNSEM.LKEYS [ KEYREL "_erdrückend_a_rel",
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erdrueckend-isect-prd := adj-prd-le &
+- [ MORPH.LIST.FIRST.STEM < "edrückend" >,
++ [ MORPH.LIST.FIRST.STEM < "erdrückend" >,
+    SYNSEM.LKEYS [ KEYREL "_erdrückend_a_rel",
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+@@ -295485,14 +295485,14 @@ neu-adja-att := adj-non-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "neu" >,
+    SYNSEM.LKEYS [ KEYREL "_neu_a_rel",
+                     KEYSORT anything,
+-                    MCLASS aclass_-u_-s ],
++                    MCLASS aclass-st ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ neu-adja-prd := adj-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "neu" >,
+    SYNSEM.LKEYS [ KEYREL "_neu_a_rel",
+                     KEYSORT anything,
+-                    MCLASS aclass_-u_-s ],
++                    MCLASS aclass-st ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ neu-anspach-ne := proper-noun-name-le &
+@@ -295522,7 +295522,7 @@ neu-isect := intersect-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "neu" >,
+    SYNSEM.LKEYS [ KEYREL "_neu_a_rel",
+                     KEYSORT anything,
+-                    MCLASS aclass_-u_-s ],
++                    MCLASS aclass-st ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ neu-isenburg-ne := proper-noun-name-le &
+@@ -457197,7 +457197,7 @@ verstaendlich-isect-prd := adj-prd-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verstaendlicherweise-scopal := scopal-adv-le &
+- [ MORPH.LIST.FIRST.STEM < "verständicherweise" >,
++ [ MORPH.LIST.FIRST.STEM < "verständlicherweise" >,
+    SYNSEM.LKEYS [ KEYREL "_verständlicherweise_a_rel",
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+@@ -501724,7 +501724,7 @@ zwangsvollstreckung-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ zwangsweise-adv := intersect-adv-le &
+- [ MORPH.LIST.FIRST.STEM < "zangsweise" >,
++ [ MORPH.LIST.FIRST.STEM < "zwangsweise" >,
+    SYNSEM.LKEYS [ KEYREL "_zwangsweise_a_rel",
+                     MCLASS aclass ],
+    TOKENS.+LIST *native-trait-list* ].
+@@ -504072,3 +504072,487 @@ stimmts-q-tag := q-tag-le &
+ 
+ wann-time := wh-time-lex &
+  [ MORPH.LIST.FIRST.STEM < "wann" >, TOKENS.+LIST *native-trait-list* ].
++
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
++
++nebst-appr-mod := mod-prep-le &
++ [ MORPH.LIST.FIRST.STEM < "nebst" >,
++   SYNSEM.LKEYS [ --COMPAGR d-n-g, KEYREL nebst_rel,
++                  KEYSORT any-adj, MCLASS pclass ],
++   TOKENS.+LIST *native-trait-list* ].
++
++inmitten-appr-mod := mod-prep-le &
++ [ MORPH.LIST.FIRST.STEM < "inmitten" >,
++   SYNSEM.LKEYS [ --COMPAGR g-n-g, KEYREL inmitten_rel,
++                  KEYSORT any-adj, MCLASS pclass ],
++   TOKENS.+LIST *native-trait-list* ].
++
++euro-symbol-n := currency-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "€" >,
++   SYNSEM.LKEYS [ KEYAGR c-n-m, KEYREL euro_rel, KEYSORT thing, MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++alles-in-allem-scopal := scopal-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "alles", "in", "allem" >,
++   SYNSEM.LKEYS [ KEYREL "_alles+in+allem_a_rel", MCLASS pclass ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Reciprocal adverb and evaluative adverb.
++untereinander-recip := recip-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "untereinander" >,
++   SYNSEM.LKEYS [ KEYREL "_unter_a_rel", KEYSORT any-adj, MCLASS pclass ],
++   TOKENS.+LIST *native-trait-list* ].
++
++waermstens-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "wärmstens" >,
++   SYNSEM.LKEYS [ KEYREL "_wärmstens_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Relational adjectives, properties and lexicalized participles.
++;;; Select the distribution independently. No productive comparison
++;;; without evidence for a degree paradigm.
++
++lizenzrechtlich-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "lizenzrechtlich" >,
++   SYNSEM.LKEYS [ KEYREL "_lizenzrechtlich_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++lizenzrechtlich-property-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "lizenzrechtlich" >,
++   SYNSEM.LKEYS [ KEYREL "_lizenzrechtlich_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++vertragsrechtlich-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "vertragsrechtlich" >,
++   SYNSEM.LKEYS [ KEYREL "_vertragsrechtlich_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++vertragsrechtlich-property-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "vertragsrechtlich" >,
++   SYNSEM.LKEYS [ KEYREL "_vertragsrechtlich_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++mietrechtlich-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "mietrechtlich" >,
++   SYNSEM.LKEYS [ KEYREL "_mietrechtlich_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++mietrechtlich-property-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "mietrechtlich" >,
++   SYNSEM.LKEYS [ KEYREL "_mietrechtlich_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++versicherungsrechtlich-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "versicherungsrechtlich" >,
++   SYNSEM.LKEYS [ KEYREL "_versicherungsrechtlich_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++versicherungsrechtlich-property-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "versicherungsrechtlich" >,
++   SYNSEM.LKEYS [ KEYREL "_versicherungsrechtlich_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++frühbörslich-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "frühbörslich" >,
++   SYNSEM.LKEYS [ KEYREL "_frühbörslich_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++frühbörslich-property-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "frühbörslich" >,
++   SYNSEM.LKEYS [ KEYREL "_frühbörslich_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++vorbörslich-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "vorbörslich" >,
++   SYNSEM.LKEYS [ KEYREL "_vorbörslich_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++vorbörslich-property-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "vorbörslich" >,
++   SYNSEM.LKEYS [ KEYREL "_vorbörslich_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++algorithmisch-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "algorithmisch" >,
++   SYNSEM.LKEYS [ KEYREL "_algorithmisch_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++algorithmisch-property-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "algorithmisch" >,
++   SYNSEM.LKEYS [ KEYREL "_algorithmisch_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++soziodemographisch-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "soziodemographisch" >,
++   SYNSEM.LKEYS [ KEYREL "_soziodemographisch_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++soziodemographisch-property-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "soziodemographisch" >,
++   SYNSEM.LKEYS [ KEYREL "_soziodemographisch_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++soziodemografisch-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "soziodemografisch" >,
++   SYNSEM.LKEYS [ KEYREL "_soziodemografisch_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++soziodemografisch-property-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "soziodemografisch" >,
++   SYNSEM.LKEYS [ KEYREL "_soziodemografisch_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++tagesaktuell-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "tagesaktuell" >,
++   SYNSEM.LKEYS [ KEYREL "_tagesaktuell_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++tagesaktuell-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "tagesaktuell" >,
++   SYNSEM.LKEYS [ KEYREL "_tagesaktuell_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++wochenaktuell-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "wochenaktuell" >,
++   SYNSEM.LKEYS [ KEYREL "_wochenaktuell_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++wochenaktuell-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "wochenaktuell" >,
++   SYNSEM.LKEYS [ KEYREL "_wochenaktuell_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++marktaktuell-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "marktaktuell" >,
++   SYNSEM.LKEYS [ KEYREL "_marktaktuell_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++marktaktuell-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "marktaktuell" >,
++   SYNSEM.LKEYS [ KEYREL "_marktaktuell_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++forschungsnah-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "forschungsnah" >,
++   SYNSEM.LKEYS [ KEYREL "_forschungsnah_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++forschungsnah-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "forschungsnah" >,
++   SYNSEM.LKEYS [ KEYREL "_forschungsnah_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++kundennah-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "kundennah" >,
++   SYNSEM.LKEYS [ KEYREL "_kundennah_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++kundennah-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "kundennah" >,
++   SYNSEM.LKEYS [ KEYREL "_kundennah_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++marktreif-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "marktreif" >,
++   SYNSEM.LKEYS [ KEYREL "_marktreif_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++marktreif-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "marktreif" >,
++   SYNSEM.LKEYS [ KEYREL "_marktreif_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++entscheidungsreif-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "entscheidungsreif" >,
++   SYNSEM.LKEYS [ KEYREL "_entscheidungsreif_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++entscheidungsreif-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "entscheidungsreif" >,
++   SYNSEM.LKEYS [ KEYREL "_entscheidungsreif_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++druckreif-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "druckreif" >,
++   SYNSEM.LKEYS [ KEYREL "_druckreif_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++druckreif-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "druckreif" >,
++   SYNSEM.LKEYS [ KEYREL "_druckreif_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++gästeorientiert-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "gästeorientiert" >,
++   SYNSEM.LKEYS [ KEYREL "_gästeorientiert_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++gästeorientiert-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "gästeorientiert" >,
++   SYNSEM.LKEYS [ KEYREL "_gästeorientiert_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++umweltorientiert-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "umweltorientiert" >,
++   SYNSEM.LKEYS [ KEYREL "_umweltorientiert_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++umweltorientiert-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "umweltorientiert" >,
++   SYNSEM.LKEYS [ KEYREL "_umweltorientiert_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++ergebnisorientiert-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "ergebnisorientiert" >,
++   SYNSEM.LKEYS [ KEYREL "_ergebnisorientiert_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++ergebnisorientiert-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "ergebnisorientiert" >,
++   SYNSEM.LKEYS [ KEYREL "_ergebnisorientiert_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++bedarfsorientiert-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "bedarfsorientiert" >,
++   SYNSEM.LKEYS [ KEYREL "_bedarfsorientiert_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++bedarfsorientiert-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "bedarfsorientiert" >,
++   SYNSEM.LKEYS [ KEYREL "_bedarfsorientiert_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++jugendgefährdend-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "jugendgefährdend" >,
++   SYNSEM.LKEYS [ KEYREL "_jugendgefährdend_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++jugendgefährdend-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "jugendgefährdend" >,
++   SYNSEM.LKEYS [ KEYREL "_jugendgefährdend_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++umweltgefährdend-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "umweltgefährdend" >,
++   SYNSEM.LKEYS [ KEYREL "_umweltgefährdend_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++umweltgefährdend-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "umweltgefährdend" >,
++   SYNSEM.LKEYS [ KEYREL "_umweltgefährdend_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++lebensgefährdend-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "lebensgefährdend" >,
++   SYNSEM.LKEYS [ KEYREL "_lebensgefährdend_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++lebensgefährdend-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "lebensgefährdend" >,
++   SYNSEM.LKEYS [ KEYREL "_lebensgefährdend_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++tauschwütig-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "tauschwütig" >,
++   SYNSEM.LKEYS [ KEYREL "_tauschwütig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++tauschwütig-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "tauschwütig" >,
++   SYNSEM.LKEYS [ KEYREL "_tauschwütig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++kaufwütig-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "kaufwütig" >,
++   SYNSEM.LKEYS [ KEYREL "_kaufwütig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++kaufwütig-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "kaufwütig" >,
++   SYNSEM.LKEYS [ KEYREL "_kaufwütig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reisewütig-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "reisewütig" >,
++   SYNSEM.LKEYS [ KEYREL "_reisewütig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reisewütig-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "reisewütig" >,
++   SYNSEM.LKEYS [ KEYREL "_reisewütig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++schreibwütig-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "schreibwütig" >,
++   SYNSEM.LKEYS [ KEYREL "_schreibwütig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++schreibwütig-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "schreibwütig" >,
++   SYNSEM.LKEYS [ KEYREL "_schreibwütig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++halbtransparent-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "halbtransparent" >,
++   SYNSEM.LKEYS [ KEYREL "_halbtransparent_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++halbtransparent-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "halbtransparent" >,
++   SYNSEM.LKEYS [ KEYREL "_halbtransparent_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++schwülwarm-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "schwülwarm" >,
++   SYNSEM.LKEYS [ KEYREL "_schwülwarm_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++schwülwarm-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "schwülwarm" >,
++   SYNSEM.LKEYS [ KEYREL "_schwülwarm_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++empfangbar-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "empfangbar" >,
++   SYNSEM.LKEYS [ KEYREL "_empfangbar_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++empfangbar-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "empfangbar" >,
++   SYNSEM.LKEYS [ KEYREL "_empfangbar_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++dekodierbar-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "dekodierbar" >,
++   SYNSEM.LKEYS [ KEYREL "_dekodierbar_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++dekodierbar-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "dekodierbar" >,
++   SYNSEM.LKEYS [ KEYREL "_dekodierbar_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++durchsuchbar-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "durchsuchbar" >,
++   SYNSEM.LKEYS [ KEYREL "_durchsuchbar_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++durchsuchbar-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "durchsuchbar" >,
++   SYNSEM.LKEYS [ KEYREL "_durchsuchbar_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++unausgereift-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "unausgereift" >,
++   SYNSEM.LKEYS [ KEYREL "_unausgereift_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++unausgereift-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "unausgereift" >,
++   SYNSEM.LKEYS [ KEYREL "_unausgereift_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++ausgereift-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "ausgereift" >,
++   SYNSEM.LKEYS [ KEYREL "_ausgereift_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++ausgereift-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "ausgereift" >,
++   SYNSEM.LKEYS [ KEYREL "_ausgereift_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++abgespeckt-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "abgespeckt" >,
++   SYNSEM.LKEYS [ KEYREL "_abgespeckt_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++abgespeckt-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "abgespeckt" >,
++   SYNSEM.LKEYS [ KEYREL "_abgespeckt_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++überlastet-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "überlastet" >,
++   SYNSEM.LKEYS [ KEYREL "_überlastet_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++überlastet-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "überlastet" >,
++   SYNSEM.LKEYS [ KEYREL "_überlastet_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++überlebensnotwendig-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "überlebensnotwendig" >,
++   SYNSEM.LKEYS [ KEYREL "_überlebensnotwendig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++überlebensnotwendig-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "überlebensnotwendig" >,
++   SYNSEM.LKEYS [ KEYREL "_überlebensnotwendig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++verschiedensprachig-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "verschiedensprachig" >,
++   SYNSEM.LKEYS [ KEYREL "_verschiedensprachig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++verschiedensprachig-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "verschiedensprachig" >,
++   SYNSEM.LKEYS [ KEYREL "_verschiedensprachig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++gleichsprachig-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "gleichsprachig" >,
++   SYNSEM.LKEYS [ KEYREL "_gleichsprachig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++gleichsprachig-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "gleichsprachig" >,
++   SYNSEM.LKEYS [ KEYREL "_gleichsprachig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++gefühlt-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "gefühlt" >,
++   SYNSEM.LKEYS [ KEYREL "_gefühlt_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++stündig-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "stündig" >,
++   SYNSEM.LKEYS [ KEYREL "_stündig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++imstande-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "imstande" >,
++   SYNSEM.LKEYS [ KEYREL "_imstande_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++wortgenau-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "wortgenau" >,
++   SYNSEM.LKEYS [ KEYREL "_wortgenau_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++wortgenau-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "wortgenau" >,
++   SYNSEM.LKEYS [ KEYREL "_wortgenau_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++wortgenau-property-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "wortgenau" >,
++   SYNSEM.LKEYS [ KEYREL "_wortgenau_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++detailgenau-property-att := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "detailgenau" >,
++   SYNSEM.LKEYS [ KEYREL "_detailgenau_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++detailgenau-property-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "detailgenau" >,
++   SYNSEM.LKEYS [ KEYREL "_detailgenau_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++detailgenau-property-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "detailgenau" >,
++   SYNSEM.LKEYS [ KEYREL "_detailgenau_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
+diff --git a/lfr.tdl b/lfr.tdl
+index 2767e95..4b96b77 100644
+--- a/lfr.tdl
++++ b/lfr.tdl
+@@ -1,4 +1,5 @@
+ ;;; -*- Mode: tdl; Coding: utf-8; indent-tabs-mode: nil; -*-
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
+ ;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+@@ -548,3 +549,7 @@ strict_case_mixed_lfr := case_filter &
+ 
+ strict_case_allcaps_lfr := case_filter &
+ [ +INPUT < [ ORTH [ CLASS.+CASE capitalized+upper, FIRST ^[[:alpha:]][[:lower:]]+[[:punct:]]*$ ] ] > ].
++
++strict_case_hyphen_noun_lfr := lower_case_filter &
++[ +INPUT < [ SYNSEM common-noun-synsem-sem &
++    [ LKEYS.MCLASS nclass-hyphen, LOC.CAT.HEAD noun-head ] ] > ].
+diff --git a/morph.tdl b/morph.tdl
+index 253fe32..1824ec9 100644
+--- a/morph.tdl
++++ b/morph.tdl
+@@ -2279,3 +2279,6 @@ vx-sup-zu		:= vmorph-inf-head &
+ 
+ ; Only the dictionary tables license these forms, including identity pairs.
+ nclass-dict := nclass & [u -].
++
++;;; Explicit surface paradigm for multi-token nouns (Nicolai Kilian, LGPLLR).
++nclass-hyphen := nclass & [ u - ].
+diff --git a/mrsbasic.tdl b/mrsbasic.tdl
+index 9582b7c..c048751 100644
+--- a/mrsbasic.tdl
++++ b/mrsbasic.tdl
+@@ -813,3 +813,6 @@ _zwischen_p_sel_rel:= dat-prep-sel-rel.
+ _gen_p_sel_rel:= acc-prep-sel-rel.
+ _bis-zu_p_sel_rel:= dat-prep-sel-rel.
+ _als_p_sel_rel:= prep-sel-rel.
++
++;;; Degree with an explicit judge (Nicolai Kilian, 2026-12-15, LGPLLR).
++judge-gradual-rel := gradual_rel & arg-2-rel & [ ARG2 ref-ind ].
+diff --git a/noun-inflr.tdl b/noun-inflr.tdl
+index 63482a9..9aa4788 100644
+--- a/noun-inflr.tdl
++++ b/noun-inflr.tdl
+@@ -1,4 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
+ 
+ ;;; Authors: 
+ ;;; 2005-2006 Berthold Crysmann
+@@ -452,3 +453,9 @@ nx-dict-a-p_infl_rule :=
+  [ NEEDS-AFFIX +,
+    ARGS < [ MORPH <! [ HEAD nxmorph-head &
+       [ MCLASS nclass-dict & [ UNIAGR a-p-g ] ] ] !> ] > ].
++
++;;; The dictionary specifies the syncretic case set on each full form.
++nx-hyphen_infl_rule := nx_final_infl_lrule &
++ [ NEEDS-AFFIX -, MORPH <! [ STEM #s ] !>,
++   ARGS < [ MORPH <! [ STEM #s, HEAD nxmorph-head &
++          [ MCLASS nclass-hyphen ] ] !> ] > ].
+diff --git a/rule-types.tdl b/rule-types.tdl
+index dc57ad1..66cb2f3 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -1449,7 +1449,11 @@ uc-h-rule-type :=
+ 
+ ;; A modifier preserves its head's spelling (e.g. sehr muede).
+ ;; Keep it outside CAT, which is shared in adjective coordination.
+-general-h-a-rule-type :=
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
++;;; Ordinary modification preserves valence. Degree modification can
++;;; additionally license the dative of the judge on the resulting AP.
++general-h-a-rule-type := basic-h-a-rule-type & head-non-c-rule-type.
++basic-h-a-rule-type :=
+                         [ NON-HEAD-DTR.SYNSEM.LOC.ADJ-ORTH modifier_case,
+                           SYNSEM.LOC.ADJ-ORTH #orth,
+                           HEAD-DTR.SYNSEM.LOC.ADJ-ORTH #orth ] &
+@@ -1457,7 +1461,7 @@ general-h-a-rule-type :=
+ 			inher-anc-binary &
+                         headed-binary-rule &
+ 			inher-nonloc2 &
+-                        head-non-valence-rule-type & 
++                        head-non-spr-rule-type & head-non-cluster-rule-type &
+ 			got-no-rpunct-msgpred-rule-type &
+ 			[synsem [ loc [_third -,
+ 				       cat [no_adj #no_adj],
+@@ -1496,7 +1500,8 @@ general-h-a-rule-type :=
+ 
+ ;; Only a locally combined modifier receives this host. A filler
+ ;; linked through SLASH has a MOD target but no local sister here.
+-general-h-isect-rule-type :=
++general-h-isect-rule-type := basic-h-isect-rule-type & general-h-a-rule-type.
++basic-h-isect-rule-type :=
+     [ SYNSEM.--CLUSTER-ADJ #a, HEAD-DTR.SYNSEM.--CLUSTER-ADJ #a ] &
+     ;;; The modifier sees the head through MOD. Neutral classes pass
+     ;;; its existing value, other modifiers may license a result.
+@@ -1508,7 +1513,7 @@ general-h-isect-rule-type :=
+     [ NON-HEAD-DTR.SYNSEM.LOC.CAT.--SEC-HOST #ev,
+       HEAD-DTR.SYNSEM.LOC.CONT.HOOK.INDEX #ev ] &
+ 			    head-mod-liszt-2-rule &
+-			    general-h-a-rule-type & 
++			    basic-h-a-rule-type &
+ 			    inher-ltops &
+ 			    [SYNSEM.LOC.CONT [HOOK [XARG #xarg,
+ 						    LTOP #t]],
+@@ -4400,3 +4405,20 @@ apply-left-sister-rpunct-no-semicol-rule-type :=
+ apply-left-sister-rpunct+paired-no-semicol-rule-type := 
+   apply-left-sister-rpunct+paired-rule-type &
+   apply-left-sister-rpunct-no-semicol-rule-type.
++
++;;; The judge belongs to the degree relation, not to the adjective.
++;;; Require an unmodified positive predicate, no inherited complement
++;;; and an overt dative. Standard argument attraction handles V2.
++judge-degree-rule := basic-h-isect-rule-type &
++    no-commapair-binary-rule-type & non-extraposed-rule-type &
++    [ SYNSEM.LOC.CAT [ SUBJ #subj, UCOMPS #uc, --UCOMPS #uu,
++        SUBCAT <! saturated-ref-comp-noun-synsem &
++                  [ LOC [ UNIAGR d-n-g, CAT [ _DROP -, OPT - ],
++                          CONT.HOOK.INDEX #judge ] ] !> ],
++      HEAD-DTR [ MORPH.LIST.FIRST.HEAD amorph-head & [ CPR pos-comp-uninfl ],
++                 SYNSEM [ LEX +, LOC.CAT [ HEAD prd-adj-head,
++                     SUBJ #subj, UCOMPS #uc, --UCOMPS #uu, SUBCAT.LIST <> ] ] ],
++      NON-HEAD-DTR.SYNSEM.LOC.CONT.KEY judge-gradual-rel & [ ARG2 #judge ] ].
++judge-pre-degree-rule := judge-degree-rule & head-last-rule &
++  [ NON-HEAD-DTR.SYNSEM.LOC.CAT.HEAD pre-head-ad-adj-head ].
++judge-post-degree-rule := judge-degree-rule & head-first-rule.
+diff --git a/schemata.tdl b/schemata.tdl
+index 4c4df97..b99a739 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -715,3 +715,9 @@ v1-fin-lrule-no-rb := v1-fin-lrule-no-rb & [ SYNSEM.--DASS-CUE - ].
+ 
+ v1-fin-lrule-rb := v1-fin-lrule-rb.
+ 
++
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
++judge-zu := judge-pre-degree-rule & [ NON-HEAD-DTR.SYNSEM.LOC.CONT.KEY.PRED "_zu_a_rel" ].
++judge-allzu := judge-pre-degree-rule & [ NON-HEAD-DTR.SYNSEM.LOC.CONT.KEY.PRED "_allzu_a_rel" ].
++judge-genug := judge-post-degree-rule &
++ [ NON-HEAD-DTR.SYNSEM.LOC [ CAT.HEAD post-head-ad-adj-head, CONT.KEY.PRED "_genug_a_rel" ] ].
+diff --git a/sem-types.tdl b/sem-types.tdl
+index ce4f918..6820bd2 100644
+--- a/sem-types.tdl
++++ b/sem-types.tdl
+@@ -326,3 +326,7 @@ von_bis_rel := two-prep-mod-rel & [pred "_von-bis_p_rel"].
+ 
+ 
+ 
++
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
++nebst_rel := prep-mod-rel & [ PRED "_nebst_p_rel" ].
++inmitten_rel := prep-mod-rel & [ PRED "_inmitten_p_rel" ].
+diff --git a/tmr/ne1.tdl b/tmr/ne1.tdl
+index e022913..c5ad414 100644
+--- a/tmr/ne1.tdl
++++ b/tmr/ne1.tdl
+@@ -14,6 +14,21 @@
+ ;;
+ ;; any valid DNS string, prefixed by address, with optional angle brackets
+ ;;
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
++domain_ne_tmr := ne_tmt &
++[ +INPUT < [ +FORM ^[[:alnum:]]([[:alnum:]-]*[[:alnum:]])?(\.[[:alnum:]]([[:alnum:]-]*[[:alnum:]])?)*\.(de|ch|at|com|org|net|edu|info|eu)$ ] >,
++  +OUTPUT < [ +CLASS url_ne ] > ].
++
++;;; Product/version identifiers and compact release labels. Preserve
++;;; grouping with three decimal places for the cardinal rules.
++version_ne_tmr := ne_tmt &
++[ +INPUT < [ +FORM ^[0-9]+\.[0-9]{1,2}$ ] >,
++  +OUTPUT < [ +CLASS proper_ne ] > ].
++
++technical_name_ne_tmr := ne_tmt &
++[ +INPUT < [ +FORM ^[[:alpha:]]+[&|@][[:alpha:]]+$ ] >,
++  +OUTPUT < [ +CLASS proper_ne ] > ].
++
+ email_ne_tmr := ne_tmt &
+ [ +INPUT < [ +FORM
+              ^<?[[:alnum:]._-]+@[[:alnum:]_-]+(\.[[:alnum:]_-]+)+>?$ ] >,
+@@ -84,6 +99,16 @@ file_ne_tmr := ne_tmt &
+ ;; DPF 27-jun-09 - Let's try the option of abstracting over time_ne and meas_ne
+ ;; (what the ratio rules introduce).
+ ;;                       
++clock_ne_tmr := ne_tmt &
++[ +INPUT < [ +FORM ^([01]?[0-9]|2[0-3]):[0-5][0-9]$ ] >,
++  +OUTPUT < [ +CLASS clock_reading ] > ].
++
++clock_unit_tmr := two_one_tmt &
++[ +INPUT < [ +CLASS clock_reading, +FORM ^((?:[01]?[0-9]|2[0-3]):[0-5][0-9])$, +CARG #carg, +PRED #p ],
++           [ +FORM ^Uhr$, +CLASS non_ne ] >,
++  +OUTPUT < [ +FORM "${I1:+FORM:1}", +CLASS clock_reading, +CARG #carg,
++              +TRAIT generic_trait, +PRED #p, +TNT null_tnt, +STAG null_tnt ] > ].
++
+ time_ne_1_tmr := ne_tmt &
+ [ +INPUT < [ +FORM ^(0?[0-9]|1[0-2])([:.][0-5][0-9])?([aApP][mM])$ ] >,
+   +OUTPUT  < [ +CLASS time_ne ] > ].
+diff --git a/tmr/ne2.tdl b/tmr/ne2.tdl
+index 2ee4d16..dfe86f2 100644
+--- a/tmr/ne2.tdl
++++ b/tmr/ne2.tdl
+@@ -61,8 +61,9 @@ card_or_year_ne_tmr := ne_tmt &
+ ;; any sequence of digits, with optional sign and optional decimal comma 
+ ;;; (German).
+ ;;
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
+ card_ne_1_tmr := ne_tmt &
+-[ +INPUT < [ +FORM ^[+-±~]?[1-9][0-9]*$ ] >,
++[ +INPUT < [ +FORM ^[+-±~]?(0|[1-9][0-9]*)$ ] >,
+   +OUTPUT < [ +CLASS card_ne ] > ].
+ 
+ ;;
+diff --git a/tmr/split.tdl b/tmr/split.tdl
+index 2bcea1b..424e9e2 100644
+--- a/tmr/split.tdl
++++ b/tmr/split.tdl
+@@ -42,6 +42,18 @@ numeric_hyphen_tmr := one_three_tmt &
+ ;;                                                              (12-jan-09; oe)
+ 
+ 
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
++;;; A digit or technical identifier inside a nominal compound only.
++;;; Require a capitalized right constituent in the same input token.
++technical_prefix_tmr := one_two_tmt &
++[ +INPUT < [ +FORM ^([0-9]+(?:,[0-9]+)?|[a-zA-Z]+[0-9]+|[A-Za-z0-9]+[&/@][A-Za-z0-9]+|[A-Z][#])\-([A-ZÄÖÜ][[:alnum:]]+)$,
++             +CLASS non_ne, +TRAIT #t, +CARG #c, +PRED #p, +TNT #tags ] >,
++  +OUTPUT < [ +FORM "${I1:+FORM:1}-", +CLASS technical_prefix,
++              +TRAIT generic_trait, +PRED "_${I1:+FORM:1}_a_rel",
++              +CARG #c, +TNT null_tnt, +STAG null_tnt ],
++            [ +FORM "${I1:+FORM:2}", +TRAIT #t, +PRED #p,
++              +CARG #c, +TNT #tags ] > ].
++
+ alphabetic_hyphen_tmr := one_two_tmt &
+ [ +INPUT < [ +FORM ^(.+)[–-]([[:alnum:]]+-?)$,             
+              +TRAIT #trait, +CLASS non_ne,
+diff --git a/tmt.tdl b/tmt.tdl
+index ed3c94f..ce02843 100644
+--- a/tmt.tdl
++++ b/tmt.tdl
+@@ -94,6 +94,9 @@ non_string := string.
+ token_class := *sort*.
+ no_class := token_class.
+ named_entity := token_class.
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
++technical_prefix := named_entity.
++clock_reading := named_entity.
+ proper_ne := named_entity.
+ file_ne := proper_ne.
+ url_ne := proper_ne.
+diff --git a/types.tdl b/types.tdl
+index aea77db..7f4996e 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -6507,7 +6507,9 @@ pre-head-ad-adj-head :=
+   ad-adj-head &
+   pre-head-modifier-head.
+ 
+-post-head-ad-adj-head :=
++;;; A postposed degree particle can bear final punctuation (LGPLLR,
++;;; Nicolai Kilian, 2026-12-15). A preposed degree particle cannot.
++post-head-ad-adj-head := possib-sent-final-head &
+   ad-adj-head &
+   post-head-modifier-head.
+ 
+diff --git a/verb-inflr.tdl b/verb-inflr.tdl
+index 351700f..10dbd78 100644
+--- a/verb-inflr.tdl
++++ b/verb-inflr.tdl
+@@ -40,8 +40,9 @@ vx-imp-pl-2_suffix_infl_rule :=
+ 						       uniagr c-p-g & [png 2-p-g ]  ]]] !> ].
+ 
+ ;;; Non-imperatives
++;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
+ vx-pres-pl-1-3_suffix_infl_rule := 
+-%suffix (_ _) (!l !len) (!m !men) (h hen) (!ce!r !ce!rn) (!c!r !c!ren) (!c!uer !c!ueren) (!i!r !i!ren) (ie!r ie!ren) (!i !ien) 
++%suffix (_ _) (!l !len) (!m !men) (h hen) (!ce!r !ce!rn) (!c!r !c!ren) (auer auern) (euer euern) (!c!uer !c!ueren) (!i!r !i!ren) (ie!r ie!ren) (!i !ien)
+ 				   vx_pres+past_infl_lrule & 
+ 				   [morph <! [head vmorph-head &
+ 						   [mclass vclass-reg,
+@@ -196,7 +197,7 @@ vx-sup-perf_suffix_infl_rule :=
+ 
+ 
+ vx-sup-bare_suffix_infl_rule :=
+-%suffix (_ _) (!l !len) (!m !men) (h hen) (!ce!r !ce!rn) (!c!r !c!ren) (!c!uer !c!ueren) (!i!r !i!ren) (ie!r ie!ren) (!i !ien) (tu tun) (sei sein) (müss müssen)
++%suffix (_ _) (!l !len) (!m !men) (h hen) (!ce!r !ce!rn) (!c!r !c!ren) (auer auern) (euer euern) (!c!uer !c!ueren) (!i!r !i!ren) (ie!r ie!ren) (!i !ien) (tu tun) (sei sein) (müss müssen)
+ 			       vx_nonfin_infl_lrule &
+ 			       [needs-affix +,
+ 				lr [lr_inflected +],

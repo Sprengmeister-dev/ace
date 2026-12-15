@@ -763,7 +763,26 @@ function meaningMap(m,{withLedger=true}={}){
    action.proof=[...parallel.members,...parallel.joins];
   }
   if(gloss?.source&&lemma.includes(' '))action.sense=gloss;
-  cols.push(action);
+  // The judge belongs to the degree relation. The property itself
+  // still takes the thing being assessed as its first argument.
+  const degree=adj&&rels.find(r=>r.ARG1===v.ARG0&&r.ARG2&&
+    ['_zu_a_rel','_allzu_a_rel','_genug_a_rel'].includes(r.name));
+  const judge=degree&&at(degree.ARG2);
+  if(judge&&entity(judge)){
+   const text=entity(judge);
+   const enough=degree.name==='_genug_a_rel';
+   const word=sentencePart(degree);
+   action.text=enough?name+' '+word:word+' '+name;
+   action.proof.push(degree);
+   action.tip=enough?L('Die Eigenschaft erreicht das erforderliche Maß.',
+     'The property reaches the required degree.'):
+     L('Die Eigenschaft überschreitet hier eine Grenze.','The property exceeds a limit here.');
+   cols.push(action);
+   cols.push(item('person',L('Perspektive','Perspective'),text,
+     L(quote(text)+' steht im Dativ. Aus dieser Sicht wird beurteilt, ob das Maß passt.',
+       quote(text)+' is in the dative. The degree is assessed from this point of view.'),
+     [judge,degree,v,rels.find(q=>q.ARG0===degree.ARG2&&q.pos==='q')],degree.ARG2));
+  }else cols.push(action);
   if(first?.kind==='clause')cols.push(first);
   for(const i of Object.keys(v).filter(k=>/^ARG[2-9]$/.test(k)).map(k=>+k[3]).sort()){
    if(requested&&i===2)continue;

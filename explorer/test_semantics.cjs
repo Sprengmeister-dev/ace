@@ -59,7 +59,8 @@ const sequences=[
  ['Mit wem, wo und wann spielt er?',['Begleitung','Ort','Zeitpunkt'],['Companion','Location','Time']],
  ['Wann, wo, wie und warum schläft er?',['Zeitpunkt','Ort','Art und Weise','Grund'],['Time','Location','Manner','Reason']]
 ];
-const samples=[...examples,...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const judge='Dem Ingenieur ist nichts zu schwer.', personal='Das ist mir allzu teuer.',plainDegree='Nichts ist zu schwer.';
+const samples=[...examples,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -79,6 +80,14 @@ function parseBatch(samples){
 }
 const out=parseBatch(samples);
 const model=(s,i=0)=>app.meaningMap(data.get(s)[i]);
+assert.deepEqual(Array.from(model(judge).cards[0].cols,n=>n.text),['nichts','zu schwer','Dem Ingenieur']);
+const perspective=model(judge).cards[0].cols[2];
+assert.equal(perspective.label,'Perspektive');
+assert.equal(perspective.proof[0].ARG0,perspective.proof[1].ARG2);
+assert.equal(perspective.proof[1].ARG1,perspective.proof[2].ARG0);
+assert.equal(model('Das ist mir gut genug.').cards[0].action.text,'gut genug');
+assert.equal(model(personal).cards[0].cols[2].text,'mir');
+assert.ok(!model(plainDegree).items.some(n=>n.label==='Perspektive'));
 function checkRequested(sentence,expected){
  assert.ok(data.get(sentence).length,sentence);
  for(const m of data.get(sentence)){
@@ -353,6 +362,7 @@ assert.ok(app.meaningMap(strange).ledger[1].text.includes('Mond'));
 assert.equal(app.meaningMap(strange).heading,'Bedeutung und Bezüge');
 
 vm.runInContext("language='en'",app);
+assert.equal(model(judge).cards[0].cols[2].label,'Perspective');
 checkAsking(true);
 checkSilentHeads(true);
 assert.equal(comparison(faster,'Comparison')[0].text,'schneller als der Mann');
