@@ -187,10 +187,13 @@ class ExplorerTest(unittest.TestCase):
     def test_long(self):
         data = parse(SAMPLES[-1])
         readings = data['analyses']
-        self.assertEqual((len(readings), data['groups']), (248, 112))
+        self.assertEqual((len(readings), data['groups']), (22, 5))
         self.assertFalse(any('gefahr-n' in row['udf'] for row in readings))
-        self.assertEqual(readings[28]['mrs'], readings[31]['mrs'])
-        self.assertNotEqual(readings[28]['udf'], readings[31]['udf'])
+        self.assertTrue(any(a['mrs'] == b['mrs'] and a['udf'] != b['udf']
+                            for i, a in enumerate(readings) for b in readings[i+1:]))
+        self.assertFalse(any('secondary-predication-lrule ' in r['udf'] for r in readings))
+        self.assertIn(' sein-aux-gen ', readings[0]['udf'])
+        self.assertIn('_fahren_v_n-sein_rel', readings[0]['mrs'])
         self.assertEqual(parse(SAMPLES[-1], len(readings))['udf'], readings[-1]['udf'])
 
 

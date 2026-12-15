@@ -1,0 +1,1213 @@
+GG 1322 | 24 | Depictive predicates, settings and copular control
+Modified by Nicolai Kilian on 2026-12-15.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/ace/config.tdl b/ace/config.tdl
+index 01ce106..65e6e9b 100644
+--- a/ace/config.tdl
++++ b/ace/config.tdl
+@@ -69,9 +69,10 @@ chart-dependencies :=
+ deleted-daughters := 
+    ARGS HEAD-DTR NON-HEAD-DTR.
+ 
+-;;; PP locality is checked in full unification when unpacking. Keep the
++;;; PP locality, role agreement and cluster attachment are checked
++;;; during full unification when unpacking. Keep the
+ ;;; transient signals out of chart packing, as with SLASH and argument roles.
+-parsing-packing-restrictor := --PP-EXTRA --PP-SITE --NP-EDGE --PP-JUNCTION RELS HCONS SLASH  _CAS  V1  ALTKEY SELF ACTIVE INERT  LEE LOR --RELH --RELI --UCOMPS ARG2 ARG3 ARG4 MAL.
++parsing-packing-restrictor := --CLUSTER-ADJ --ROLE --ROLE-PN --PP-EXTRA --PP-SITE --NP-EDGE --PP-JUNCTION RELS HCONS SLASH  _CAS  V1  ALTKEY SELF ACTIVE INERT  LEE LOR --RELH --RELI --UCOMPS ARG2 ARG3 ARG4 MAL.
+ ;parsing-packing-restrictor := RELS HCONS SLASH  _CAS  V1  ALTKEY SELF ACTIVE INERT  LEE LOR --RELH --RELI --UCOMPS IBOT ARG2 ARG3 ARG4 MAL.
+ ;ORTH RELS HCONS RNAME.
+ ; parsing-packing-restrictor := HCONS RELS RNAME ORTH RCLSTR ONSET LTOP --SLTOP GENRE NEGPOL ARG-S TO KEY-ARG --TL FROM IDIOM FORM LKEYS ARG0 +STAG L-HNDL LBL DATIVE +ID IND KEYREL E DIALECT ARG3 HS-LEX LPRED GEN LARG CPNG +PRB +TAG +CASE PROG C-CONT TENSE CPUNCT PSF ND-AFF ASPECT INSTLOC CTX CFROM +INIIAL DTR2 HD-DTR CTO RCONJ-DTR DTR1 IFORM ALT2KEYREL SQPNCT --TPC ADVNGADD DTR CLEX ARG1 BODY RSTR PERF KCMP LNAME LCONJ-DTR PRF POSS L-INDEX RPAREN RFP ADVADD TOKENS +LAST META-PREFIX PASSIVE DTRA R-HNDL.
+diff --git a/le-types.tdl b/le-types.tdl
+index e0a1660..4197ee5 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -23,8 +23,10 @@ basic-property-adj-le := simple-ref-subj-adj-prd-lex &
+ 	      reg-keyrel-keysort-lex &
+ 	      reg-adj-morph-le.
+ 
+-;; Time predicates such as "heute" in "Die Sitzung ist heute".
+-time-pred-le := adj-prd-le & [ SYNSEM.LOC.CAT.HEAD.--TIME-PRED + ].
++;;; Pure settings have independent adverbial entries. They remain
++;;; available as complements of a copula and as selected predicates.
++setting-pred-le := adj-prd-le & [ SYNSEM.LOC.CAT.HEAD.--DEPICTIVE - ].
++time-pred-le := setting-pred-le & [ SYNSEM.LOC.CAT.HEAD.--TIME-PRED + ].
+ 
+ adj-prd-abbrev-le := simple-ref-subj-adj-prd-lex &
+ 		     reg-keyrel-keysort-lex &
+@@ -244,11 +246,11 @@ iterative-adv-le := iterative-adv-lex &
+ 
+ ;; At local attachment the temporal modifier can attach to the AP.
+ ;; A fronted modifier needs the gap on the raised projection instead.
+-;; Keep the block on verbal predicates where a lower gap is available.
++;; The cluster guard blocks adjacency, but allows an intervening complement.
+ basic-temp-adv-le :=
+                      [ SYNSEM [ --DASS-CUE #cue, LOC.CAT.HEAD.MOD.--DASS-CUE #cue ] ] &
+-                     [ SYNSEM.LOC [ --LOCAL-HOST._V1-HD.PRD -,
+-                                    CAT.HEAD.MOD.LOC.CAT.HEAD._V1-HD.--VERBAL-PRD - ] ] &
++                     [ SYNSEM.LOC [ --LOCAL-HOST._V1-HD.--ADJ-PRD -,
++                                    CAT.HEAD.MOD.--CLUSTER-ADJ - ] ] &
+ 		     intersect-adv-lex &
+ 		     reg-keyrel-lex.
+ 
+@@ -1064,6 +1066,22 @@ motion-result-verb-le :=
+                         CONT.KEY adj-rel & [ --MOTION-RESULT + ],
+                         --COMPARISON *undef* ] ] ].
+ 
++;;; Motion activities contrast with changes of state. Preserve the
++;;; individual verb's valence, including course objects and selected PPs.
++motion-activity-lex := verb-reg-subj-lex &
++  [ SYNSEM.LOC.CONT.HOOK.INDEX.--STATE motion-activity-state ].
++travel-activity-le := motion-activity-lex & intrans-erg-verb-le.
++transport-activity-le := motion-activity-lex & actor-transitive-le.
++directed-transport-activity-le := motion-activity-lex & np-np-acc-pp-verb-le.
++course-activity-le := motion-activity-lex & course-object-verb-le.
++transitive-motion-activity-le := motion-activity-lex & trans-nerg-str-verb-le.
++
++;;; Contact alone does not change a person or institution.
++;;; Leave other sorts open for abstract results and physical targets.
++contact-transitive-le := trans-nerg-str-verb-le &
++    [ SYNSEM.LOC.CONT [ HOOK.INDEX.--STATE.--STATE-OK #state,
++                        KEY.ARG2.SORT.--CONTACT-RESULT #state ] ].
++
+ ;;; This sense supplies no result state of its object on its own.
+ nonresult-transitive-le := trans-nerg-str-verb-le &
+     [ SYNSEM.LOC.CONT.HOOK.INDEX.--STATE.--STATE-OK - ].
+@@ -2944,7 +2962,13 @@ sein-inf-le :=
+ 
+ 
+ 
+-copula-id-verb-le :=
++;;; The holder of an integrated participle on a nominal or PP copula
++;;; is its subject, independent of the category of the complement.
++depictive-copula-lex := sign &
++ [ SYNSEM.LOC [ CAT.SUBJ.FIRST.LOC.CONT.HOOK.INDEX #holder,
++                CONT.HOOK.INDEX.--STATE [ --STATE-HOLDER #holder, --COP-REQ + ] ] ].
++
++copula-id-verb-le := depictive-copula-lex &
+ 		    copula-id-verb-lex &
+ 		    reg-keyrel-lex.
+ 
+@@ -3021,6 +3045,12 @@ count-noun-le :=
+ 		 non-carg-noun-lex &
+ 		 [synsem.loc.cont [hook.index.mass-unit -]].
+ 
++;;; Bare roles require the lexical nominative of a predicate.
++;;; Determiners and structural cases do not activate this link.
++role-noun-le := count-noun-le &
++ [ SYNSEM.LOC.CAT.HEAD [ CAS #case,
++     --ROLE [ --ROLE-CASE #case, --ROLE-ONLY +, --ROLE-SG sg, --ROLE-PL pl ] ] ].
++
+ generic-count-noun-le := 
+ 		 std-count-noun-lex &
+ 		 nom-reg-key-lex &
+@@ -4509,7 +4539,7 @@ cop-pp-sein-le :=
+ 		  [morph <! [head vx-sup-bare] !>].
+ 
+ 
+-sein-cop-pp-le :=
++sein-cop-pp-le := depictive-copula-lex &
+ 		 verb-inh-subj-lex &
+ 		 copula-pp-lex &
+ 		 [synsem.lkeys.mclass vclass-irr].
+diff --git a/lex-rule-types.tdl b/lex-rule-types.tdl
+index 547ef5a..3c57809 100644
+--- a/lex-rule-types.tdl
++++ b/lex-rule-types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -1254,7 +1254,7 @@ participle-bse-rule :=
+ ;; another adjective cannot supply a second host.
+ secondary-predication-lrule :=
+                               [ SYNSEM.LOC.CAT.HEAD.--POST-TIME - ] &
+-                              [ SYNSEM.LOC.CAT.HEAD.MOD.LOC.CAT.HEAD verb-head & [ _V1-HD.PRD - ] ] &
++                              [ SYNSEM.LOC.CAT.HEAD.MOD [ --CLUSTER-ADJ -, LOC.CAT.HEAD verb-head & [ _V1-HD.--ADJ-PRD - ] ] ] &
+ 			      *constr-lrule* &
+ 			      basic-punct-lrule &
+ 			      inher-nonloc &
+diff --git a/lex-rules.tdl b/lex-rules.tdl
+index 01aac3d..ffa50c6 100644
+--- a/lex-rules.tdl
++++ b/lex-rules.tdl
+@@ -133,18 +133,22 @@ unpers-passiv-lrule :=
+ 
+ 
+ prd-secondary-predication-lrule :=
++    ;;; A depictive needs a referential controller, unlike impersonal es.
++    [ ARGS.FIRST.SYNSEM.LOC.CAT.HEAD
++        [ --DEPICTIVE +, SUBJ < ref-noun-synsem > ] ] &
+     [ SYNSEM [ --DASS-CUE #cue, LOC.CAT.HEAD.MOD.--DASS-CUE #cue ] ] &
+ 			      secondary-predication-lrule &
+ 			      [ARGS <[SYNSEM adj-prd-synsem & [LOC.CAT.HEAD [PRD +]]]>].
+ 
+ 
+-;;; With lexical haben, the passive participle describes the object's
+-;;; state. Keep this off the shared rule for adjectival depictives.
++;;; Lexical haben supplies the object, nominal/PP copulas the subject.
++;;; Separate requirements preserve a caused result with lexical haben
++;;; even if the bare activity provides no depictive state with sein.
+ participle-secondary-predication-lrule :=
+     [ SYNSEM.LOC.CAT.--SEC-HOST.--STATE
+-          [ --STATE-REQ #state, --STATE-HOLDER #holder ],
++          [ --STATE-REQ #state, --COP-REQ #cop, --STATE-HOLDER #holder ],
+       ARGS.FIRST.SYNSEM.LOC.CONT.HOOK
+-          [ INDEX.--STATE.--STATE-OK #state, XARG #holder ] ] &
++          [ INDEX.--STATE [ --STATE-OK #state, --COP-OK #cop ], XARG #holder ] ] &
+ 			      secondary-predication-lrule &
+ 			      [ARGS <[SYNSEM.LOC.CAT.HEAD mod-participle-head ]>].
+ 
+diff --git a/lexicon.tdl b/lexicon.tdl
+index 00b2356..aca526c 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -8601,9 +8601,9 @@ aerztetag_cn-n := time-count-noun-mass-unit-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-aerztin-n := count-noun-le &
++aerztin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Ärztin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_ärztin_n_rel",
+                     KEYSORT human,
+@@ -16479,7 +16479,7 @@ anderswo-adv := intersect-adv-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-anderswo-prd := adj-prd-le &
++anderswo-prd := setting-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "anderswo" >,
+    SYNSEM.LKEYS [ KEYREL "_anderswo_a_rel",
+                     KEYSORT anything,
+@@ -23278,9 +23278,9 @@ anwachsen-i := intrans-nerg-particle-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-anwaeltin-n := count-noun-le &
++anwaeltin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Anwältin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_anwältin_n_rel",
+                     KEYSORT human,
+@@ -23305,9 +23305,9 @@ anwaerterin-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-anwalt-n := count-noun-le &
++anwalt-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Anwalt" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_anwalt_n_rel",
+                     KEYSORT human,
+@@ -28222,9 +28222,9 @@ arzneisparte-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-arzt-n := count-noun-le &
++arzt-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Arzt" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_arzt_n_rel",
+                     KEYSORT inst_human_poly,
+@@ -40195,7 +40195,7 @@ auswuchs-n := count-noun-le &
+                     MCLASS nclass-1_+u_+e ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-auswärts-prd := adj-prd-le &
++auswärts-prd := setting-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "auswärts" >,
+    SYNSEM.LKEYS [ KEYREL "_auswärts_a_rel",
+                     KEYSORT anything,
+@@ -50381,7 +50381,7 @@ begleiten-v-1497 := intrans-nerg-verb-le &
+                     MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-begleiten-v23 := trans-nerg-str-verb-le &
++begleiten-v23 := contact-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "begleit" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -50742,7 +50742,7 @@ begruenungsaktion-n := count-noun-le &
+                     KEYSORT anything ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-begruessen-v13 := trans-nerg-str-verb-le &
++begruessen-v13 := contact-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "begrüß" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -60051,7 +60051,7 @@ besuch-n := count-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-besuchen-var := trans-nerg-str-verb-le &
++besuchen-var := contact-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "besuch" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -62884,7 +62884,7 @@ bewohnerin-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-bewundern-f := trans-nerg-str-verb-le &
++bewundern-f := contact-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "bewunder" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -74768,9 +74768,9 @@ buergerloyalitaet-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-buergermeister-n := count-noun-le &
++buergermeister-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Bürgermeister" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_bürgermeister_n_rel",
+                     KEYSORT human,
+@@ -75964,9 +75964,9 @@ bundeskabinett-n := count-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-bundeskanzler-n := count-noun-le &
++bundeskanzler-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Bundeskanzler" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_bundeskanzler_n_rel",
+                     KEYSORT human,
+@@ -76190,9 +76190,9 @@ bundespostminister-n := count-noun-le &
+                     MCLASS nclass-2 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-bundespraesident-n := count-noun-le &
++bundespraesident-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Bundespräsident" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_bundespräsident_n_rel",
+                     KEYSORT human,
+@@ -80667,9 +80667,9 @@ chef-designer-n := count-noun-le &
+                     MCLASS nclass-2_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-chef-n := count-noun-le &
++chef-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Chef" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_chef_n_rel",
+                     KEYSORT human,
+@@ -80727,9 +80727,9 @@ chefetage-n := count-noun-le &
+                     KEYSORT abstr_ngloc_poly ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-chefin-n := count-noun-le &
++chefin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Chefin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_chefin_n_rel",
+                     KEYSORT human,
+@@ -85100,7 +85100,7 @@ da-comp := mod-and-vlast-clause-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-da-prd := adj-prd-le &
++da-prd := setting-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "da" >,
+    SYNSEM.LKEYS [ KEYREL "_da_a_rel",
+                     KEYSORT anything,
+@@ -85512,7 +85512,7 @@ daheim-isect := intersect-adv-le &
+                     MCLASS aclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-daheim-isect-prd := adj-prd-le &
++daheim-isect-prd := setting-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "daheim" >,
+    SYNSEM.LKEYS [ KEYREL "_daheim_a_rel",
+                     KEYSORT anything,
+@@ -94380,9 +94380,9 @@ direktmandat-n := count-noun-le &
+                     MCLASS nclass-1 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-direktor-n := count-noun-le &
++direktor-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Direktor" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_direktor_n_rel",
+                     KEYSORT human,
+@@ -94406,9 +94406,9 @@ direktorenposten-n := count-noun-le &
+                     MCLASS nclass-2 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-direktorin-n := count-noun-le &
++direktorin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Direktorin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_direktorin_n_rel",
+                     KEYSORT human,
+@@ -96930,7 +96930,7 @@ dort-adv := intersect-adv-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-dort-prd := adj-prd-le &
++dort-prd := setting-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "dort" >,
+    SYNSEM.LKEYS [ KEYREL "_dort_a_rel",
+                     KEYSORT anything,
+@@ -97745,7 +97745,7 @@ draus-pav-mod := pron-mod-pp-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-draussen-adj-prd := adj-prd-le &
++draussen-adj-prd := setting-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "draußen" >,
+    SYNSEM.LKEYS [ KEYREL "_draußen_a_rel",
+                     KEYSORT anything,
+@@ -99922,7 +99922,7 @@ drueben-isect-att := adj-non-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-drueben-isect-prd := adj-prd-le &
++drueben-isect-prd := setting-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "drüben" >,
+    SYNSEM.LKEYS [ KEYREL "_drüben_a_rel",
+                     KEYSORT anything,
+@@ -128734,9 +128734,9 @@ europalastigkeit-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-europameister-n := count-noun-le &
++europameister-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Europameister" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_europameister_n_rel",
+                     KEYSORT human,
+@@ -132458,7 +132458,7 @@ fahrdauer-n := count-noun-le &
+                     MCLASS nclass-7_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-fahren-in-v-3403 := np-np-acc-pp-verb-le &
++fahren-in-v-3403 := directed-transport-activity-le &
+  [ MORPH.LIST.FIRST.STEM < "fahr" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --OCOMPAGR a-n-g,
+@@ -132491,7 +132491,7 @@ fahren-nach-v-3409 := np-pp-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-fahren-tr := actor-transitive-le &
++fahren-tr := transport-activity-le &
+  [ MORPH.LIST.FIRST.STEM < "fahr" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -132501,7 +132501,7 @@ fahren-tr := actor-transitive-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-fahren-v-3421 := intrans-erg-verb-le &
++fahren-v-3421 := travel-activity-le &
+  [ MORPH.LIST.FIRST.STEM < "fahr" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYFORM vform,
+@@ -142726,7 +142726,7 @@ flanieren-durch-v-3561 := np-pp-erg-verb-le &
+                     MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-flanieren-intr-var := intrans-erg-verb-le &
++flanieren-intr-var := travel-activity-le &
+  [ MORPH.LIST.FIRST.STEM < "flanier" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYFORM vform,
+@@ -195040,7 +195040,7 @@ hier-adv := intersect-adv-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-hier-prd := adj-prd-le &
++hier-prd := setting-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "hier" >,
+    SYNSEM.LKEYS [ KEYREL "_hier_a_rel",
+                     KEYSORT anything,
+@@ -208573,9 +208573,9 @@ ingeneurwesen-n := count-noun-le &
+                     MCLASS nclass-2_-u_-e ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-ingenieur-n := count-noun-le &
++ingenieur-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Ingenieur" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_ingenieur_n_rel",
+                     KEYSORT human,
+@@ -208591,9 +208591,9 @@ ingenieurbuero-n := count-noun-le &
+                     MCLASS nclass-5 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-ingenieurin-n := count-noun-le &
++ingenieurin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Ingenieurin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_ingenieurin_n_rel",
+                     KEYSORT human,
+@@ -209227,7 +209227,7 @@ innen-adj-att := adj-non-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-innen-adj-prd := adj-prd-le &
++innen-adj-prd := setting-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "innen" >,
+    SYNSEM.LKEYS [ KEYREL "_innen_a_rel",
+                     KEYSORT anything,
+@@ -217428,9 +217428,9 @@ journalismus-n := count-noun-le &
+                     MCLASS nclass-3 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-journalist-n := count-noun-le &
++journalist-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Journalist" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_journalist_n_rel",
+                     KEYSORT human,
+@@ -217454,9 +217454,9 @@ journalistenmord-n := count-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-journalistin-n := count-noun-le &
++journalistin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Journalistin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_journalistin_n_rel",
+                     KEYSORT human,
+@@ -221486,9 +221486,9 @@ kanzlei-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-kanzler-n := count-noun-le &
++kanzler-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Kanzler" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_kanzler_n_rel",
+                     KEYSORT anything,
+@@ -230231,7 +230231,7 @@ klettern-itr := intrans-nerg-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-klettern-v-4650 := intrans-erg-verb-le &
++klettern-v-4650 := travel-activity-le &
+  [ MORPH.LIST.FIRST.STEM < "kletter" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYFORM vform,
+@@ -232190,9 +232190,9 @@ koenig-nn := proper-noun-name-le &
+                     KEYTAG "König" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-koenigin-n := count-noun-le &
++koenigin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Königin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-g,
+                     KEYREL "_königin_n_rel",
+                     KEYSORT inst_human_poly,
+@@ -237105,7 +237105,7 @@ konsultativkonferenz-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-konsultieren-v13 := trans-nerg-str-verb-le &
++konsultieren-v13 := contact-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "konsultier" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -247878,7 +247878,7 @@ kutschfahrt-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-kutschieren-f := trans-nerg-str-verb-le &
++kutschieren-f := transitive-motion-activity-le &
+  [ MORPH.LIST.FIRST.STEM < "kutschier" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -252625,7 +252625,7 @@ laufbahnpruefung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-laufen-v-4891 := course-object-verb-le &
++laufen-v-4891 := course-activity-le &
+  [ MORPH.LIST.FIRST.STEM < "lauf" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -255233,9 +255233,9 @@ lehren-v-4925 := trans-nerg-str-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-lehrer-n := count-noun-le &
++lehrer-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Lehrer" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_lehrer_n_rel",
+                     KEYSORT human,
+@@ -255269,9 +255269,9 @@ lehrerfortbildung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-lehrerin-n := count-noun-le &
++lehrerin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Lehrerin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_lehrerin_n_rel",
+                     KEYSORT human,
+@@ -274210,9 +274210,9 @@ meistens-adv := intersect-adv-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-meister-n := count-noun-le &
++meister-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Meister" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_meister_n_rel",
+                     KEYSORT human,
+@@ -279578,9 +279578,9 @@ minis-n := count-noun-le &
+                     KEYSORT anything ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-minister-n := count-noun-le &
++minister-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Minister" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_minister_n_rel",
+                     KEYSORT human,
+@@ -279618,9 +279618,9 @@ ministeriell-att := adj-non-prd-le &
+                     MCLASS aclass_-u_-s ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-ministerin-n := count-noun-le &
++ministerin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Ministerin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_ministerin_n_rel",
+                     KEYSORT human,
+@@ -288428,9 +288428,9 @@ muttenz-ne := proper-noun-le &
+                     KEYTAG "Muttenz" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-mutter-n3 := count-noun-le &
++mutter-n3 := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Mutter" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_mutter_n_rel",
+                     KEYSORT human,
+@@ -293863,7 +293863,7 @@ nebenan-isect-att := adj-non-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-nebenan-isect-prd := adj-prd-le &
++nebenan-isect-prd := setting-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "nebenan" >,
+    SYNSEM.LKEYS [ KEYREL "_nebenan_a_rel",
+                     KEYSORT anything,
+@@ -302089,7 +302089,7 @@ oben-ohne-fahrt-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-oben-prd := adj-prd-le &
++oben-prd := setting-pred-le &
+  [ MORPH.LIST.FIRST.STEM < "oben" >,
+    SYNSEM.LKEYS [ KEYREL "_oben_a_rel",
+                     KEYSORT anything,
+@@ -305387,9 +305387,9 @@ olympiamannschaft-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-olympiasieger-n := count-noun-le &
++olympiasieger-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Olympiasieger" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_olympiasieger_n_rel",
+                     KEYSORT anything,
+@@ -319167,7 +319167,7 @@ pilgern-nach-var := np-pp-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-pilgern-v-5384 := intrans-erg-verb-le &
++pilgern-v-5384 := travel-activity-le &
+  [ MORPH.LIST.FIRST.STEM < "pilger" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYFORM vform,
+@@ -319219,9 +319219,9 @@ pillnitzer-unflex-att := adj-non-prd-unflex-le &
+    SYNSEM.LKEYS.KEYREL "_Pillnitzer_a_rel",
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-pilot-n := count-noun-le &
++pilot-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Pilot" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_pilot_n_rel",
+                     KEYSORT human,
+@@ -322280,18 +322280,18 @@ polizeiwagen-n := count-noun-le &
+                     MCLASS nclass-2_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-polizist-n := count-noun-le &
++polizist-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Polizist" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_polizist_n_rel",
+                     KEYSORT human,
+                     MCLASS nclass-6 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-polizistin-n := count-noun-le &
++polizistin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Polizistin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_polizistin_n_rel",
+                     KEYSORT human,
+@@ -324344,9 +324344,9 @@ praesenzdienst-n := count-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-praesident-tsnlp := count-noun-le &
++praesident-tsnlp := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Präsident" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_präsident_n_rel",
+                     KEYSORT human,
+@@ -324370,9 +324370,9 @@ praesidentenmache-n := count-noun-le &
+                     KEYSORT anything ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-praesidentin-tsnlp := count-noun-le &
++praesidentin-tsnlp := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Präsidentin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-g,
+                     KEYREL "_präsidentin_n_rel",
+                     KEYSORT human,
+@@ -328119,9 +328119,9 @@ professionell-prd := adj-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-professor-n := count-noun-le &
++professor-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Professor" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_professor_n_rel",
+                     KEYSORT human,
+@@ -328136,9 +328136,9 @@ professor-ttl := title-noun-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-professorin-n := count-noun-le &
++professorin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Professorin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_professorin_n_rel",
+                     KEYSORT human,
+@@ -343160,7 +343160,7 @@ reisen-nach-v-5618 := np-pp-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-reisen-var := intrans-erg-verb-le &
++reisen-var := travel-activity-le &
+  [ MORPH.LIST.FIRST.STEM < "reis" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYFORM vform,
+@@ -347706,9 +347706,9 @@ richten_nach-var := refl-pp-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-richter-n := count-noun-le &
++richter-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Richter" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_richter_n_rel",
+                     KEYSORT human,
+@@ -347747,9 +347747,9 @@ richterdienst-n := count-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-richterin-n := count-noun-le &
++richterin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Richterin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_richterin_n_rel",
+                     KEYSORT human,
+@@ -362984,7 +362984,7 @@ schlemmer-ne := proper-noun-le &
+                     KEYTAG "Schlemmer" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-schlendern-v-5818 := intrans-erg-verb-le &
++schlendern-v-5818 := travel-activity-le &
+  [ MORPH.LIST.FIRST.STEM < "schlender" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYFORM vform,
+@@ -363424,7 +363424,7 @@ schlitter-ne := proper-noun-name-le &
+                     KEYTAG "Schlitter" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-schlittern-v-5840 := intrans-erg-verb-le &
++schlittern-v-5840 := travel-activity-le &
+  [ MORPH.LIST.FIRST.STEM < "schlitter" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYFORM vform,
+@@ -367073,9 +367073,9 @@ schuckertwerke-ne := proper-noun-le &
+                     KEYTAG "Schuckertwerke" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-schueler-n := count-noun-le &
++schueler-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Schüler" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_schüler_n_rel",
+                     KEYSORT anything,
+@@ -367116,9 +367116,9 @@ schuelergruppe-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-schuelerin-n := count-noun-le &
++schuelerin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Schülerin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_schülerin_n_rel",
+                     KEYSORT anything,
+@@ -370496,7 +370496,7 @@ schwimmclub-n := count-noun-le &
+                     KEYSORT anything ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-schwimmen-erg-v1 := intrans-erg-verb-le &
++schwimmen-erg-v1 := travel-activity-le &
+  [ MORPH.LIST.FIRST.STEM < "schwimm" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYREL "_schwimmen_v_n-sein_rel",
+@@ -378155,9 +378155,9 @@ siegen-v-6039 := intrans-nerg-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-sieger-n := count-noun-le &
++sieger-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Sieger" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_sieger_n_rel",
+                     KEYSORT human,
+@@ -378173,9 +378173,9 @@ siegerehrung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-siegerin-n := count-noun-le &
++siegerin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Siegerin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_siegerin_n_rel",
+                     KEYSORT human,
+@@ -381773,9 +381773,9 @@ sold-n := count-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-soldat-n := count-noun-le &
++soldat-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Soldat" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_soldat_n_rel",
+                     KEYSORT human,
+@@ -381799,9 +381799,9 @@ soldatenzeit-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-soldatin-n := count-noun-le &
++soldatin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Soldatin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_soldatin_n_rel",
+                     KEYSORT human,
+@@ -391224,18 +391224,18 @@ staatsanteil-n := count-noun-le &
+                     MCLASS nclass-1 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-staatsanwaeltin-n := count-noun-le &
++staatsanwaeltin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Staatsanwältin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_staatsanwältin_n_rel",
+                     KEYSORT human,
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-staatsanwalt-n := count-noun-le &
++staatsanwalt-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Staatsanwalt" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_staatsanwalt_n_rel",
+                     KEYSORT anything,
+@@ -402466,9 +402466,9 @@ stud-ne := proper-noun-le &
+                     KEYTAG "Stud" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-student-n := count-noun-le &
++student-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Student" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_student_n_rel",
+                     KEYSORT human,
+@@ -402577,9 +402577,9 @@ studentenwerk-n := count-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-studentin-n := count-noun-le &
++studentin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Studentin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_studentin_n_rel",
+                     KEYSORT human,
+@@ -419165,18 +419165,18 @@ train-ne := proper-noun-le &
+                     KEYTAG "Train" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-trainer-n := count-noun-le &
++trainer-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Trainer" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_trainer_n_rel",
+                     KEYSORT human,
+                     MCLASS nclass-2_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-trainerin-n := count-noun-le &
++trainerin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Trainerin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_trainerin_n_rel",
+                     KEYSORT human,
+@@ -420385,7 +420385,7 @@ treffen-mit-v-6597 := refl-pp-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-treffen-v := trans-nerg-str-verb-le &
++treffen-v := contact-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "treff" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -444992,9 +444992,9 @@ vassiliou-ne := proper-noun-le &
+                     KEYTAG "Vassiliou" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-vater-n := count-noun-le &
++vater-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Vater" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_vater_n_rel",
+                     KEYSORT human,
+@@ -472584,7 +472584,7 @@ wandern-nach-v-7739 := np-pp-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-wandern-tr := trans-nerg-str-verb-le &
++wandern-tr := transitive-motion-activity-le &
+  [ MORPH.LIST.FIRST.STEM < "wander" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -477721,9 +477721,9 @@ weltmeinung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-weltmeister-n := count-noun-le &
++weltmeister-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Weltmeister" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_weltmeister_n_rel",
+                     KEYSORT anything,
+@@ -478714,7 +478714,9 @@ werbungskosten_n-n := count-noun-le &
+ 
+ ;;; A depictive participle with nominal werden must describe
+ ;;; a state of the individual undergoing the change.
++;;; Lexical werden forms geworden. Only auxiliary werden forms worden.
+ werd-kopula-np := copula-id-verb-le &
++ [ SYNSEM.LOC.CAT.HEAD.AUX - ] &
+  [ SYNSEM.LOC.CONT.KEY [ ARG1 #undergoer,
+                          ARG0.--STATE [ --STATE-HOLDER #undergoer, --STATE-REQ + ] ] ] &
+  [ MORPH.LIST.FIRST.STEM < "werd" >,
+@@ -478723,6 +478725,7 @@ werd-kopula-np := copula-id-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ werde-kopula := werden-kopula-le &
++ [ SYNSEM.LOC.CAT.HEAD.AUX - ] &
+  [ MORPH.LIST.FIRST.STEM < "werd" >,
+    SYNSEM.LKEYS [ KEYREL werden_rel,
+                     MCLASS vclass-irr ],
+diff --git a/mrsbasic.tdl b/mrsbasic.tdl
+index 07cd143..9582b7c 100644
+--- a/mrsbasic.tdl
++++ b/mrsbasic.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -52,12 +52,16 @@ oind-type := *avm* &
+ 
+ anti:= mrs-thing. 
+ 
+-;;; Private agreement for object states. Instantiate the record only
++;;; Private agreement for secondary predicates. Instantiate the record only
+ ;;; on events that need it, leaving ordinary events underspecified.
+ secondary-state := *avm* &
+     [ --STATE-HOLDER individual,
+       --STATE-REQ bool,
+-      --STATE-OK bool ].
++      --STATE-OK bool,
++      --COP-REQ bool, --COP-OK bool ].
++
++;;; Manner of motion alone supplies no state for a copular host.
++motion-activity-state := secondary-state & [ --COP-OK - ].
+ 
+ ;;; Only events selecting or hosting free dass need this record.
+ ;;; Avoid a separate feature on every event in the chart.
+diff --git a/ont.tdl b/ont.tdl
+index 26e8f99..0765581 100644
+--- a/ont.tdl
++++ b/ont.tdl
+@@ -1,6 +1,6 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+ 
+-;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -17,7 +17,7 @@ relsort := sem-sort.
+ ;;; In the narrowly marked speech frames, people, information and fields
+ ;;; default to topics. Other sorts allow a source, path or channel reading.
+ ;;; Leave this open on the supertype. The test runs at adjunct attachment.
+-ontology := relsort & [ --FRAME-GROUND bool, --COURSE bool, --CLAIM bool, --OCCURRENCE bool, --ASK *top*, --AMOUNT-MOD bool ].
++ontology := relsort & [ --CONTACT-RESULT bool, --FRAME-GROUND bool, --COURSE bool, --CLAIM bool, --OCCURRENCE bool, --ASK *top*, --AMOUNT-MOD bool ].
+ 
+ ;;; Private restrictions on nominal arguments of fragen. A missing
+ ;;; value leaves the interpretation open for lexically underspecified NPs.
+@@ -81,7 +81,8 @@ inst_human_info_poly := anything.
+ inst_human_infob_poly := inst_human_info_poly.
+ inst_human_infoc_poly := inst_human_info_poly.
+ inst_human_vehicle_poly := anything.
+-inst_human_poly := inst_human_infob_poly & inst_human_vehicle_poly & agentive.
++;;; Social contact alone assigns no result property to the other party.
++inst_human_poly := [ --CONTACT-RESULT - ] & inst_human_infob_poly & inst_human_vehicle_poly & agentive.
+ inst_entity_poly := anything.
+ inst_object_poly := inst_entity_poly.
+ ment_infob_poly := non-agentive-space_time.
+diff --git a/rule-types.tdl b/rule-types.tdl
+index d6edb5f..dc57ad1 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -1497,6 +1497,7 @@ general-h-a-rule-type :=
+ ;; Only a locally combined modifier receives this host. A filler
+ ;; linked through SLASH has a MOD target but no local sister here.
+ general-h-isect-rule-type :=
++    [ SYNSEM.--CLUSTER-ADJ #a, HEAD-DTR.SYNSEM.--CLUSTER-ADJ #a ] &
+     ;;; The modifier sees the head through MOD. Neutral classes pass
+     ;;; its existing value, other modifiers may license a result.
+     [ SYNSEM.--DASS-CUE #cue, NON-HEAD-DTR.SYNSEM.--DASS-CUE #cue ] &
+@@ -1520,6 +1521,7 @@ general-h-isect-rule-type :=
+ ;;; Scope preserves the controller. An intersective modifier can
+ ;;; instead form a frame adjunct, as in "so gesehen".
+ general-h-scop-rule-type :=
++    [ SYNSEM.--CLUSTER-ADJ #a, HEAD-DTR.SYNSEM.--CLUSTER-ADJ #a ] &
+     [ SYNSEM.--DASS-CUE #cue, HEAD-DTR.SYNSEM.--DASS-CUE #cue ] &
+     [ SYNSEM.LOC.CAT.--SEC-HOST #host,
+       HEAD-DTR.SYNSEM.LOC.CAT.--SEC-HOST #host ] &
+diff --git a/schemata.tdl b/schemata.tdl
+index 5d85716..f7241ed 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -123,6 +123,9 @@ empty-det-proper-noun :=
+ ;;; Only a singular zero article relays the silent head's gender.
+ ;;; Plurals, lexical heads and overt determiners remain independent.
+ empty-det-sg :=
++  [ SYNSEM.LOC.--ROLE-PN #pn, RESTR-COLL.EMBEDDED-ONLY #only,
++    ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.--ROLE
++        [ --ROLE-CASE lex-nom, --ROLE-ONLY #only, --ROLE-SG #pn ] ] &
+   [ SYNSEM.LOC.--BARE-SG-GENDER #gender,
+     ARGS.FIRST.SYNSEM.LOC.--ADJ-N-GENDER #gender ] &
+ 	       empty-det-rule-type &
+@@ -135,6 +138,7 @@ empty-det-sg :=
+ 
+ 
+ empty-det-pl :=
++  [ SYNSEM.LOC.--ROLE-PN #pn, ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.--ROLE.--ROLE-PL #pn ] &
+   empty-det-rule-type &
+   [c-cont.rels <! [PRED "udef_q_rel"] !>, 
+    ARGS < [ synsem.loc [cont.key non_carg_rel,
+@@ -321,6 +325,7 @@ v1-term-scop := v_ini_term_scop_rule &
+  [ SYNSEM.--LAST-SCOPE #m, ARGS.FIRST.SYNSEM.--LAST-SCOPE #m ].
+ 
+ subj-slash-intro :=
++ [ SYNSEM.--CLUSTER-ADJ #a, HEAD-DTR.SYNSEM.--CLUSTER-ADJ #a ] &
+  [ SYNSEM.--DASS-CUE #c, HEAD-DTR.SYNSEM.--DASS-CUE #c ] &
+  ;;; Subject extraction adds no modifier. Its input is unmodified.
+  [ SYNSEM [ --DIRECT-CP #v, --PP-SITE #v, LOC [ CAT.HEAD.--V-INITIAL #v, ADJUNCTION unmodified ] ] ] &
+@@ -627,7 +632,11 @@ eps-vcomp-1:= eps-vc-rule-1+ &
+ 
+ ;;; The finite auxiliary is in the left bracket. Allow the PP above
+ ;;; this step, where it still modifies the very same event.
++;;; Only a raised verb forces the lower attachment. A fronted
++;;; temporal can target a raised AP (Heute ist er krank).
++;;; Combining a complement above this step opens a new site.
+ eps-vcomp-0 := restr-eps-vc-rule &
++    [ SYNSEM [ --CLUSTER-ADJ #raised, LOC.CAT.HEAD._V1-HD.--VERBAL-PRD #raised ] ] &
+     [ SYNSEM.--DASS-CUE #c, ARGS.FIRST.SYNSEM.--DASS-CUE #c ] &
+     [ ARGS.FIRST.SYNSEM.LOC.--LOW-ADJ.--OVERT-FORM *undef* ] &
+                  [synsem.loc.cat [head.v1.cat [subj *eps-1-list*,
+diff --git a/synsem-types.tdl b/synsem-types.tdl
+index 2e001c7..a134464 100644
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -21,7 +21,7 @@ nf-pp-aux := nf-pp & nf-aux & [ --OVERT-FORM fin-sm ].
+ head := 
+ 	--zu-type &
+ 	[--NONSGF-TPC *top*,
+-	 --TIME-PRED bool,
++	 --TIME-PRED bool, --DEPICTIVE bool,
+ 	 --TIME-FRONT bool,
+ 	 --V-INITIAL bool,
+ 	 --PP-EXTRA bool,
+@@ -84,7 +84,7 @@ local_min :=
+ 	      --LOW-ADJ *top*,
+ 	      ADJ-ORTH token_case,
+               --ADJ-N-GENDER *top*,
+-              --BARE-SG-GENDER *top*,
++              --BARE-SG-GENDER *top*, --ROLE-PN *top*,
+ 	      cat cat_min,
+ 	      cont *avm*].
+ 
+@@ -209,7 +209,7 @@ synsem_min1 :=
+ 	     lkeys lexkeys_min].
+ 
+ synsem := synsem_min1 &
+-          [ --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --DIRECT-CP bool, --PP-SITE bool, --DASS-CUE bool, --LAST-SCOPE *top* ] &
++          [ --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --DIRECT-CP bool, --PP-SITE bool, --CLUSTER-ADJ bool, --DASS-CUE bool, --LAST-SCOPE *top* ] &
+ 	  [  ellipse      bool,
+ 	     lex-complete bool,
+ 	     cat-change   bool,
+diff --git a/types.tdl b/types.tdl
+index 804279d..aea77db 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -621,7 +621,11 @@ lpe_+_head :=
+ 
+ noun-or-prd-adj-head := head.
+ 
+-noun-head := [ --NP-EDGE + ] &
++;;; Empty determiners inspect these ports. Only a role lexeme
++;;; connects them to grammatical case and predicate number.
++role-selection := *avm* &
++ [ --ROLE-CASE case, --ROLE-ONLY bool, --ROLE-SG pn, --ROLE-PL pn ].
++noun-head := [ --NP-EDGE +, --ROLE *top* ] &
+   noun-or-prep-head &
+   cas-type          &
+   lpe-head          &
+@@ -3737,8 +3741,8 @@ copula-verb-lex :=
+ ;; Bare adjective nominalizations in an identity clause need nominal
+ ;; spelling. Overt determiners and lexical nouns do not pass this signal.
+ copula-id-lex-synsem-syn :=
+-  [ LOC.CAT [ SUBJ.FIRST.LOC.ADJ-ORTH capitalized,
+-              SUBCAT.LIST.FIRST.LOC.ADJ-ORTH capitalized ] ] &
++  [ LOC.CAT [ SUBJ.FIRST.LOC [ ADJ-ORTH capitalized, UNIAGR.PNG.PN #pn ],
++              SUBCAT.LIST.FIRST.LOC [ ADJ-ORTH capitalized, --ROLE-PN #pn ] ] ] &
+   copula-verb-synsem & [
+   loc.cat [  subj   < saturated-ref-comp-noun-synsem & [ 
+                            loc [cat [ head.cas struc-case,

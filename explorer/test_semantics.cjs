@@ -27,7 +27,8 @@ const sharedObj='Peter kauft und Maria liest das Buch.';
 const finalGap='Ich glaube, daß Karl den Kater füttert und Heinz den Hund.';
 const ask='Er fragte mich etwas.',askWh='Was hast du mich gefragt?',askRel='Der Mann, der mich fragte, sah mich.';
 const askTopic='Er fragte mich nach dem Weg.',askPassive='Was wurde ich gefragt?';
-const samples=[...examples,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const windowState='Er hat das Fenster geöffnet.';
+const samples=[...examples,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -133,7 +134,7 @@ const pp=(s,i)=>model(s,i).items.find(n=>n.attachment);
 assert.ok(model(aside).items.some(n=>n.label==='Eingeschobene Frage zu'));
 assert.equal(model(aside).cards[1].action.text,'kommt');
 assert.ok(model(title).items.some(n=>n.label==='Titel von'));
-assert.equal(data.get(long).length,248);
+assert.equal(data.get(long).length,22);
 assert.equal(data.get(binoculars).length,2);
 assert.equal(pp(binoculars,0).attachment.target,'sieht');
 assert.equal(pp(binoculars,1).attachment.target,'die Frau');
@@ -213,14 +214,17 @@ assert.match(model(believe).heading,/Satzteile/);
 assert.match(model(binoculars).heading,/mit dem Fernglas/);
 assert.equal(model(long).cards[0].cols.find(n=>n.text==='mir').label,'Wem?');
 assert.ok(model(long).cards.some(c=>c.links.some(n=>n.label==='Relativsatz zu'&&n.text==='Der Mann')));
-const openSlot=model(long).items.find(n=>n.kind==='open');
-assert.ok(openSlot);
-app.rows=data.get(long).map((m,i)=>({mrs:'',group:i+1}));
+// The long example now identifies the agent of treffen. Exercise the
+// open-agent comparison with a genuine result state and a perfect.
+const stateRank=data.get(windowState).findIndex((_,i)=>model(windowState,i).items.some(n=>n.kind==='open'));
+assert.ok(stateRank>=0);
+const openSlot=model(windowState,stateRank).items.find(n=>n.kind==='open');
+app.rows=data.get(windowState).map((m,i)=>({mrs:'',group:i+1}));
 app.groups=new Map(app.rows.map((r,i)=>[r.group,{members:[i]}]));
 app.comparing=false;
-app.readings=data.get(long);
+app.readings=data.get(windowState);
 vm.runInContext('rows.forEach((r,i)=>meaningCache.set(r,readings[i]))',app);
-assert.equal(app.alternativeReading(openSlot,app.rows[0]).other.text,'er');
+assert.equal(app.alternativeReading(openSlot,app.rows[stateRank]).other.text,'Er');
 assert.ok(model(long).items.some(n=>n.label==='Wessen?'));
 
 // Use an unrelated vocabulary and different statement types. Do not

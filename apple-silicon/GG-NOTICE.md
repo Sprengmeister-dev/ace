@@ -5,7 +5,7 @@ the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1322)
 identify the authors and rights holders. The original grammar was developed
 at DFKI and the University of Bonn. This is an independent adaptation.
 
-The twenty-three grammar patches in this directory contain portions of GG. They
+The twenty-four grammar patches in this directory contain portions of GG. They
 and the grammar are distributed under the **Lesser General Public License
 for Linguistic Resources (LGPLLR)** without warranty. A complete copy,
 including the disclaimer of warranty, is in [LICENSE.GG](LICENSE.GG).
@@ -17,7 +17,7 @@ Each patch records its provenance and each affected grammar file carries
 a dated notice. Apply the full series to a clean
 [GG 1311 source tree](https://github.com/Sprengmeister-dev/gg/tree/gg-1311)
 in the order shown in the [build instructions](../README.md#alternative-build-from-gg-1311).
-For GG 1322 apply only patch 23. For GG 1321 apply patches 22 and 23. For GG 1320 apply patches 21–23. For GG 1319 start at 19, for GG 1318 at 18, for GG 1317 at 17 and for GG 1316 at 16.
+For GG 1322 apply patches 23 and 24. For GG 1321 apply patches 22–24. For GG 1320 apply patches 21–24. For GG 1319 start at 19, for GG 1318 at 18, for GG 1317 at 17 and for GG 1316 at 16.
 
 | Patch | Change |
 | --- | --- |
@@ -44,6 +44,7 @@ For GG 1322 apply only patch 23. For GG 1321 apply patches 22 and 23. For GG 132
 | [21](gg-questions.patch) | Accusative objects of *fragen*, interrogative complements and their selection |
 | [22](gg-attachment.patch) | PP attachment with *nach*, depictive control with *werden* and ACE chart packing |
 | [23](gg-garden.patch) | Local PP attachment and D-relative short answers |
+| [24](gg-secondary.patch) | Depictives, settings, copular control and object states |
 
 The Explorer reads the user-supplied grammar through ACE. Rebuild the
 image and the optional human-sense index to substitute a compatible
