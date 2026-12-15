@@ -2,7 +2,7 @@
 
 This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. The independent [GG 1322 grammar](https://github.com/Sprengmeister-dev/gg/tree/gg-1322) is available as a separate source release.
 
-**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The twenty-two GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
+**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The twenty-three GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
 
 ## Build and test
 
@@ -12,6 +12,7 @@ Use a native arm64 shell with Xcode Command Line Tools, Homebrew and Python 3. R
 brew install gcc@14 boost
 ./apple-silicon/build.sh
 git clone --depth 1 --branch gg-1322 https://github.com/Sprengmeister-dev/gg.git build/gg
+patch -p1 -d build/gg < apple-silicon/gg-garden.patch
 python3 explorer/passive.py build/gg/lexicon.tdl
 build/ace -g build/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
@@ -20,11 +21,11 @@ python3 apple-silicon/test.py --benchmark
 
 The build downloads REPP 0.2.2 over HTTPS and checks its SHA-256 digest. To build offline, place the archive at `build/repp.tgz` first. The legacy C sources require permissive GNU C flags and emit warnings. The build uses a fresh copy of the source for each run. Temporary sources and binaries stay under `build/`.
 
-The GG 1322 tag includes all twenty-two grammar patches. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
+The GG 1322 tag includes patches 1–22. Apply patch 23 once as shown above. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
 
 ### Alternative build from GG 1311
 
-To reproduce the grammar from the [upstream source snapshot](https://github.com/Sprengmeister-dev/gg/tree/gg-1311), replace the clone command above with the following commands. Continue with the lexical index and compilation steps.
+To reproduce the grammar from the [upstream source snapshot](https://github.com/Sprengmeister-dev/gg/tree/gg-1311), replace the clone and patch commands above with the following commands. Continue with the lexical index and compilation steps.
 
 ```sh
 git clone --depth 1 --branch gg-1311 https://github.com/Sprengmeister-dev/gg.git build/gg
@@ -51,6 +52,7 @@ patch -p1 -d build/gg < apple-silicon/gg-ambiguity.patch
 patch -p1 -d build/gg < apple-silicon/gg-dass.patch
 patch -p1 -d build/gg < apple-silicon/gg-questions.patch
 patch -p1 -d build/gg < apple-silicon/gg-attachment.patch
+patch -p1 -d build/gg < apple-silicon/gg-garden.patch
 ```
 
 The label patch sets `recursive-label-path-in-label := SYNSEM LOC.` in `ace/config.tdl`. ACE otherwise looks under `SYNSEM LOCAL` when labeling the gap after the slash. Skip the patch if the setting already exists. Recompile the image after changing the configuration.
@@ -59,7 +61,7 @@ The four variadic calls to walk_dg in transfer.c now use pointer-sized null term
 
 ## Regression check and profiling
 
-The six sentences in [gg.txt](apple-silicon/gg.txt) yield 260 readings with GG 1322. The direct complement in *Ich glaube, dass er morgen kommt.* now has two derivations instead of four, preserving both MRS groups. The benchmark reports the median of seven warm runs after one warm-up, with semantic output redirected to the null device.
+The six sentences in [gg.txt](apple-silicon/gg.txt) yield 256 readings with GG 1322 and patch 23. The direct complement in *Ich glaube, dass er morgen kommt.* now has two derivations instead of four, preserving both MRS groups. The benchmark reports the median of seven warm runs after one warm-up, with semantic output redirected to the null device.
 
 ```sh
 ./apple-silicon/build.sh --profile
@@ -96,6 +98,10 @@ On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Expl
 GG checks capitalization by default. The **Aa** button beside the input switches the check off or on and repeats the analysis. Reloading restores the default. The same setting applies to subsequent inputs, lexical retries and feature matrices. The API accepts a boolean `strictCase` in `POST /parse` and defaults to true.
 
 The [tenth grammar patch](apple-silicon/gg-swiss.patch) adds Swiss spelling alternatives to the grammar and corrects strong verb inflection. *Ich weiss nicht, worüber sie sich unterhalten haben.* and its *weiß* counterpart each yield three derivations in two groups after the [eleventh patch](apple-silicon/gg-reflexive-state.patch). It excludes the reflexive object-state analysis of transitive *unterhalten* and preserves both perfect readings. The Explorer displays the original word and its character span.
+
+[Patch 23](apple-silicon/gg-garden.patch) extends local PP attachment and separates short D-relative answers from ordinary roots. The optional ACE setting `fallback-parsing-roots` defers these answers until no ordinary analysis survives unpacking. Use `-r fragment-d-relative` to inspect them separately. Explicit roots override this preference.
+
+The Explorer switch **Nur Sätze / Sentences only** limits ACE to `utterance-v-scnd utterance-turn-seq utterance-coord`, including for feature requests. It is off by default and saved in the browser. Standalone phrases and dependent questions are excluded when enabled. See [the tests](explorer/test_fragments.py).
 
 [Patch 22](apple-silicon/gg-attachment.patch) gives *Er fragte mich nach dem Weg.* one analysis for the question topic and one for an independent modifier. *Was wurde ich gefragt?* gets one passive analysis. The Explorer displays the question word and distinguishes an omitted agent from the requested information. If a modified participle also admits a secondary predicate with nominal *werden*, the default order favors a double-object passive at the same verb span with an explicit addressee and content. All original ranks remain available. See the [study and controls](https://github.com/Sprengmeister-dev/gg/blob/gg-1322/docs/fragen-anbindung.md).
 

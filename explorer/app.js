@@ -32,6 +32,8 @@ const examples=[
 ];
 const input=document.querySelector('textarea');
 const strictCase=$('strictCase');
+const sentencesOnly=$('sentencesOnly');
+try{sentencesOnly.setAttribute('aria-checked',String(localStorage.getItem('ace.sentencesOnly')==='true'))}catch{}
 const spellingButtons=[...$('spelling').querySelectorAll('button')];
 let spelling='CH';
 try{if(localStorage.getItem('ace.spelling')==='DE')spelling='DE'}catch{}
@@ -101,6 +103,9 @@ function showDiagnostic(){
   structure:L('ACE konnte die Wörter nicht zu einem vollständigen Satz verbinden. Prüfe die Wortstellung und die Ergänzungen des Verbs. Auch ein korrekter Satz kann der Grammatik noch fehlen.',
               'ACE could not combine the words into a complete sentence. Check word order and the complements of the verb. The grammar may also lack support for a valid sentence.')
  };
+ if(result.sentencesOnly&&kind==='structure')reasons.structure+=L(
+  ' Für eine kurze Antwort oder eine einzelne Wortgruppe schalte „Nur Sätze“ aus.',
+  ' For a short answer or a phrase, turn off “Sentences only”.');
  const title=L('Keine vollständige Analyse','No complete analysis');
  const variant=suggestion?'<div class="variant"><small>'+L('Mit dieser Variante findet ACE eine Analyse','ACE found a reading for this variant')+'</small><div lang="de">'+esc(suggestion)+'</div></div>':'';
  const accept=suggestion?'<button type="button" id="tryVariant" class="primary">'+L('Variante analysieren','Analyze variant')+'</button>':'';
@@ -119,7 +124,7 @@ function syncDiagnostic(){
 }
 async function analyze(estimate=false){
  if(busy||!input.value.trim())return;
- busy=true;for(const button of spellingButtons)button.disabled=true;strictCase.disabled=$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
+ busy=true;for(const button of spellingButtons)button.disabled=true;sentencesOnly.disabled=strictCase.disabled=$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
  $('samples').hidden=true;closeDetail();message();
  $('panels').innerHTML='<div class="empty">ACE analysiert den Satz …</div>';
  massMode.remove();drinkPairs.clear();
@@ -132,7 +137,7 @@ async function analyze(estimate=false){
  panes=[];features.clear();rows=[];result=null;
  comparing=false;$('compare').classList.remove('active');
  try{
-  result=await api({sentence:input.value.trim(),estimate,spelling,strictCase:strictCase.getAttribute('aria-pressed')!=='false'});rows=result.analyses;
+  result=await api({sentence:input.value.trim(),estimate,spelling,sentencesOnly:sentencesOnly.getAttribute('aria-checked')==='true',strictCase:strictCase.getAttribute('aria-pressed')!=='false'});rows=result.analyses;
   $('count').textContent=rows.length+(result.truncated?'+':'');
   if(!rows.length){
     showDiagnostic();
@@ -174,7 +179,7 @@ async function analyze(estimate=false){
  }catch(e){
    $('panels').innerHTML='<div class="empty">'+esc(e instanceof TypeError?'Server nicht erreichbar. Öffne ACE Explorer erneut.':e.message)+'</div>';
    $('count').textContent='–';
- }finally{busy=false;for(const button of spellingButtons)button.disabled=false;strictCase.disabled=$('run').disabled=false;$('run').lastChild.nodeValue='Analysieren';translateUI()}
+ }finally{busy=false;for(const button of spellingButtons)button.disabled=false;sentencesOnly.disabled=strictCase.disabled=$('run').disabled=false;$('run').lastChild.nodeValue='Analysieren';translateUI()}
 }
 function preview(n){
  let points=[],links=[],x=0,h=0;
@@ -1015,7 +1020,7 @@ async function inspect(side,t,pos=0){
  if(t.branch)$('foldDetail').onclick=()=>toggle(side,t);
  try{
   if(!features.has(rank)){
-   const promise=api({sentence:result.sentence,rank,estimate:!!result.estimates?.length,spelling:result.spelling,strictCase:result.strictCase});
+   const promise=api({sentence:result.sentence,rank,estimate:!!result.estimates?.length,spelling:result.spelling,sentencesOnly:result.sentencesOnly,strictCase:result.strictCase});
    features.set(rank,promise);
    promise.catch(()=>{if(features.get(rank)===promise)features.delete(rank)});
   }
@@ -1144,6 +1149,13 @@ for(const button of spellingButtons)button.onclick=()=>{
  try{localStorage.setItem('ace.spelling',spelling)}catch{}
  showSpelling();
  analyze();
+};
+sentencesOnly.onclick=()=>{
+ if(busy)return;
+ const value=String(sentencesOnly.getAttribute('aria-checked')!=='true');
+ sentencesOnly.setAttribute('aria-checked',value);
+ try{localStorage.setItem('ace.sentencesOnly',value)}catch{}
+ if(input.value.trim())analyze(input.value.trim()===result?.sentence&&!!result?.estimates?.length);
 };
 strictCase.onclick=()=>{
  strictCase.setAttribute('aria-pressed',String(strictCase.getAttribute('aria-pressed')==='false'));

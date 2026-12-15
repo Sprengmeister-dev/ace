@@ -134,7 +134,7 @@ class ExplorerTest(unittest.TestCase):
         self.assertTrue(all('mal_padv-adv' in r['udf'] for r in strict['analyses']))
         relaxed = parse(text, strict_case=False)
         self.assertFalse(relaxed['strictCase'])
-        self.assertEqual(len(relaxed['analyses']), 7)
+        self.assertEqual(len(relaxed['analyses']), 6)
         for mode, data in [(True, strict), (False, relaxed)]:
             self.assertEqual(parse(text, 1, strict_case=mode)['udf'], data['analyses'][0]['udf'])
         self.assertTrue(parse('der mann schläft.', strict_case=False)['analyses'])
@@ -143,11 +143,11 @@ class ExplorerTest(unittest.TestCase):
 
     def test_attachment(self):
         data = parse(SAMPLES[2])
-        self.assertEqual([r['group'] for r in data['analyses']], [1, 1, 2])
-        row = data['analyses'][2]
+        self.assertEqual([r['group'] for r in data['analyses']], [1, 2])
+        row = data['analyses'][1]
         noun = row['tree']['children'][0]['children'][0]
         self.assertEqual((noun['label'], noun['start'], noun['end']), ('NP-nom-sg', 0, 2))
-        features = parse(SAMPLES[2], 3)
+        features = parse(SAMPLES[2], 2)
         self.assertEqual(features['udf'], row['udf'])
         self.assertIn('SYNSEM: #D[', features['avms'][str(noun['id'])])
         generated = set(re.findall(r'#D\[(g\(\d+\))', ' '.join(features['avms'].values())))
@@ -158,7 +158,7 @@ class ExplorerTest(unittest.TestCase):
 
         for rank, analysis in enumerate(data['analyses'], 1):
             obj = next(n for n in nodes(analysis['tree'])
-                       if n['start'] == 3 and n['end'] == (8 if rank == 3 else 5))
+                       if n['start'] == 3 and n['end'] == (8 if rank == 2 else 5))
             self.assertEqual(obj['label'], 'NP-acc-sg')
         self.assertIn('#D[a-s-f ', features['avms'][str(obj['id'])])
 

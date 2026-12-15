@@ -1,0 +1,220 @@
+GG 1322 | 23 | Local prepositional phrases and independent relative fragments
+Modified by Nicolai Kilian on 2026-12-15.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/ace/config.tdl b/ace/config.tdl
+index 6c16041..01ce106 100644
+--- a/ace/config.tdl
++++ b/ace/config.tdl
+@@ -41,6 +41,8 @@ invent-ltop := yes.
+ ;; parsing-roots             := root_informal root_frag.
+ ;parsing-roots             := root_strict root_informal root_frag root_inffrag.
+ parsing-roots             := utterance-v-scnd utterance-non-v utterance-turn-seq utterance-coord utterance-int-clause.
++;;; Used only when no ordinary reading survives unpacking.
++fallback-parsing-roots := fragment-d-relative.
+ ;root_strict root_frag.
+ generation-roots          := utterance-v-scnd utterance-non-v utterance-turn-seq utterance-coord utterance-int-clause.
+ ;generation-roots          := root_strict.
+diff --git a/le-types.tdl b/le-types.tdl
+index 069c8b8..e0a1660 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -371,6 +371,10 @@ unflex-rel-pron-np-le := unflex-rel-pron-np-lex &
+ 			 [ synsem [ lkeys.keyagr #agr & [png 3-n-g],
+ 				    loc.uniagr #agr ] ].
+ 
++;;; D-relatives can modify an antecedent or participate in a larger
++;;; construction. They do not by themselves constitute an utterance.
++d-relative-np-le := unflex-rel-pron-np-le & [ RESTR-COLL.EMBEDDED-ONLY + ].
++
+ unflex-rel-pron-det-le := unflex-rel-pron-det-lex &
+ 			  [ synsem [ lkeys.keyagr2 #agr,
+ 				     loc.cont.altkey.arg0.png #agr ] ].
+diff --git a/lex-rules.tdl b/lex-rules.tdl
+index 3e8e212..01aac3d 100644
+--- a/lex-rules.tdl
++++ b/lex-rules.tdl
+@@ -310,8 +310,6 @@ indef-prep-noun-to-verb-mod-lrule :=
+    ].
+ 
+ full-prep-noun-to-verb-mod-lrule :=
+-   [ SYNSEM.LOC.CAT.HEAD.--PP-EXTRA #extra,
+-     ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.--PP-EXTRA #extra ] &
+    clex-lrule & [
+    synsem full-adj-or-verb-mod-preposition-synsem & [
+           loc [ cat [head.mod.loc.cat.head adj-or-participle-or-verb-head,
+diff --git a/lexicon.tdl b/lexicon.tdl
+index 41134ec..00b2356 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -86675,7 +86675,7 @@ das-np-neu-sg-na := unflex-d-pron-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-das-relp-neu-sg-na := unflex-rel-pron-np-le &
++das-relp-neu-sg-na := d-relative-np-le &
+  [ MORPH.LIST.FIRST.STEM < "das" >,
+    SYNSEM.LKEYS [ KEYAGR na-s-n,
+                     KEYSORT anything,
+@@ -89177,7 +89177,7 @@ dem-np-mas-sg-dat := unflex-d-pron-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-dem-relp-mas-sg-dat := unflex-rel-pron-np-le &
++dem-relp-mas-sg-dat := d-relative-np-le &
+  [ MORPH.LIST.FIRST.STEM < "dem" >,
+    SYNSEM.LKEYS [ KEYAGR d-s-mn,
+                     KEYSORT anything,
+@@ -89663,7 +89663,7 @@ den-np-mas-sg-acc := unflex-d-pron-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-den-relp-mas-sg-acc := unflex-rel-pron-np-le &
++den-relp-mas-sg-acc := d-relative-np-le &
+  [ MORPH.LIST.FIRST.STEM < "den" >,
+    SYNSEM.LKEYS [ KEYAGR a-s-m,
+                     KEYSORT anything,
+@@ -89684,7 +89684,7 @@ denen-np := unflex-d-pron-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-denen-relp := unflex-rel-pron-np-le &
++denen-relp := d-relative-np-le &
+  [ MORPH.LIST.FIRST.STEM < "denen" >,
+    SYNSEM.LKEYS [ KEYAGR d-p-g,
+                     KEYSORT anything,
+@@ -90249,7 +90249,7 @@ der-np := unflex-d-pron-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-der-relp := unflex-rel-pron-np-le &
++der-relp := d-relative-np-le &
+  [ MORPH.LIST.FIRST.STEM < "der" >,
+    SYNSEM.LKEYS [ KEYAGR n-s-m+gd-s-f,
+                     KEYSORT anything,
+@@ -90367,7 +90367,7 @@ derer-np-pl := unflex-d-pron-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-derer-relp := unflex-rel-pron-np-le &
++derer-relp := d-relative-np-le &
+  [ MORPH.LIST.FIRST.STEM < "derer" >,
+    SYNSEM.LKEYS [ KEYAGR g-n-f+g-p-g,
+                     KEYSORT anything,
+@@ -90755,7 +90755,7 @@ dessen-relp-det-mn-sg-gen := unflex-rel-pron-det-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-dessen-relp-mn-sg-gen := unflex-rel-pron-np-le &
++dessen-relp-mn-sg-gen := d-relative-np-le &
+  [ MORPH.LIST.FIRST.STEM < "dessen" >,
+    SYNSEM.LKEYS [ KEYAGR g-s-mn,
+                     KEYSORT anything,
+@@ -92587,7 +92587,7 @@ die-np-pl := unflex-d-pron-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-die-relp := unflex-rel-pron-np-le &
++die-relp := d-relative-np-le &
+  [ MORPH.LIST.FIRST.STEM < "die" >,
+    SYNSEM.LKEYS [ KEYAGR na-n-f+na-p-g,
+                     KEYSORT anything,
+@@ -289210,7 +289210,6 @@ nach-wie-vor-av := intersect-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ nach_sdepr-adv := comp-prep-le &
+- [ SYNSEM.LOC.CAT.HEAD.--PP-EXTRA - ] &
+  [ MORPH.LIST.FIRST.STEM < "nach" >,
+    SYNSEM.LKEYS [ KEYAGR d-n-g,
+                     KEYFORM nach-pform,
+@@ -289219,7 +289218,6 @@ nach_sdepr-adv := comp-prep-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ nach_sdepr-adv-mod := mod-prep-le &
+- [ SYNSEM.LOC.CAT.HEAD.--PP-EXTRA - ] &
+  [ MORPH.LIST.FIRST.STEM < "nach" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     KEYREL nach_rel,
+diff --git a/roots.tdl b/roots.tdl
+index d2d2f58..e729e90 100644
+--- a/roots.tdl
++++ b/roots.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ 
+@@ -45,6 +45,15 @@ utterance-non-v :=
+ 		   lr lr-syntax
+ 			  ].
+ 
++
++;;; A projected D-relative can be a short answer. Keep this root
++;;; separate from ordinary nominal utterances and reported clauses.
++fragment-d-relative := sign &
++ [ RESTR-COLL [ EMBEDDED-ONLY +, REL-CLAUSE-PROJ + ],
++   SIGNPUNCT.RPUNCT clause_or_no_punct_min,
++   SYNSEM complete-synsem & [ LOC [ CAT.HEAD noun-head, CONT.KEY abstr_nom_rel ] ],
++   VF -, LR lr-syntax ].
++
+ utterance-int-clause :=
+  sign & [
+  synsem int-clause-synsem & [NONLOC contains-no-slash ],
+diff --git a/schemata.tdl b/schemata.tdl
+index f7a86ce..5d85716 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -85,6 +85,8 @@ empty-noun-modifier-rule :=
+ 
+ 
+ rel-clause-proj :=
++               [ RESTR-COLL.EMBEDDED-ONLY #dependent,
++                 ARGS.FIRST.RESTR-COLL.EMBEDDED-ONLY #dependent ] &
+                rs-proj-rule-type & 
+                [synsem complete-synsem & 
+                        [loc [ cat.head #rp-head & [mod *undef*],
+@@ -432,7 +434,9 @@ wh-np-h := wh-h-rule-type &
+     [ NON-HEAD-DTR.SYNSEM ref-noun-synsem &
+           [ LOC.CONT.HOOK.INDEX ref-ind ] ].
+ 
+-rel-clause := extraction-rel-clause-rule-type.
++rel-clause := extraction-rel-clause-rule-type &
++   [ RESTR-COLL.EMBEDDED-ONLY #dependent,
++     ARGS.FIRST.RESTR-COLL.EMBEDDED-ONLY #dependent ].
+ 
+ ;;; Like ob, an immediately selected wh clause has a direct parse.
+ int-clause := extraction-int-clause-rule-type & [ SYNSEM.--DIRECT-CP - ].
+diff --git a/types.tdl b/types.tdl
+index 449f7ab..804279d 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -2296,7 +2296,7 @@ comp-prep-or-postp-head :=
+   pform-head            &
+   lex-case-type.
+ 
+-comp-prep-head :=
++comp-prep-head := [ --PP-EXTRA - ] &
+ 		 comp-prep-or-postp-head &
+ 		 prep-head &
+ 		 possib-sent-final-head.
+@@ -2518,7 +2518,8 @@ post-adj-or-verb-mod-prep-or-postp-head :=
+                                      post-a-v-mod-head.
+ 
+ 
+-adj-or-verb-mod-prep-head :=
++;;; Ordinary prepositional modifiers have a local attachment site.
++adj-or-verb-mod-prep-head := [ --PP-EXTRA - ] &
+   adj-or-verb-mod-prep-or-postp-head &
+   prep-head.
+ 

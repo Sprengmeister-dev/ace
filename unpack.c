@@ -1687,6 +1687,15 @@ int iterate_cell_root_hypotheses(struct chart_cell *cell, int (*process)(struct 
 	struct hypothesis		*hyp;
 	struct edge			*edge;
 
+	// Defer validated fallback hypotheses until the ordinary search
+	// is exhausted. Packed edges alone do not prove a complete reading.
+	struct deferred_root {
+		struct hypothesis *hyp;
+		struct mrs *mrs;
+		double probability;
+		struct deferred_root *next;
+	} *deferred = NULL, **tail = &deferred;
+	int ndeferred = 0;
 	int	complained_about_unidiomatic_input = 0;
 	static int	hyp_timer = -1, inst_timer = -1, mrs_timer = -1;
 
@@ -1813,7 +1822,8 @@ extern int do_itsdb;
 		if(0 == ires)
 		{
 			ninsthyps++;
-			if(is_root(hyp->dg))
+			char *accepted_root = is_root(hyp->dg);
+			if(accepted_root)
 			{
 				struct mrs	*m = NULL;
 				if(want_mrs)
@@ -1852,7 +1862,17 @@ extern int do_itsdb;
 					if(g_mode == GENERATING)
 						fixup_generator_string(hyp);
 					double	probability = exp((double)hyp->score) / Z;
-					count += process(hyp, m, probability);
+					if(g_mode == PARSING && is_fallback_root(accepted_root))
+					{
+						if(!count && (!nbest || ndeferred < nbest))
+						{
+							*tail = slab_alloc(sizeof(**tail));
+							**tail = (struct deferred_root){hyp, m, probability, NULL};
+							tail = &(*tail)->next;
+							ndeferred++;
+						}
+					}
+					else count += process(hyp, m, probability);
 				}
 			}
 			else DEBUG("... wasn't root after unpacking\n");
@@ -1861,6 +1881,9 @@ extern int do_itsdb;
 		if((slab_usage() / (1024*1024)) >= max_unpack_megabytes && !arbiter_request_memory())
 			longjmp(out_of_memory_jump, 1);
 	}
+	if(!count && !cancel_task)
+		for(struct deferred_root *r=deferred; r && (!nbest || count<nbest); r=r->next)
+			count += process(r->hyp, r->mrs, r->probability);
 resume_after_oom:;
 	if(!count)
 	{

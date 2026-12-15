@@ -179,7 +179,7 @@ class Punctuation(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertFalse(parse(text, estimate=True)['analyses'])
         text = 'Lest das mal!'
-        for mode, count in [(True, 2), (False, 7)]:
+        for mode, count in [(True, 2), (False, 6)]:
             rows = parse(text, estimate=True, strict_case=mode)['analyses']
             self.assertEqual(len(rows), count)
             self.assertEqual(parse(text, 1, True, strict_case=mode)['udf'], rows[0]['udf'])

@@ -74,9 +74,15 @@ def tree(d, labels, sentence):
     return node
 
 
-def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH'):
+# Restrict only the root. Embedded relatives and ellipsis remain available.
+SENTENCE_ROOTS = 'utterance-v-scnd utterance-turn-seq utterance-coord'
+
+
+def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', sentences_only=False):
     base = [str(BUILD / 'ace'), '-g', str(BUILD / 'gg.dat')]
     options = ['--max-chart-megabytes', '900', '--max-unpack-megabytes', '900']
+    if sentences_only:
+        options.extend(['-r', SENTENCE_ROOTS])
     if spelling == 'DE':
         options.append('--no-swiss-spelling')
     if not strict_case:
@@ -129,7 +135,7 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH'):
     if not analyses:
         diagnostic = diagnostics.explain(sentence, proc.stderr, base + options, env,
                                          strict_case, spelling, 45 - (time.monotonic() - start))
-    return dict(diagnostic=diagnostic, sentence=sentence, strictCase=strict_case, spelling=spelling, analyses=analyses, groups=group_readings(analyses), ms=elapsed,
+    return dict(diagnostic=diagnostic, sentencesOnly=sentences_only, sentence=sentence, strictCase=strict_case, spelling=spelling, analyses=analyses, groups=group_readings(analyses), ms=elapsed,
                 readingOrder=passive.reading_order(analyses, BUILD),
                 estimates=hints, canEstimate=not analyses and not estimate and word_classes.MODEL.is_file(),
                 truncated=len(rows) > LIMIT, edges=int(stats[1]) if stats else None,
@@ -186,7 +192,8 @@ class Handler(BaseHTTPRequestHandler):
             if spelling not in ('CH', 'DE'):
                 raise ValueError
             strict_case = body.get('strictCase', True)
-            if type(estimate) is not bool or type(strict_case) is not bool:
+            sentences_only = body.get('sentencesOnly', False)
+            if not all(type(flag) is bool for flag in (estimate, strict_case, sentences_only)):
                 raise ValueError
             if rank is not None and (type(rank) != int or not 1 <= rank <= LIMIT):
                 raise ValueError
@@ -197,7 +204,7 @@ class Handler(BaseHTTPRequestHandler):
         if not LOCK.acquire(False):
             return self.reply(dict(error='ACE bearbeitet gerade einen anderen Satz.'), status=409)
         try:
-            result = parse(sentence.strip(), rank, estimate, strict_case, spelling)
+            result = parse(sentence.strip(), rank, estimate, strict_case, spelling, sentences_only)
         except subprocess.TimeoutExpired:
             return self.reply(dict(error='Zeitlimit von 45 Sekunden erreicht. Bitte kürze den Satz.'), status=422)
         except RuntimeError as e:

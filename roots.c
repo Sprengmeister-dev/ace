@@ -167,11 +167,26 @@ void	recover_instances(void	*ptr)
 
 extern int trace;
 
+// Bits 1 and 2 select parsing and generation. A fallback root is a
+// parsing root with bit 4 set. Explicit -r overrides use all bits.
+enum { FALLBACK_PARSE = 1 | 4 };
+
+int is_fallback_root(const char *name)
+{
+    for(int i=0; i<ninstances; i++)
+        if(instances[i].name == name)
+            return instances[i].root_flag == FALLBACK_PARSE;
+    return 0;
+}
+
 char	*is_root(struct dg	*dg)
 {
 	int		i, res, flag = (g_mode == PARSING)?1:2;
 
-	for(i=0;i<ninstances;i++) if(instances[i].root_flag & flag)
+	// A more general fallback must never mask an ordinary root.
+	for(int fallback=0; fallback<2; fallback++)
+	for(i=0;i<ninstances;i++) if((instances[i].root_flag & flag) &&
+	    (instances[i].root_flag == FALLBACK_PARSE) == fallback)
 	{
 		res = unify_dg_tmp(dg, instances[i].dg, -1);
 		forget_tmp();
@@ -213,6 +228,8 @@ int	study_instance(char	*lhs, struct dg	*dg, struct tdl_line	*tdl)
 	instances[ninstances-1].name = strdup(lhs);
 	instances[ninstances-1].root_flag = 1*check_conf_list("parsing-roots", lhs)
 									  | 2*check_conf_list("generation-roots", lhs);
+	if(!instances[ninstances-1].root_flag && check_conf_list("fallback-parsing-roots", lhs))
+		instances[ninstances-1].root_flag = FALLBACK_PARSE;
 	instances[ninstances-1].dg = dg;
 	return 0;
 }

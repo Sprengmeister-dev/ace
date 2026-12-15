@@ -13,7 +13,7 @@ class QuestionTags(unittest.TestCase):
             with self.subTest(tag=tag):
                 text = 'Der Mann sieht die Frau mit dem Fernglas, ' + tag
                 data = parse(text)
-                self.assertEqual((len(data['analyses']), data['groups']), (3, 2))
+                self.assertEqual((len(data['analyses']), data['groups']), (2, 2))
                 for row in data['analyses']:
                     root, mrs = row['tree'], row['mrs']
                     self.assertEqual((root['label'], root['rule']), ('TURN', 'q-tag-rule'))

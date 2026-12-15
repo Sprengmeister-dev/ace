@@ -42,6 +42,7 @@ void		agenda_rules(int	count);
 int			load_rules();
 int			load_roots();
 char		*is_root(struct dg	*dg);
+int is_fallback_root(const char *name);
 struct rule	*get_rule_by_name(char	*name);
 struct rule	*lookup_rule(char	*name);	// same as get_rule_by_name
 

@@ -19,7 +19,7 @@ cmd = [args.ace, "-g", args.grammar, "-T"]
 run = subprocess.run(cmd, input=corpus, capture_output=True, check=True)
 print(run.stderr.decode(), end="")
 counts = [int(n) for n in re.findall(rb"NOTE: (\d+) readings", run.stderr)]
-if counts != [1, 4, 3, 2, 2, 248] or run.stdout.count(b"[ LTOP:") != sum(counts):
+if counts != [1, 1, 2, 2, 2, 248] or run.stdout.count(b"[ LTOP:") != sum(counts):
     raise SystemExit(f"Unexpected GG output: {counts}")
 if args.reference and Path(args.reference).read_bytes() != run.stdout:
     raise SystemExit("MRS output differs from reference")

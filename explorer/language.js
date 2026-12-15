@@ -7,6 +7,8 @@ GG 1322 · Deutsch|GG 1322 · German
 Reihenfolge der Lesarten|Reading order
 Parallelität zuerst|Parallel clauses first
 Zeigt zuerst die Lesart, in der die Satzteile das Nomen und einen Teil des Verbs teilen. Die Nummern bleiben die ACE-Ränge.|Shows the reading with a shared noun and verbal material first. Numbers show the original ACE ranks.
+Nur Sätze|Sentences only
+Nur vollständige Sätze analysieren. Einzelne Wortgruppen und isolierte Nebensätze ausblenden.|Analyze complete sentences only. Exclude standalone phrases and isolated subordinate clauses.
 Passiv-Ranking|Passive ranking
 ACE-Reihenfolge|ACE order
 Bevorzugt im Passiv eine zugeordnete befragte Person, eine handelnde Person oder einen ausdrücklichen Standort. Die Nummern bleiben die ACE-Ränge.|Favors a passive with an identified addressee, a person as the agent or an explicit viewpoint. Numbers show the original ACE ranks.

@@ -315,7 +315,7 @@ INFPUNCT --INF_PPAIR|Zeichensetzung rund um eine Infinitivgruppe.|Punctuation ar
 --RIGHT_INFCOMMA|Komma nach der Infinitivgruppe.|Comma after the infinitive phrase.
 --TRANS_INFCOMMA|Weitergabe der Kommainformation für eine Infinitivgruppe.|Passing on comma information for an infinitive phrase.
 QPAIR|Legt fest, welche öffnenden und schließenden Anführungszeichen zusammenpassen.|Specifies which opening and closing quotation marks form a pair.
-EMBEDDED-ONLY|Diese Form braucht eine übergeordnete Konstruktion, etwa ein Verb, das die Rede einleitet.|This form needs a larger construction, such as a verb introducing reported speech.
+EMBEDDED-ONLY|Diese Form braucht eine übergeordnete Konstruktion oder eine eigene Regel für kurze Antworten.|This form needs a larger construction or a special rule licensing a short answer.
 PAREN|Einschub oder Klammerung innerhalb des Satzes.|Parenthetical expression or brackets inside the sentence.
 PAIRED --PAIRED PUNCTPAIR|Zusammengehörige Zeichen, etwa öffnende und schließende Klammer.|Matching punctuation, such as opening and closing brackets.
 --LEFT_SISTER_PAIRED|Ist die linke Nachbargruppe von zusammengehörigen Satzzeichen umgeben?|Is the adjacent phrase on the left enclosed by matching punctuation?
@@ -526,6 +526,8 @@ const atomic=glossary(`
 pp-junction|Grenze vor einer Präpositionalgruppe. An ihr prüft die Grammatik den Satzbau und die Zeichensetzung.|The boundary before a prepositional phrase, where syntax and punctuation are checked together.
 pp-contiguous|Ohne trennendes Satzzeichen kann die Präpositionalgruppe direkt anschliessen. Eine doppelte Ableitung lässt sich so vermeiden.|With no intervening punctuation, the prepositional phrase may attach directly, avoiding a duplicate derivation.
 pp-extra-site|Prüft, ob eine nachgestellte Präpositionalgruppe eine eigene Analyse braucht.|Checks whether a prepositional phrase in the final field needs a separate analysis.
+d-relative-np-le|Relativpronomen wie „der“, „die“ oder „den“. Ein damit gebildeter Relativsatz kann auch eine kurze Antwort sein.|A relative pronoun such as “der”, “die” or “den”. The resulting clause can also serve as a short answer.
+fragment-d-relative|Dieser Relativsatz steht für eine kurze Antwort, etwa „Die im Garten spielen.“|This relative clause forms a short answer, for example “Die im Garten spielen.”
 ask-selection|Bündelt Bedingungen an die beiden möglichen Objekte von „fragen“.|Groups constraints on the two possible objects of “fragen”.
 asking_sit|Ein Vorgang, bei dem jemand eine Frage stellt.|An event in which someone asks a question.
 ask-nominal-le|„Fragen“ mit einem oder zwei Objekten im Akkusativ.|“Fragen” with one or two accusative objects.
