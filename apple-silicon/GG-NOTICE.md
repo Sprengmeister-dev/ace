@@ -1,23 +1,23 @@
 # German grammar GG
 
 Copyright DFKI GmbH and the respective contributors. Individual notices in
-the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1321)
+the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1322)
 identify the authors and rights holders. The original grammar was developed
 at DFKI and the University of Bonn. This is an independent adaptation.
 
-The twenty-one grammar patches in this directory contain portions of GG. They
+The twenty-two grammar patches in this directory contain portions of GG. They
 and the grammar are distributed under the **Lesser General Public License
 for Linguistic Resources (LGPLLR)** without warranty. A complete copy,
 including the disclaimer of warranty, is in [LICENSE.GG](LICENSE.GG).
 Keep it with copies of the patches. The [software license](../LICENSE)
 covers ACE and lists terms for included components.
 
-Nicolai Kilian changed the following aspects of GG on 2026-12-13 and 2026-12-14.
+Nicolai Kilian changed the following aspects of GG from 2026-12-13 through 2026-12-15.
 Each patch records its provenance and each affected grammar file carries
 a dated notice. Apply the full series to a clean
 [GG 1311 source tree](https://github.com/Sprengmeister-dev/gg/tree/gg-1311)
 in the order shown in the [build instructions](../README.md#alternative-build-from-gg-1311).
-GG 1321 includes the complete series. For GG 1320 apply only patch 21. For GG 1319 apply patches 19 through 21. For GG 1318 start at 18, for GG 1317 at 17 and for GG 1316 at 16.
+GG 1322 includes the complete series. For GG 1321 apply only patch 22. For GG 1320 apply patches 21 and 22. For GG 1319 start at 19, for GG 1318 at 18, for GG 1317 at 17 and for GG 1316 at 16.
 
 | Patch | Change |
 | --- | --- |
@@ -42,6 +42,7 @@ GG 1321 includes the complete series. For GG 1320 apply only patch 21. For GG 13
 | [19](gg-ambiguity.patch) | Belief complements and predication, event selection, possessive marking and local clause attachment, version 1320 |
 | [20](gg-dass.patch) | Free *dass* clauses and the projection of possible degree correlates |
 | [21](gg-questions.patch) | Accusative objects of *fragen*, interrogative complements and their selection |
+| [22](gg-attachment.patch) | PP attachment with *nach*, depictive control with *werden* and ACE chart packing |
 
 The Explorer reads the user-supplied grammar through ACE. Rebuild the
 image and the optional human-sense index to substitute a compatible

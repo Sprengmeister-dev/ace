@@ -586,13 +586,23 @@ function meaningMap(m,{withLedger=true}={}){
     L('Diese Angabe grenzt ein, an wen sich die Aufforderung richtet.',
       'This expression identifies the intended addressee of the request.'),[arg,v],id);
   }
+  // A wh quantifier can carry the only surface span for an abstract
+  // argument. Distinguish the requested information from an omitted agent.
+  if(v.name==='_fragen_v_n-a-a-haben_rel'&&!arg?.word){
+   const wh=rels.find(r=>r.name==='wh_q_rel'&&r.ARG0===id&&r.word);
+   if(wh)return item('person',roleLabel(v,n),sentencePart(wh),
+    L('Dieses Fragewort zeigt, welche Information die Antwort liefern soll.',
+      'This question word identifies the information the answer should supply.'),[v,wh,arg],id);
+  }
   if(arg&&/^x/.test(id)){
    const prep=rels.find(r=>r.pos==='p'&&r.frame==='sel'&&r.ARG2===id&&!(r.lemma==='von'&&passiveOf(v))&&r.word);
    const edge=edges.find(e=>e.left===v&&e.copy.ARG0===id);
    const text=edge?(prep?sentencePart(prep)+' ':'')+entity(arg)+' ['+sentencePart(edge.noun)+']':
     prep&&prep.b<=arg.a?span(prep.a,arg.b):entity(arg);
    if(!text)return;
-   const label=prep?L('Ergänzung mit „'+sentencePart(prep)+'“','Complement with “'+sentencePart(prep)+'”'):roleLabel(v,n);
+   const topic=prep?.lemma==='nach'&&v.lemma==='fragen'&&
+    ((v.frame==='n-a-nach-haben'&&n===3)||(v.frame==='n-nach-haben'&&n===2));
+   const label=topic?L('Fragethema','Question topic'):prep?L('Ergänzung mit „'+sentencePart(prep)+'“','Complement with “'+sentencePart(prep)+'”'):roleLabel(v,n);
    const determiner=rels.find(r=>r.pos==='q'&&r.ARG0===id&&r.word);
    const kind=determiner?.lemma;
    const detail={
@@ -600,7 +610,9 @@ function meaningMap(m,{withLedger=true}={}){
     ein:L('Der unbestimmte Artikel führt eine Person oder Sache ein.','The indefinite article introduces a person or thing.'),
     kein:L('Das Wort '+quote(determiner?.word)+' verneint die ganze Wortgruppe.','The word '+quote(determiner?.word)+' negates the whole noun phrase.')
    }[kind];
-   const info=!label.endsWith('?')?L(quote(text)+' ist eine Ergänzung zu '+quote(eventName(v))+'.',quote(text)+' is a complement of '+quote(eventName(v))+'.'):L('Bei '+quote(eventName(v))+' beantwortet '+quote(text)+' die Frage „'+label+'“.',
+   const info=topic?L(quote(text)+' gibt an, worüber die fragende Person Auskunft möchte. Die Präposition gehört hier zu „fragen nach“.',
+     quote(text)+' identifies what the person is asking about. The preposition belongs to “fragen nach”.'):
+    !label.endsWith('?')?L(quote(text)+' ist eine Ergänzung zu '+quote(eventName(v))+'.',quote(text)+' is a complement of '+quote(eventName(v))+'.'):L('Bei '+quote(eventName(v))+' beantwortet '+quote(text)+' die Frage „'+label+'“.',
                 'For '+quote(eventName(v))+', '+quote(text)+' answers the question “'+label+'”.');
    const modifiers=silentHeads.get(arg)||[];
    const explanation=edge?L('Das Nomen in eckigen Klammern steht erst im zweiten Teil. Beide Adjektive beziehen sich auf unterschiedliche Dinge.',
@@ -711,7 +723,8 @@ function meaningMap(m,{withLedger=true}={}){
    pending.delete(r);
    const {node:target,ref:host,text:hostText}=anchor,isEvent=target.kind==='event';
    const text=coord(object)?sentencePart(r)+' '+entity(object):span(r.a,object.b);
-   const label=r.frame.startsWith('loc')?L('Wo?','Where?'):r.frame.startsWith('dir')?L('Wohin?','Where to?'):
+   const freeNach=isEvent&&r.lemma==='nach'&&['fragen','fragen-nach'].includes(host.lemma);
+   const label=freeNach?L('Freie Angabe','Optional modifier'):r.frame.startsWith('loc')?L('Wo?','Where?'):r.frame.startsWith('dir')?L('Wohin?','Where to?'):
      isEvent?L('Zum Vorgang','About the event'):L('Zur Wortgruppe','About the noun');
    const inline=host.b<=r.a&&!chars.slice(host.b,r.a).join('').trim();
    let tip=isEvent?L('Die Angabe beschreibt den Vorgang '+quote(hostText)+' näher.',
@@ -719,6 +732,8 @@ function meaningMap(m,{withLedger=true}={}){
      L('Die Angabe beschreibt '+quote(hostText)+' näher.', 'The phrase describes '+quote(hostText)+'.');
    if(!isEvent&&inline)tip+=L(' Zusammen bilden sie die Gruppe '+quote(hostText+' '+text)+'.',
                                ' Together they form the phrase '+quote(hostText+' '+text)+'.');
+   if(freeNach)tip=L(quote(text)+' beschreibt hier die Umstände des Fragens. Das kann etwa eine zeitliche Abfolge sein. Welche gemeint ist, ergibt sich erst aus dem Kontext.',
+    quote(text)+' describes the circumstances of asking. It could indicate a sequence in time. The context determines the intended sense.');
    if(isEvent&&r.lemma==='mit'){
     tip+=L(' „Mit“ kann ein Hilfsmittel oder eine Begleitung angeben.',
            ' “Mit” can indicate an instrument or a companion.');

@@ -1,4 +1,4 @@
-"""GG 1321 normal form and display order, using the installed ACE image."""
+"""GG 1322 normal form and display order, using the installed ACE image."""
 import unittest
 
 import passive
@@ -22,6 +22,24 @@ def relations(row):
 
 
 class Adjunction(unittest.TestCase):
+    def test_passive_question_preserves_frames_and_ranks(self):
+        result = parse('Was wurde ich von ihm gefragt?')
+        rows = displayed(result)
+        self.assertIn('_von_p_sel_rel', rows[0]['mrs'])
+        self.assertIn('_fragen_v_n-a-a-haben_rel', rows[0]['mrs'])
+        first_free = next(i for i, r in enumerate(rows) if '_werden_v_id_rel' in r['mrs'])
+        self.assertTrue(all('_werden_v_id_rel' in r['mrs'] for r in rows[first_free:]))
+        self.assertIsNone(passive.reading_order(rows[first_free:], BUILD))
+        # An unrelated question at a different span cannot demote a frame.
+        shifted = dict(rows[0], mrs=rows[0]['mrs'].replace('<22:30>', '<23:31>'))
+        self.assertIsNone(passive.reading_order([rows[first_free], shifted], BUILD))
+
+    def test_passive_with_time_or_topic(self):
+        rows = displayed(parse('Was wurde ich nach dem Essen gefragt?'))
+        self.assertIn('_fragen_v_n-a-a-haben_rel', rows[0]['mrs'])
+        self.assertIn('_nach_p_rel', rows[0]['mrs'])
+        self.assertTrue(any('_nach_p_sel_rel' in r['mrs'] for r in rows[1:]))
+
     def test_seven_distinct_readings_with_person_first(self):
         result = parse(QUESTION)
         self.assertEqual((len(result['analyses']), result['groups']), (7, 7))

@@ -1,0 +1,249 @@
+GG 1322 | 22 | Local nach attachment and secondary predication with werden
+Modified by Nicolai Kilian on 2026-12-15.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index bcf14f7..586d8ca 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -1,6 +1,6 @@
+ ;;; -*- Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1321)")
++(defparameter *grammar-version* "GG (1322)")
+diff --git a/ace/config.tdl b/ace/config.tdl
+index 09373d2..6c16041 100644
+--- a/ace/config.tdl
++++ b/ace/config.tdl
+@@ -1,4 +1,4 @@
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ ;;; files to load
+ 
+@@ -67,7 +67,9 @@ chart-dependencies :=
+ deleted-daughters := 
+    ARGS HEAD-DTR NON-HEAD-DTR.
+ 
+-parsing-packing-restrictor := RELS HCONS SLASH  _CAS  V1  ALTKEY SELF ACTIVE INERT  LEE LOR --RELH --RELI --UCOMPS ARG2 ARG3 ARG4 MAL.
++;;; PP locality is checked in full unification when unpacking. Keep the
++;;; transient signals out of chart packing, as with SLASH and argument roles.
++parsing-packing-restrictor := --PP-EXTRA --PP-SITE --NP-EDGE --PP-JUNCTION RELS HCONS SLASH  _CAS  V1  ALTKEY SELF ACTIVE INERT  LEE LOR --RELH --RELI --UCOMPS ARG2 ARG3 ARG4 MAL.
+ ;parsing-packing-restrictor := RELS HCONS SLASH  _CAS  V1  ALTKEY SELF ACTIVE INERT  LEE LOR --RELH --RELI --UCOMPS IBOT ARG2 ARG3 ARG4 MAL.
+ ;ORTH RELS HCONS RNAME.
+ ; parsing-packing-restrictor := HCONS RELS RNAME ORTH RCLSTR ONSET LTOP --SLTOP GENRE NEGPOL ARG-S TO KEY-ARG --TL FROM IDIOM FORM LKEYS ARG0 +STAG L-HNDL LBL DATIVE +ID IND KEYREL E DIALECT ARG3 HS-LEX LPRED GEN LARG CPNG +PRB +TAG +CASE PROG C-CONT TENSE CPUNCT PSF ND-AFF ASPECT INSTLOC CTX CFROM +INIIAL DTR2 HD-DTR CTO RCONJ-DTR DTR1 IFORM ALT2KEYREL SQPNCT --TPC ADVNGADD DTR CLEX ARG1 BODY RSTR PERF KCMP LNAME LCONJ-DTR PRF POSS L-INDEX RPAREN RFP ADVADD TOKENS +LAST META-PREFIX PASSIVE DTRA R-HNDL.
+diff --git a/lex-rules.tdl b/lex-rules.tdl
+index f8b4e01..3e8e212 100644
+--- a/lex-rules.tdl
++++ b/lex-rules.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -310,6 +310,8 @@ indef-prep-noun-to-verb-mod-lrule :=
+    ].
+ 
+ full-prep-noun-to-verb-mod-lrule :=
++   [ SYNSEM.LOC.CAT.HEAD.--PP-EXTRA #extra,
++     ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.--PP-EXTRA #extra ] &
+    clex-lrule & [
+    synsem full-adj-or-verb-mod-preposition-synsem & [
+           loc [ cat [head.mod.loc.cat.head adj-or-participle-or-verb-head,
+diff --git a/lexicon.tdl b/lexicon.tdl
+index 2db85df..41134ec 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -1,4 +1,4 @@
+-;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ Collage-Station-ne := proper-noun-name-le &
+  [ MORPH.LIST.FIRST.STEM < "College-", "Station"  >,
+@@ -289210,6 +289210,7 @@ nach-wie-vor-av := intersect-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ nach_sdepr-adv := comp-prep-le &
++ [ SYNSEM.LOC.CAT.HEAD.--PP-EXTRA - ] &
+  [ MORPH.LIST.FIRST.STEM < "nach" >,
+    SYNSEM.LKEYS [ KEYAGR d-n-g,
+                     KEYFORM nach-pform,
+@@ -289218,6 +289219,7 @@ nach_sdepr-adv := comp-prep-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ nach_sdepr-adv-mod := mod-prep-le &
++ [ SYNSEM.LOC.CAT.HEAD.--PP-EXTRA - ] &
+  [ MORPH.LIST.FIRST.STEM < "nach" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     KEYREL nach_rel,
+@@ -478712,7 +478714,11 @@ werbungskosten_n-n := count-noun-le &
+                     MCLASS nclass-6 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;;; A depictive participle with nominal werden must describe
++;;; a state of the individual undergoing the change.
+ werd-kopula-np := copula-id-verb-le &
++ [ SYNSEM.LOC.CONT.KEY [ ARG1 #undergoer,
++                         ARG0.--STATE [ --STATE-HOLDER #undergoer, --STATE-REQ + ] ] ] &
+  [ MORPH.LIST.FIRST.STEM < "werd" >,
+    SYNSEM.LKEYS [ KEYREL "_werden_v_id_rel",
+                     MCLASS vclass-irr ],
+diff --git a/rule-types.tdl b/rule-types.tdl
+index 006d197..d6edb5f 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -1633,7 +1633,16 @@ isect-h-rule := general-h-isect-rule-type &
+ 
+ 
+ 
+-h-extra-isect-rule :=
++;;; Require a local host ending with a nominal argument or an
++;;; initial verb. A preceding clausal complement can close a domain.
++;;; This normal form never imposes a PP role or a lexical reading.
++pp-extra-site := headed-binary-rule &
++   [ HEAD-DTR [ SYNSEM.--PP-SITE #local,
++                SIGNPUNCT.RPUNCT.--PP-JUNCTION pp-junction &
++                    [ --LOCAL-SITE #local, --PP-NONLOCAL #extra ] ],
++     NON-HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--PP-EXTRA #extra ].
++
++h-extra-isect-rule := pp-extra-site &
+ 		     extraposition-rule-type &
+ 		     general-h-isect-rule-type & 
+ 		     apply-left-sister-rpunct-no-semicol-rule-type &
+@@ -3013,7 +3022,7 @@ h-extra-s-rule-type :=
+ 		       head-dtr.synsem.loc.cat.extra-poss x_c+,
+ 		       non-head-dtr.synsem.loc.uniagr n-n-g].
+                       
+-h-extra-c-rule-type :=
++h-extra-c-rule-type := pp-extra-site &
+                         extraposition-rule-type &
+                         general-h-c-rule-type &
+ 		        apply-left-sister-rpunct-no-semicol-rule-type &
+diff --git a/schemata.tdl b/schemata.tdl
+index ba5a471..f7a86ce 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -191,7 +191,7 @@ n-mod-gen-np :=
+ np-to-det := np-to-det-rule-type.
+ 
+ 
+-h-subj := h-s-rule-type & [ SYNSEM.--DIRECT-CP + ] & [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ].
++h-subj := h-s-rule-type & [ SYNSEM [ --DIRECT-CP +, --PP-SITE + ] ] & [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ].
+ subj-h := s-h-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ].
+ imp-h-subj := h-s-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX [ E imp, SF comm ] ].
+ imp-subj-h := s-h-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX [ E imp, SF comm ] ].
+@@ -201,7 +201,10 @@ h-ucomp := h-uc-rule-type & [head-dtr.synsem.loc.coord bool,
+ 
+ comparative-standard := comparative-standard-rule-type.
+ 
+-h-comp := [ SYNSEM [ --DIRECT-CP #v, LOC.CAT.HEAD.--V-INITIAL #v ],
++;;; An NP at the right edge keeps a local PP attachment available.
++;;; Do not infer locality across a completed embedded clause.
++h-comp := [ SYNSEM [ --DIRECT-CP #v, LOC.CAT.HEAD.--V-INITIAL #v, --PP-SITE #np ],
++            NON-HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--NP-EDGE #np,
+             NON-HEAD-DTR.SYNSEM [ --LOCAL-BINDER #b, LOC.--BINDER-PNG #b ] ] & h-comp-rule-type.
+ 
+ #|
+@@ -318,7 +321,7 @@ v1-term-scop := v_ini_term_scop_rule &
+ subj-slash-intro :=
+  [ SYNSEM.--DASS-CUE #c, HEAD-DTR.SYNSEM.--DASS-CUE #c ] &
+  ;;; Subject extraction adds no modifier. Its input is unmodified.
+- [ SYNSEM [ --DIRECT-CP #v, LOC [ CAT.HEAD.--V-INITIAL #v, ADJUNCTION unmodified ] ] ] &
++ [ SYNSEM [ --DIRECT-CP #v, --PP-SITE #v, LOC [ CAT.HEAD.--V-INITIAL #v, ADJUNCTION unmodified ] ] ] &
+  [ SYNSEM.LOC [ SGF.--TAIL #tail, CAT.SUBCAT.LIST #tail ] ] &
+ 			subj-slash-intro-rule.
+ 
+diff --git a/synsem-types.tdl b/synsem-types.tdl
+index 1c6bcc0..2e001c7 100644
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -24,6 +24,8 @@ head :=
+ 	 --TIME-PRED bool,
+ 	 --TIME-FRONT bool,
+ 	 --V-INITIAL bool,
++	 --PP-EXTRA bool,
++	 --NP-EDGE bool,
+ 	 --POST-TIME bool,
+ 	 --ADJ-PRD *top*,
+ 	 --VERBAL-PRD *top*,
+@@ -207,7 +209,7 @@ synsem_min1 :=
+ 	     lkeys lexkeys_min].
+ 
+ synsem := synsem_min1 &
+-          [ --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --DIRECT-CP bool, --DASS-CUE bool, --LAST-SCOPE *top* ] &
++          [ --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --DIRECT-CP bool, --PP-SITE bool, --DASS-CUE bool, --LAST-SCOPE *top* ] &
+ 	  [  ellipse      bool,
+ 	     lex-complete bool,
+ 	     cat-change   bool,
+@@ -469,7 +471,12 @@ basic_no_sign_punct := signpunct &
+ 
+ no_sign_punct := basic_no_sign_punct & punctswitch.
+ 
+-basic_punct_mark_min := *avm* & [ --COORD-SEP bool ].
++;;; Local attachment is preferred only at an unmarked juncture.
++;;; Punctuation separates the signals for the host and the PP.
++pp-junction := *avm* & [ --LOCAL-SITE bool, --PP-NONLOCAL bool ].
++pp-contiguous := pp-junction & [ --LOCAL-SITE #s, --PP-NONLOCAL #s ].
++
++basic_punct_mark_min := *avm* & [ --COORD-SEP bool, --PP-JUNCTION *top* ].
+ 
+ basic_punct_mark_min1 := basic_punct_mark_min &
+ 			 [ PUNCTACCURACY punctaccuracy ].
+@@ -551,7 +558,7 @@ clause_or_no_punct_min := clause_or_semicol_or_no_punct_min.
+ clause_or_no_punct_min1 := clause_or_no_punct_min & basic_punct_mark_min1.
+ clause_or_no_punct := clause_or_no_punct_min1 & basic_punct_mark.
+ 
+-no_punct_min := clause_or_no_punct_min & comma_or_no_punct_min & qmark_or_excl_mark_or_no_punct_min.
++no_punct_min := [ --PP-JUNCTION pp-contiguous ] & clause_or_no_punct_min & comma_or_no_punct_min & qmark_or_excl_mark_or_no_punct_min.
+ no_punct_min1 := no_punct_min & basic_punct_mark_min1.
+ no_punct := no_punct_min1 & basic_punct_mark.
+ 
+diff --git a/types.tdl b/types.tdl
+index a17fcc5..449f7ab 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -621,7 +621,7 @@ lpe_+_head :=
+ 
+ noun-or-prd-adj-head := head.
+ 
+-noun-head :=
++noun-head := [ --NP-EDGE + ] &
+   noun-or-prep-head &
+   cas-type          &
+   lpe-head          &

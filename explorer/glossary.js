@@ -287,19 +287,25 @@ ADJ-ORTH|Groß- oder Kleinschreibung des Adjektivs. Sie hilft, „müde“ von e
 --ADJ-PRD|Zeigt bei einem Adjektiv, ob es die Satzaussage bildet. „Extrem“ kann so unmittelbar „müde“ verstärken.|For an adjective, indicates whether it serves as the predicate. This lets “extrem” directly modify “müde”.
 --VERBAL-PRD|Kennzeichnet ein verbales Prädikat, damit dieselbe Zeitangabe in der Verbgruppe nur einmal angefügt wird.|Identifies a verbal predicate to avoid attaching the same time expression twice in a verb cluster.
 --NONSGF-TPC|Die Art der Verknüpfung entscheidet, welche Satzteile vorangestellt werden können, etwa bei „Heute ist er krank oder müde“.|The type of coordination determines which constituents can be fronted, as in “Heute ist er krank oder müde” (today he is ill or tired).
+--NP-EDGE|Endet der letzte Anschluss mit einer Nominalgruppe wie „mich“? Dann kann die nächste Präpositionalgruppe oft direkt folgen.|Does the last attachment end with a noun phrase like “mich”? A prepositional phrase can then often attach directly.
+--PP-SITE|Kann an dieser Stelle eine Präpositionalgruppe direkt anschliessen? Nach einem abgeschlossenen Nebensatz bleibt die Zuordnung offen.|Can a prepositional phrase attach directly here? A completed embedded clause leaves the attachment open.
+--PP-EXTRA|Bei Minus bevorzugt die Grammatik den direkten Anschluss dieser Präpositionalgruppe, sofern er möglich ist.|A minus favors direct attachment of this prepositional phrase where available.
+--PP-JUNCTION|Die Zeichensetzung entscheidet mit, ob zwei Anschlüsse der Präpositionalgruppe gleichwertig sind. Ein Komma kann einen Nachtrag abtrennen.|Punctuation helps distinguish equivalent attachments of a prepositional phrase. A comma can set off an afterthought.
+--LOCAL-SITE|Gibt an, ob die linke Wortgruppe einen direkten Anschluss erlaubt.|Indicates whether the phrase on the left allows direct attachment.
+--PP-NONLOCAL|Zeigt an, ob die Präpositionalgruppe trotz einer direkten Anschlussstelle ausgelagert werden darf.|Indicates whether extraposition is allowed even when the prepositional phrase can attach directly.
 --PP-ADJ|Markiert eine Präposition, die eine zusätzliche Angabe einleiten kann, etwa „mit“ in „mit dem Fernglas“.|Marks a preposition that can introduce extra information, such as “mit” in “mit dem Fernglas” (with the binoculars).
 --LOW-ADJ|Hilft bei einer Verbgruppe, eine Angabe nur einmal anzufügen, wenn mehrere Stellen dieselbe Bedeutung ergeben.|Helps attach a modifier just once when several positions in a verb cluster give the same meaning.
 --OVERT-FORM|Form des Hilfsverbs an dieser Stelle. Bei „wird … gesehen“ steht „wird“ weiter vorn im Satz.|Form of the auxiliary at this position. In “wird … gesehen”, “wird” appears earlier in the clause.
 --STATE|Verbindet einen beschriebenen Zustand mit dem Satzteil, für den er gilt.|Links a state to the part of the sentence it describes.
 --STATE-HOLDER|Wer oder was ist in diesem Zustand? Bei „Er hat das Fenster geöffnet“ kann das Fenster geöffnet sein.|Who or what is in this state? In “Er hat das Fenster geöffnet”, the window can be in the open state.
---STATE-REQ|Verlangt das Verb hier einen Zustand des Objekts? Das gilt für „haben“ in der Bedeutung „etwas in einem Zustand haben“.|Does the verb require a state of the object here? This applies when “haben” means having something in a certain state.
+--STATE-REQ|Muss ein zusätzliches Partizip einen Zustand beschreiben? Bei „haben“ betrifft er das Objekt, bei „Lehrer werden“ das Subjekt.|Must an additional participle describe a state? Its holder is the object with “haben” and the subject with “Lehrer werden”.
 --TOPIC-FRAME|Prüft bei „reden“, ob eine Angabe zum Ort oder zum Weg passt. Ein Gesprächsthema bekommt eine eigene Ergänzung.|Checks whether a modifier of “reden” can express a source or path. A topic has a dedicated complement.
 --FRAME-OK|Kann die ganze Wortgruppe hier als freie Angabe dienen, etwa „vom Balkon aus“?|Can this whole phrase serve as a free modifier here, as in “vom Balkon aus” (from the balcony)?
 --FRAME-GROUND|Eignet sich der Bezugspunkt für eine Orts- oder Wegangabe beim Reden? Personen und Inhalte gelten hier zunächst als Themen.|Can this referent serve as the origin or path of speech? People and content are treated as topics by default.
 wh-np-h|Ein Fragewort wie „was“ oder eine Wortgruppe wie „welches Buch“ steht vorn. Der Satz fragt nach der fehlenden Person oder Sache.|A question word like “what” or a phrase like “which book” comes first. The question asks for the missing person or thing.
 --INDEPENDENT-PATIENT|Ist der Betroffene unabhängig vom Subjekt? Bei „sich“ ist das ausgeschlossen. Manche Verben brauchen diese Unabhängigkeit nur für die Zustandslesart mit „haben“.|Can the affected participant be independent of the subject? Reflexive “sich” rules this out. Some verbs require it only for a state reading with “haben”.
 independent-state-transitive-le|Bei diesem Verb kann „haben“ einen Objektzustand nur mit einem eigenständigen Betroffenen beschreiben. Das Perfekt bleibt möglich.|With this verb, “haben” can describe an object state only with an independent patient. The perfect remains possible.
---STATE-OK|Kann das Partizip hier einen Zustand des Objekts bezeichnen? Ein Minus schließt diese Deutung aus. Die Perfektform bleibt möglich.|Can the participle describe a state of the object here? A minus rules out that reading. The perfect tense remains available.
+--STATE-OK|Kann das Partizip hier einen Zustand beschreiben? Ein Minus lässt die Verwendung im Perfekt oder Passiv weiterhin zu.|Can this participle describe a state here? A minus still allows perfect or passive uses.
 PUNCT SIGNPUNCT|Satzzeichen und ihre grammatische Funktion in dieser Gruppe.|Punctuation and its grammatical role in this phrase.
 LPUNCT|Satzzeichen am linken Rand.|Punctuation at the left edge.
 RPUNCT|Satzzeichen am rechten Rand.|Punctuation at the right edge.
@@ -517,6 +523,9 @@ function treeHint(label,display){
 }
 
 const atomic=glossary(`
+pp-junction|Grenze vor einer Präpositionalgruppe. An ihr prüft die Grammatik den Satzbau und die Zeichensetzung.|The boundary before a prepositional phrase, where syntax and punctuation are checked together.
+pp-contiguous|Ohne trennendes Satzzeichen kann die Präpositionalgruppe direkt anschliessen. Eine doppelte Ableitung lässt sich so vermeiden.|With no intervening punctuation, the prepositional phrase may attach directly, avoiding a duplicate derivation.
+pp-extra-site|Prüft, ob eine nachgestellte Präpositionalgruppe eine eigene Analyse braucht.|Checks whether a prepositional phrase in the final field needs a separate analysis.
 ask-selection|Bündelt Bedingungen an die beiden möglichen Objekte von „fragen“.|Groups constraints on the two possible objects of “fragen”.
 asking_sit|Ein Vorgang, bei dem jemand eine Frage stellt.|An event in which someone asks a question.
 ask-nominal-le|„Fragen“ mit einem oder zwei Objekten im Akkusativ.|“Fragen” with one or two accusative objects.

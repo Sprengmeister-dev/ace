@@ -1,4 +1,4 @@
-"""Order competing passive von attachments without changing ACE ranks or MRS."""
+"""Order competing passive analyses without changing ACE ranks or MRS."""
 from functools import lru_cache
 import argparse
 import json
@@ -74,27 +74,62 @@ def evidence(row, entries):
     return roles
 
 
+def question_roles(row):
+    """Match a double-object passive and a secondary predicate by verb span."""
+    if '_fragen_v_' not in row['mrs'] or 'parg_d_rel' not in row['mrs']:
+        return {}
+    variables, facts = read_mrs(row['mrs'], with_spans=True)
+    rels = [(name[0].strip('"'), name[1], dict(args))
+            for kind, name, args in facts if kind == 'relation']
+    changes = {a['ARG0:'] for name, _, a in rels if name == '_werden_v_id_rel'}
+    adjuncts = {a['ARG2:'] for name, _, a in rels
+                if name == 'subord_rel' and a.get('ARG1:') in changes}
+    patients = {(a.get('ARG1:'), a.get('ARG2:')) for name, _, a in rels if name == 'parg_d_rel'}
+    roles = {}
+    for name, span, a in rels:
+        if not span or span == '<-1:-1>' or not name.startswith('_fragen_v_'):
+            continue
+        event, person = a['ARG0:'], a.get('ARG2:')
+        if not person:
+            continue
+        if (event, person) not in patients:
+            continue
+        voice = dict(variables[event][1]).get('--PSV:')
+        if (name == '_fragen_v_n-a-a-haben_rel' and voice == 'apsv'
+                and person.startswith('x') and a.get('ARG3:', '').startswith('x')
+                and a['ARG3:'] != person):
+            roles[span] = 'passive'
+        elif voice == 'psv+' and a['LBL:'] in adjuncts:
+            roles[span] = 'depictive'
+    return roles
+
+
 def reading_order(rows, build):
     """Return one-based ACE ranks in display order, or None for no preference."""
-    if len(rows) < 2 or not any('parg_d_rel' in r['mrs'] and '_von_p_' in r['mrs'] for r in rows):
+    if len(rows) < 2 or not any('parg_d_rel' in r['mrs'] and ('_von_p_' in r['mrs'] or '_fragen_v_' in r['mrs'])
+                                for r in rows):
         return None
     entries = human_entries(build)
     try:
         roles = [evidence(r, entries) for r in rows]
+        questions = [question_roles(r) for r in rows]
     except (ValueError, IndexError, KeyError, RecursionError):
         # Unfamiliar MRS syntax cannot justify changing the ACE order.
         return None
     viewpoints = {k for r in roles for k, v in r.items() if v == 'viewpoint'}
     agents = {k for r in roles for k, v in r.items() if v == 'agent'} - viewpoints
 
-    def priority(r):
+    anchored = {k for q in questions for k, v in q.items() if v == 'passive'}
+
+    def priority(r, q):
         # A full von ... aus circumposition takes precedence for this PP.
         # Other PPs, even with the same verb, keep independent preferences.
-        return (-sum(v == 'viewpoint' for v in r.values()),
+        return (sum(v == 'depictive' and k in anchored for k, v in q.items()),
+                -sum(v == 'viewpoint' for v in r.values()),
                 -sum(v == 'agent' and k in agents for k, v in r.items()),
                 sum(v == 'adjunct' and k in agents for k, v in r.items()))
 
-    keys = list(map(priority, roles))
+    keys = list(map(priority, roles, questions))
     if len(set(keys)) < 2:
         return None
     return sorted(range(1, len(rows)+1), key=lambda rank: keys[rank-1])

@@ -26,7 +26,8 @@ const mixed='Er hat roten und sie weissen getrunken.',gap='Ich trinke Bier und d
 const sharedObj='Peter kauft und Maria liest das Buch.';
 const finalGap='Ich glaube, daß Karl den Kater füttert und Heinz den Hund.';
 const ask='Er fragte mich etwas.',askWh='Was hast du mich gefragt?',askRel='Der Mann, der mich fragte, sah mich.';
-const samples=[...examples,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const askTopic='Er fragte mich nach dem Weg.',askPassive='Was wurde ich gefragt?';
+const samples=[...examples,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -55,6 +56,25 @@ assert.equal(comparison(taller,'Vergleich')[0].text,'als du');
 assert.equal(comparison(bare,'Vergleich').length,0);
 const columns=s=>Array.from(model(s).cards[0].cols,n=>n.text);
 function checkAsking(en){
+ for(const text of [askPassive,askWh]){
+  const card=model(text).cards[0];
+  assert.equal(card.cols.at(-1).text,'Was');
+  assert.equal(card.cols.at(-1).label,en?'What was asked':'Frageinhalt');
+  assert.ok(card.cols.at(-1).proof.some(r=>r.name==='wh_q_rel'));
+ }
+ const passiveCols=model(askPassive).cards[0].cols;
+ assert.equal(passiveCols[0].text,en?'Unspecified':'Offen');
+ assert.equal(passiveCols[2].text,'ich');
+ const topics=data.get(askTopic).map(m=>app.meaningMap(m).cards[0]);
+ assert.equal(topics.length,2);
+ const topic=topics.find(c=>c.v.ARG3).cols.at(-1);
+ const extra=topics.find(c=>!c.v.ARG3).action.children[0];
+ assert.equal(topic.label,en?'Question topic':'Fragethema');
+ assert.equal(extra.label,en?'Optional modifier':'Freie Angabe');
+ assert.equal(topic.text,'nach dem Weg');
+ assert.equal(extra.text,topic.text);
+ assert.ok(topic.proof.some(r=>r.name==='_nach_p_sel_rel'));
+ assert.ok(extra.proof.some(r=>r.name==='_nach_p_rel'));
  for(const s of [ask,askWh]){
   assert.deepEqual(Array.from(model(s).cards[0].cols.slice(2),n=>n.label),
    en?['Who was asked','What was asked']:['Befragte Person','Frageinhalt']);
