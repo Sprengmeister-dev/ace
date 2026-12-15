@@ -53,6 +53,9 @@ const attribute=glossary(`
 --CASE-CUE|Hilft bei der Entscheidung, ob die Form eine abweichende Reihenfolge der Satzglieder erkennen lässt.|Indicates whether the form can signal a change in argument order.
 --MIXED|Der erste Teilsatz hat das Verb am Ende, der zweite am Anfang, etwa „wenn er kommt und hat Zeit“.|The first clause ends with a verb, the next begins with one, as in “wenn er kommt und hat Zeit”.
 --TAIL|Ergänzungen des zweiten Verbs, die nach der Subjektlücke noch zu erfüllen sind.|Complements still required by the second verb after the subject gap.
+--WH-LINK|Verbindet die beiden Frageziele über die Konjunktion.|Links the two questions through the conjunction.
+--WH-HOST|Der Vorgang, auf den sich das zusätzliche Fragewort bezieht.|The event targeted by the additional question word.
+--OVERT-COMMA|Zeigt an, ob ein Komma an dieser Wortgrenze steht.|Shows whether a comma is present at this word boundary.
 --WH-ARG|Prüft bei einem erfragten Objekt, ob das zweite Verb eine passende Ergänzung zulässt.|When the question asks for an object, checks the complement frame of the other verb.
 --PARALLEL|Ordnet jedem Satzteil ein Subjekt, ein Objekt und einen eigenen Vorgang zu.|Pairs each clause with its subject, object and separate event.
 --SUBJ-L|Das Subjekt des ersten Satzteils, etwa „er“ in „Er trinkt Tee und sie Kaffee“.|Subject of the first clause, like “er” in “Er trinkt Tee und sie Kaffee”.
@@ -302,6 +305,11 @@ ADJ-ORTH|Groß- oder Kleinschreibung des Adjektivs. Sie hilft, „müde“ von e
 --TOPIC-FRAME|Prüft bei „reden“, ob eine Angabe zum Ort oder zum Weg passt. Ein Gesprächsthema bekommt eine eigene Ergänzung.|Checks whether a modifier of “reden” can express a source or path. A topic has a dedicated complement.
 --FRAME-OK|Kann die ganze Wortgruppe hier als freie Angabe dienen, etwa „vom Balkon aus“?|Can this whole phrase serve as a free modifier here, as in “vom Balkon aus” (from the balcony)?
 --FRAME-GROUND|Eignet sich der Bezugspunkt für eine Orts- oder Wegangabe beim Reden? Personen und Inhalte gelten hier zunächst als Themen.|Can this referent serve as the origin or path of speech? People and content are treated as topics by default.
+wh-followup|Die zweite Frage übernimmt Verb und Beteiligte aus der ersten. „Und wo?“ fragt nach dem Ort desselben Vorgangs.|The follow-up shares the first question’s verb and participants. “Und wo?” asks where the same event happens.
+wh-tail-adv wh-tail-pp wh-tail-ap|Das Bindewort leitet eine verkürzte Frage ein. Die folgende Angabe bleibt offen.|The conjunction introduces a reduced question. The following detail is requested.
+wh-adv-pp wh-pp-adv|Eine Adverbgruppe und eine Präpositionalgruppe fragen nach demselben Vorgang.|An adverb phrase and a prepositional phrase ask about the same event.
+wh-series|Ein weiteres Fragewort kommt zu einer schon verbundenen Gruppe. Das Komma trennt die Fragewörter.|Another question word joins an existing group. The comma separates the question words.
+wh-boundary|Mit „seit“, „ab“ oder „bis“ fragt „wann“ nach einer zeitlichen Grenze.|With “seit”, “ab” or “bis”, “wann” asks about a time boundary.
 wh-np-h|Ein Fragewort wie „was“ oder eine Wortgruppe wie „welches Buch“ steht vorn. Der Satz fragt nach der fehlenden Person oder Sache.|A question word like “what” or a phrase like “which book” comes first. The question asks for the missing person or thing.
 --INDEPENDENT-PATIENT|Ist der Betroffene unabhängig vom Subjekt? Bei „sich“ ist das ausgeschlossen. Manche Verben brauchen diese Unabhängigkeit nur für die Zustandslesart mit „haben“.|Can the affected participant be independent of the subject? Reflexive “sich” rules this out. Some verbs require it only for a state reading with “haben”.
 independent-state-transitive-le|Bei diesem Verb kann „haben“ einen Objektzustand nur mit einem eigenständigen Betroffenen beschreiben. Das Perfekt bleibt möglich.|With this verb, “haben” can describe an object state only with an independent patient. The perfect remains possible.
@@ -346,7 +354,7 @@ function feature(key){
 // Color the constituent itself. After the slash GG names its gap.
 const treeCategories=new Map(Object.entries({
  S:'S CP RC W-C ROOT',N:'N NP D RP',V:'V VP EPS',P:'P PP',
- ADV:'ADV AD ADVP',ADJ:'ADJ AP',C:'C COORD',PART:'PART',
+ ADV:'ADV AD ADVP',ADJ:'ADJ AP',C:'C COORD WH-ELL',PART:'PART',
  TALK:'INTERJ Q-TAG TURN',XP:'DUMMY XP ?'
 }).flatMap(([category,labels])=>labels.split(' ').map(label=>[label,category])));
 function treeCategory(label){
@@ -385,6 +393,7 @@ CP-MOD|Nebensatz als nähere Bestimmung, etwa „weil es regnet“.|Modifying cl
 W-C|Fragesatz mit Fragewort, etwa „wo er wohnt“.|Question clause with a question word, as in “wo er wohnt” (where he lives).
 RC|Relativsatz, der ein Bezugswort beschreibt, etwa „der bellt“ in „der Hund, der bellt“.|Relative clause describing an antecedent, as in “the dog that barks”.
 COORD|Bindewort wie „und“ oder „oder“.|Coordinating conjunction such as “and” or “or”.
+WH-ELL|Zweiter Frageteil mit mitverstandenem Prädikat. Beide Teile fragen nach demselben Vorgang.|A follow-up with an understood predicate. Both questions concern the same event.
 COORD-ELL|Teil einer verkürzten Verbindung. Ein Verb oder ein Objekt gilt für beide Satzteile.|Part of a reduced coordination. A verb or object applies to both clauses.
 COORD-P|Durch ein Bindewort verknüpfte Gruppe.|Phrase formed using a coordinating conjunction.
 PART|Partikel, etwa ein abtrennbarer Verbteil.|Particle, for instance a separable verb component.

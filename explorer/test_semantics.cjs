@@ -48,7 +48,18 @@ const requests=[
  ['Wohin fährt er?','Ziel','Destination'],
  ['Woher kommt er?','Herkunft','Origin']
 ];
-const samples=[...examples,...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const sequences=[
+ ['Wann schläft er, und wo?',['Zeitpunkt','Ort'],['Time','Location']],
+ ['Wann schläft er und wo?',['Zeitpunkt','Ort'],['Time','Location']],
+ ['Wann kommt er und mit wem?',['Zeitpunkt','Begleitung'],['Time','Companion']],
+ ['Wo wohnt sie und seit wann?',['Ort','Beginn'],['Location','Start time']],
+ ['Wo wohnt sie und bis wann?',['Ort','Ende'],['Location','End time']],
+ ['Wann schläft er und wie lange?',['Zeitpunkt','Dauer'],['Time','Duration']],
+ ['Wann, wo und warum schläft er?',['Zeitpunkt','Ort','Grund'],['Time','Location','Reason']],
+ ['Mit wem, wo und wann spielt er?',['Begleitung','Ort','Zeitpunkt'],['Companion','Location','Time']],
+ ['Wann, wo, wie und warum schläft er?',['Zeitpunkt','Ort','Art und Weise','Grund'],['Time','Location','Manner','Reason']]
+];
+const samples=[...examples,...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -72,7 +83,7 @@ function checkRequested(sentence,expected){
  assert.ok(data.get(sentence).length,sentence);
  for(const m of data.get(sentence)){
   const map=app.meaningMap(m);
-  const actions=Array.from(map.cards.filter(c=>c.v.name==='unspec_loc_rel'),c=>c.action);
+  const actions=Array.from(map.items.filter(n=>n.proof[0].name==='unspec_loc_rel'&&['Gesucht','Requested'].includes(n.label)));
   assert.deepEqual(actions.map(a=>a.text).sort(),expected.slice().sort(),sentence);
   for(const action of actions){
    assert.ok(action.tip.includes(({Zeitpunkt:'Wann',Ort:'Wo',Time:'When',Location:'Where'})[action.text]));
@@ -81,6 +92,17 @@ function checkRequested(sentence,expected){
  }
 }
 function checkQuestions(label,column){
+ for(const row of sequences){
+  const map=model(row[0]);
+  assert.equal(map.forceKind,'ques',row[0]);
+  assert.equal(map.cards.length,1,row[0]);
+  const asked=map.cards[0].action.children.filter(n=>n.label===label);
+  assert.deepEqual(Array.from(asked,n=>n.text),row[column],row[0]);
+  if(row[1].length===2){
+   assert.match(asked.at(-1).tip,column===1?/mitverstanden/:/understood/);
+   assert.ok(asked.at(-1).proof.some(r=>r.name==='_und_coord_rel'));
+  }
+ }
  for(const row of requests){
   const [sentence]=row;
   const readings=data.get(sentence).filter(m=>m.rels.some(r=>r.name==='wh_q_rel'));

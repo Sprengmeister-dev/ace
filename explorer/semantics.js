@@ -312,6 +312,13 @@ function treeDependencies(tree,{rels}){
  }
  function scan(n){
   const [front,body]=n.children;
+  if(n.rule==='wh-followup'){
+   const join=rels.find(r=>r['L-INDEX']&&byNode.get(body).includes(byRelation.get(r)));
+   const event=join&&rels.find(r=>r.ARG0===join['L-INDEX']&&r.pos==='v');
+   const modifier=event&&rels.find(r=>r.ARG0===join['R-INDEX']&&r.ARG1===event.ARG0);
+   if(modifier)add('verbGap',byRelation.get(event),byNode.get(body).at(-1),
+    'Verb mitgedacht',event.name+' · ARG0 = '+modifier.name+' · ARG1 = '+event.ARG0);
+  }
   if(['coord-ellipsis','coord-parts','coord-shared-object','coord-final-gap','coord-fronted-gap','coord-correlative','coord-shared-theme','coord-split-vp'].includes(n.rule))parallelLinks(front,body);
   if(n.rule==='coord-particle-edge'||n.rule==='coord-verbal-edge'){
    const scope=byNode.get(n);
@@ -408,9 +415,15 @@ function semanticGraph(m){
   }
   for(const [key,val] of r.args)if(/^ARG[1-9]$/.test(key)&&/^h/.test(val))labels.add(target(val));
  }
- const events=rels.filter(r=>r.pos==='v'||r.name==='unspec_loc_rel'||
+ // A question about the same overt event adds a requested value
+ // to its card. Only independent predicates need their own card.
+ const verbIds=new Set(rels.filter(r=>r.pos==='v').map(r=>r.ARG0));
+ const open=new Set(rels.filter(r=>r.name==='wh_q_rel').map(r=>r.ARG0));
+ const measured=new Set(rels.filter(r=>r.name==='measure_rel'&&open.has(r.ARG2)).map(r=>r.ARG1));
+ const events=rels.filter(r=>r.pos==='v'||(!(verbIds.has(r.ARG1)&&(open.has(r.ARG2)||measured.has(r.ARG0)))&&(
+   r.name==='unspec_loc_rel'||
    (r.pos==='a'&&!neg(r)&&(indices.has(r.ARG0)||
-     (labels.has(r.LBL)&&/^x/.test(r.ARG1)&&!rels.some(n=>n.pos==='n'&&n.LBL===r.LBL&&n.ARG0===r.ARG1)))));
+     (labels.has(r.LBL)&&/^x/.test(r.ARG1)&&!rels.some(n=>n.pos==='n'&&n.LBL===r.LBL&&n.ARG0===r.ARG1)))))));
  const byIndex=id=>events.find(r=>r.ARG0===id);
  function resolve(id,seen=new Set()){
   if(!id||seen.has(id))return [];
@@ -454,13 +467,26 @@ function questionValues(rels){
   const type=rels.find(t=>t.ARG0===id&&t!==wh&&t.pos!=='q');
   let dimension=dimensions[r.name],scale;
   if(r.name==='unspec_loc_rel')dimension=dimensions[type?.name]||['Angabe','Detail'];
+  if(r.pos==='p'&&type?.name==='time_rel')dimension=({
+   seit:['Beginn','Start time','Seit wann?','Since when?'],
+   ab:['Beginn','Start time','Ab wann?','Starting when?'],
+   bis:['Ende','End time','Bis wann?','Until when?']
+  })[r.lemma];
+  if(r.pos==='p'&&type?.pos==='n'&&wh?.word){
+   const phrase=[r.word,wh.word,type.word].join(' ').replace(/[?.,!]+$/,'');
+   dimension=[phrase,phrase,'Welche Ergänzung passt zu „'+r.word+'“?','Which complement goes with “'+r.word+'”?'];
+  }
+  if(r.pos==='p'&&type?.name==='person_rel'){
+   dimension=r.lemma==='mit'?['Begleitung','Companion','Mit wem?','With whom?']:
+    ['Person','Person','Nach welcher Person wird gefragt?','Which person is the question about?'];
+  }
   if(r.name==='abstr_apply_a_rel')dimension=r.ARG1?.startsWith('e')?
    ['Art und Weise','Manner','Wie geschieht etwas?','How does it happen?']:
    ['Eigenschaft oder Zustand','Property or state','Wie ist jemand oder etwas?','What is someone or something like?'];
   if(r.name==='measure_rel'||r.name==='abstr_deg_rel'){
    scale=rels.find(a=>a.ARG0===r.ARG1&&a!==r&&a.pos!=='q');
    dimension=scales[scale?.lemma]||['Ausmaß','Degree'];
-   if(scale?.lemma==='lang')dimension=scale.word?.toLowerCase()==='lange'?
+   if(scale?.lemma==='lang')dimension=scale.word?.toLowerCase().replace(/[?.,!]+$/,'')==='lange'?
     ['Dauer','Duration']:['Länge oder Dauer','Length or duration'];
   }
   // A selected preposition can be linked through its own event index.
@@ -554,6 +580,11 @@ function meaningMap(m,{withLedger=true}={}){
  };
  const attr=(id,k)=>props.get(id)?.match(new RegExp('(?:^| )'+k+': (\\S+)'))?.[1];
  const cards=[],items=[],questions=questionValues(rels);
+ // In a reduced follow-up the right predicate takes the left
+ // event as its argument. Full clausal coordination lacks this link.
+ const followup=rels.find(c=>coord(c)&&c.ARG0===index&&rels.some(r=>
+  r.ARG0===c['R-INDEX']&&r.ARG1===c['L-INDEX']&&
+  (questions.has(r)||[...questions.values()].some(q=>q.scale===r))));
  function item(kind,label,text,tip,proof,id){
   const node={kind,label,text,tip,proof:[...new Set(proof.filter(Boolean))],id,n:items.length,children:[]};
   items.push(node);return node;
@@ -765,13 +796,14 @@ function meaningMap(m,{withLedger=true}={}){
  // A prepositional phrase can itself contain another modifier. Index its
  // object as a possible attachment point, including when it occurs later
  // in the MRS list. Repeated passes stop when no new objects are reachable.
+ const followupScale=new Set([...questions.values()].map(q=>q.scale).filter(r=>r&&followup?.['R-INDEX']===r.ARG0));
  const anchors=cards.flatMap(c=>c.cols.filter(n=>n.kind==='person'||n.kind==='event')
     .map(n=>({node:n,ref:n.proof[0],text:n.text,id:n.id})));
  function anchorFor(id,r){
   return anchors.filter(a=>a.id===id).sort((a,b)=>
    Number(b.ref.LBL===r.LBL)-Number(a.ref.LBL===r.LBL)||Math.abs(a.ref.a-r.a)-Math.abs(b.ref.a-r.a))[0];
  }
- const pending=new Set(rels.filter(r=>r.pos==='p'&&r.frame!=='sel'&&r.word));
+ const pending=new Set(rels.filter(r=>r.pos==='p'&&r.frame!=='sel'&&r.word&&!questions.has(r)));
  for(let previous=-1;pending.size&&pending.size!==previous;){
   previous=pending.size;
   for(const r of pending){
@@ -845,8 +877,11 @@ function meaningMap(m,{withLedger=true}={}){
    const anchor=anchorFor(r.ARG1,r)||(scale&&anchorFor(scale.ARG1,r))||(bridge&&anchorFor(bridge.ARG1,r))||
     (selected&&{node:selected.action,ref:selected.v,id:selected.v.ARG0});
    if(anchor){
-    anchor.node.children.push(item('extra',L('Gesucht','Requested'),value.text,value.tip,
-     [...value.proof,bridge,anchor.ref],anchor.id));
+    const join=followup&&followup['R-INDEX']===(scale||r).ARG0?followup:null;
+    const tip=join?value.tip+' '+L('Die zweite Frage bezieht sich ebenfalls auf '+quote(anchor.text)+'. Das Verb wird mitverstanden.',
+     'The second question also refers to '+quote(anchor.text)+'. The verb is understood.'):value.tip;
+    anchor.node.children.push(item('extra',L('Gesucht','Requested'),value.text,tip,
+     [...value.proof,join,bridge,anchor.ref],anchor.id));
     continue;
    }
   }
@@ -862,7 +897,7 @@ function meaningMap(m,{withLedger=true}={}){
     anchor.node.children.push(item('extra',L('Wessen?','Whose?'),text,tip,[r,owner,anchor.ref,det],r.ARG1));
    }
   }
-  if(r.pos==='a'&&!neg(r)&&!events.includes(r)&&r.word){
+  if(r.pos==='a'&&!neg(r)&&!events.includes(r)&&r.word&&!followupScale.has(r)){
    const anchor=anchorFor(r.ARG1,r);
    if(anchor&&!anchor.text.split(/\s+/).includes(sentencePart(r))){
     if(attr(r.ARG1,'SF')==='surprise'&&['nun','mal'].includes(r.lemma)){
@@ -943,6 +978,7 @@ function meaningMap(m,{withLedger=true}={}){
   als:L('Zeitpunkt oder Vergleich','Time or comparison'),sobald:L('Zeitpunkt','Time'),bis:L('Zeitliche Grenze','Time limit')
  };
  for(const r of rels){
+  if(r===followup)continue;
   if(coord(r)){
    const left=resolve(r['L-INDEX']),right=resolve(r['R-INDEX']);
    if(!left.length||!right.length)continue;
@@ -1012,7 +1048,7 @@ function meaningMap(m,{withLedger=true}={}){
   L('Die Rückfrage bittet um Bestätigung für die gesamte vorangehende Äußerung.',
     'The speaker asks for confirmation of the entire preceding statement.'),[tag,...roots.flatMap(x=>[...x.path,x.v])],tag.ARG1);
  const sf=attr(index,'SF');
- const forceKind=conjunction?'coord':tag?'tag':['ques','prop','comm','surprise'].includes(sf)?sf:null;
+ const forceKind=followup?'ques':conjunction?'coord':tag?'tag':['ques','prop','comm','surprise'].includes(sf)?sf:null;
  const force=forceKind?meaningBadgeLabel(forceKind):undefined;
  if(!cards.length){
   for(const r of rels){
@@ -1024,7 +1060,8 @@ function meaningMap(m,{withLedger=true}={}){
  // A second, exhaustive view also includes silent predicates, discourse
  // structure and quantifier restrictions. It does not depend on verb frames.
  const ledger=[];
- const heading=meaningHeading(m,cards,items,tag,attr,questions);
+ const heading=followup?L('Wonach wird in beiden Teilen gefragt?','What do the two questions ask about?'):
+  meaningHeading(m,cards,items,tag,attr,questions);
  if(!withLedger)return {items,cards,force,forceKind,confirmation,ledger,heading};
  const titles={q:L('Bestimmung','Determiner'),v:L('Vorgang','Event'),n:L('Person oder Sache','Referent'),
   a:L('Eigenschaft oder Angabe','Property or modifier'),p:L('Bezug','Link'),x:L('Satzverbindung','Clause link')};

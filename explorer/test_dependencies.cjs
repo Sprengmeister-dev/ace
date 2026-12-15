@@ -38,7 +38,8 @@ const distinct='Er hat das Buch gekauft und sie die Zeitung gelesen.';
 const stress='Ich glaube, dass Karl für die große und Maria glaubt, dass Heinz für die kleine Lösung eintritt.';
 const pronouns='Ich glaube, dass Karl für die große und sie glaubt, dass er für die kleine Lösung eintritt.';
 const orEdge=edge.replace(' und ',' oder ');
-const samples=[pronouns,orEdge,stress,chain,seriesFinal,seriesShared,objSeries,seriesAux,cluster,edge,edgeCP,distinct,wine,lastGap,lastBoth,sgf,mixedOrder,splitVP,splitNP,transfer,threeGap,mixed,gap,perfGap,shared,tail,explicit,main,dual,nested,wh,ordinary,joined,modal,passive,complex,embedded,participle,repeated];
+const follow='Wann schläft er, und wo?',full='Wann schläft er und wo schläft sie?';
+const samples=[follow,full,pronouns,orEdge,stress,chain,seriesFinal,seriesShared,objSeries,seriesAux,cluster,edge,edgeCP,distinct,wine,lastGap,lastBoth,sgf,mixedOrder,splitVP,splitNP,transfer,threeGap,mixed,gap,perfGap,shared,tail,explicit,main,dual,nested,wh,ordinary,joined,modal,passive,complex,embedded,participle,repeated];
 const script=`
 import json,sys
 from server import parse
@@ -57,6 +58,8 @@ const links=(s,i=0)=>{
 };
 const pairs=(s,i)=>links(s,i).map(l=>[l.kind,l.pair]).sort();
 for(const s of samples)assert.ok(rows[s].length,s);
+assert.ok(links(follow).some(l=>l.kind==='verbGap'&&l.pair==='schläft … wo'));
+for(const i of rows[full].keys())assert.ok(!links(full,i).some(l=>l.kind==='verbGap'));
 for(const i of rows[lastGap].keys())assert.deepEqual(pairs(lastGap,i),[['verbGap','füttert … Hund ∅']]);
 assert.deepEqual(pairs(lastBoth),[['sharedVerb','Heinz … füttert'],['sharedVerb','Karl … füttert']]);
 assert.deepEqual(pairs(sgf),[['particle','zeigt … an'],['subjectGap','keiner … zeigt']]);

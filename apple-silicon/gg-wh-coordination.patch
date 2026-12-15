@@ -1,0 +1,284 @@
+GG 1324 | 25 | Interrogative follow-ups and wh lists
+Modified by Nicolai Kilian on 2026-12-15.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/coord-ellipsis-types.tdl b/coord-ellipsis-types.tdl
+index 08b2304..1f01bed 100644
+--- a/coord-ellipsis-types.tdl
++++ b/coord-ellipsis-types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*-
+-;;; Nicolai Kilian, 2026-12-14, independent GG fork.
++;;; Nicolai Kilian, 2026-12-15, independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; A local record connects two predications. Its right semantic scope
+@@ -724,7 +724,7 @@ cc-edge-report := cc-boundary & inher-punctpair-binary-rule-type &
+  [ SYNSEM.LOC.CAT.HEAD cc-edge-matrix &
+         [ --SIDE #side & [ --MATRIX #v & [ ARG2 #h ], --TOPIC.LOC #s, --ACT.LBL #h ] ],
+    ARGS < v1-fin-lrule-no-rb &
+-        [ SIGNPUNCT.RPUNCT comma_punct_min & [ PUNCTACCURACY strictpunct ],
++        [ SIGNPUNCT.RPUNCT comma_punct_min & [ --OVERT-COMMA +, PUNCTACCURACY strictpunct ],
+           SYNSEM [ NONLOC contains-no-slash,
+             LOC [ CAT [ SUBJ < [ LOC #s ] >, VCOMP <>, UCOMPS <>,
+                         SUBCAT <! v2-comp-or-comp-synsem & [ LOC.CAT.HEAD.CFORM dass-cf ] !> ],
+@@ -856,3 +856,98 @@ cc-series-predicate-comma := cc-delimited & cc-series-predicate &
+ 
+ cc-series-predicate-marker := cc-extend-right & cc-series-predicate &
+  [ ARGS.FIRST.SYNSEM.LOC.CAT.HEAD cc-medial-start ].
++
++;;; 2026-12-15. A second wh modifier asks about the SAME event.
++;;; The conjunction relates two questions. Only the overt predicate
++;;; introduces participants, tense, polarity and event identity.
++wh-modifier-synsem := complete-mod-adv-synsem & wh-syn.
++wh-tail-head := head & [ --WH-LINK conjunction_rel, --WH-HOST event ].
++wh-tail-adv-head := wh-tail-head.
++wh-tail-pp-head := wh-tail-head.
++wh-tail-rule := unheaded-binary-rule & no-commapair-binary-rule-type &
++ collect-2-liszt & got-no-rpunct-msgpred-rule-type &
++ [ SYNSEM [ LOC [ CAT.HEAD wh-tail-head & [ --WH-LINK #c, --WH-HOST #e ],
++                  COORD na, CONT.HOOK._LTOPS <! !> ],
++            PUNCT.--LEFT_SISTER_RPUNCT #left, LEX -, QUE <! !>, V2 non_v2 ],
++   ARGS < [ SIGNPUNCT.RPUNCT no_punct_min & [ --OVERT-COMMA -, PUNCTACCURACY strictpunct ],
++            SYNSEM [ LEX +, PUNCT.--LEFT_SISTER_RPUNCT #left,
++                     LOC [ CAT.HEAD coord-head & [ COORDFORM und-coord ],
++                           CONT [ KEY #c & [ R-INDEX #q, R-HNDL #h ],
++                                  RELS <! #c !> ] ] ] ],
++          [ KEY-ARG +, SYNSEM saturated-synsem &
++            [ NONLOC contains-no-slash & [ REL <! !> ], QUE [ LIST *cons*, LAST *null* ],
++              LOC [ CAT.HEAD.MOD.LOC.CAT.HEAD verb-head,
++                    CONT.KEY [ LBL #h, ARG0 #q & event, ARG1 #e & event ] ] ] ] > ].
++
++wh-followup-rule := unheaded-binary-rule & no-commapair-binary-rule-type &
++ collect-2-liszt & get-rpunct-msgpred-rule-type &
++ [ SYNSEM complete-comp-fin-verb-synsem &
++    [ LPER #l, RPER +, V2 v2, PHRASE +, LEX -, QUE <! !>,
++      LOC [ CAT.HEAD initial_+_fin-verb-head, COORD +, SGF sgf-lor-lee-,
++            ADJUNCTION unmodifiable,
++            ANC anc-inher & [ SELF <! !>, ACTIVE <! !>, INERT <! !> ],
++            CONT [ KEY #c, HOOK [ INDEX #i & event & [ SF ques ],
++                                  LTOP #top, _LTOPS <! !> ] ] ] ],
++   SIGNPUNCT.RPUNCT qmark_or_excl_mark_min & [ MSGPRED punct-ques ],
++   ARGS < wh-h-rule-type &
++          [ SIGNPUNCT.RPUNCT comma_or_no_punct_min & [ PUNCTACCURACY strictpunct ],
++            SYNSEM [ LPER #l, LOC.CONT.HOOK [ INDEX #e, LTOP #h ] ] ],
++          [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD wh-tail-head &
++            [ --WH-HOST #e, --WH-LINK #c & [ ARG0 #i, LBL #top, L-INDEX #e, L-HNDL #h ] ] ] > ].
++
++;;; Cross-category conjuncts share the event they modify, never
++;;; their case, QUE index or syntactic category.
++wh-mixed-rule := unheaded-binary-rule & collect-2-liszt &
++ no-commapair-binary-rule-type & got-no-rpunct-msgpred-rule-type &
++ [ SYNSEM wh-modifier-synsem &
++     [ LEX -, V2 non_v2, LPER #l, RPER #r,
++       LOC [ CAT.HEAD.MOD verb-synsem, COORD +,
++             CONT [ KEY #c, HOOK [ INDEX #i, LTOP #h, XARG #e, _LTOPS <! !> ],
++                    MODCONT isect-modcont & [ HOOK [ INDEX #e, LTOP #h ] ] ] ] ],
++   ARGS < [ SIGNPUNCT.RPUNCT no_punct_min & [ --OVERT-COMMA -, PUNCTACCURACY strictpunct ],
++            SYNSEM saturated-synsem &
++              [ LPER #l, NONLOC contains-no-slash & [ REL <! !> ],
++                QUE [ LIST *cons*, LAST *null* ],
++                LOC [ COORD -, CAT.HEAD.MOD.LOC.CAT.HEAD verb-head,
++                      CONT.KEY [ ARG0 #a & event, ARG1 #e, LBL #ha ] ] ] ],
++          [ KEY-ARG +, SYNSEM [ RPER #r, LOC.CAT.HEAD wh-tail-head &
++              [ --WH-HOST #e, --WH-LINK #c & [ LBL #h, ARG0 #i, L-INDEX #a, L-HNDL #ha ] ] ] ] > ].
++
++;;; Right branching. Only a coordinated tail can receive a list prefix.
++wh-series-rule := unheaded-binary-rule & collect-constr-2-liszt &
++ inher-punctpair-binary-rule-type & inher-left-sister-pnctpr-binary-rule-type &
++ got-no-rpunct-msgpred-rule-type &
++ [ SYNSEM wh-modifier-synsem &
++     [ LPER #l, RPER #r, LEX -, PHRASE +, V2 non_v2,
++       LOC [ CAT.HEAD.MOD verb-synsem, COORD +, ANC anc-inher &
++              [ SELF <! !>, ACTIVE <! !>, INERT <! !> ],
++              CONT [ KEY #c, MODCONT isect-modcont & [ HOOK [ INDEX #x, LTOP #h ] ],
++                     HOOK [ INDEX #i, XARG #x, LTOP #h, _LTOPS <! !> ] ] ] ],
++   C-CONT [ RELS <! #c & conjunction_rel &
++     [ PRED "implicit_coord_rel", ARG0 #i & event, LBL #h, L-INDEX #a,
++       R-INDEX #b, L-HNDL #ha, R-HNDL #hb ] !>, HCONS <! !> ],
++   ARGS < [ SIGNPUNCT.RPUNCT comma_punct_min & [ --OVERT-COMMA +, PUNCTACCURACY strictpunct ],
++            SYNSEM saturated-synsem &
++             [ LPER #l, NONLOC contains-no-slash & [ REL <! !> ],
++               QUE [ LIST *cons*, LAST *null* ],
++               LOC [ CAT.HEAD [ MOD.LOC.CAT.HEAD verb-head, PRD - ], COORD -,
++                     CONT.KEY [ ARG0 #a, ARG1 #x & event, LBL #ha ] ] ] ],
++          [ KEY-ARG +, SYNSEM [ RPER #r, QUE [ LIST *cons*, LAST *null* ],
++            LOC [ CAT.HEAD adv-head, COORD +, CONT.KEY conjunction_rel, CONT.HOOK [ INDEX #b, XARG #x, LTOP #hb ] ] ] ] > ].
++
++wh-time-head := possib-sent-final-head.
++wh-time-synsem := wh-pron-synsem-sem & wh-syn.
++wh-time-lex := adv-morph &
++ [ SYNSEM wh-time-synsem &
++    [ LOC [ CAT.HEAD wh-time-head, CONT.ALTKEY.PRED "time_rel" ] ] ].
++wh-boundary-rule := unheaded-binary-rule & collect-2-liszt &
++ no-commapair-binary-rule-type & got-no-rpunct-msgpred-rule-type &
++ [ SYNSEM wh-modifier-synsem &
++   [ LEX -, V2 non_v2, LPER #l, RPER #r,
++     LOC [ CAT.HEAD.MOD verb-synsem, COORD -,
++       CONT [ KEY #rel, HOOK [ INDEX #q, LTOP #h, XARG #e, _LTOPS <! !> ],
++              MODCONT isect-modcont & [ HOOK [ INDEX #e, LTOP #h ] ] ] ] ],
++   ARGS < [ SIGNPUNCT.RPUNCT no_punct_min & [ --OVERT-COMMA -, PUNCTACCURACY strictpunct ],
++            SYNSEM [ LEX +, LPER #l, LOC [ CAT.HEAD prep-head,
++               CONT.KEY #rel & wh-boundary-rel & [ ARG0 #q, LBL #h, ARG1 #e & event, ARG2 #t ] ] ] ],
++          [ KEY-ARG +, SYNSEM [ RPER #r, LOC [ CAT.HEAD wh-time-head, CONT.HOOK.INDEX #t ] ] ] > ].
+diff --git a/coord-ellipsis.tdl b/coord-ellipsis.tdl
+index c6d3648..7c7cb9c 100644
+--- a/coord-ellipsis.tdl
++++ b/coord-ellipsis.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*-
+-;;; Nicolai Kilian, 2026-12-13, independent GG fork.
++;;; Nicolai Kilian, 2026-12-15, independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ remnant-und := cc-open & [ ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.COORDFORM und-coord ].
+@@ -131,3 +131,16 @@ series-perfect := cc-aux-series.
+ series-predicate-comma := cc-series-predicate-comma.
+ series-predicate := cc-series-predicate-marker.
+ series-object := cc-object-series.
++
++wh-tail-adv := wh-tail-rule & [ SYNSEM.LOC.CAT.HEAD wh-tail-adv-head ] & [ ARGS < [], [ SYNSEM.LOC.CAT.HEAD adv-head ] > ].
++wh-tail-pp := wh-tail-rule & [ SYNSEM.LOC.CAT.HEAD wh-tail-pp-head ] & [ ARGS < [], [ SYNSEM.LOC.CAT.HEAD prep-head & [ PRD - ] ] > ].
++wh-followup := wh-followup-rule.
++wh-tail-ap := wh-tail-rule & [ ARGS < [], [ SYNSEM.LOC.CAT.HEAD adj-head & [ PRD - ] ] > ].
++
++wh-series := wh-series-rule.
++wh-boundary := wh-boundary-rule.
++
++wh-adv-pp := wh-mixed-rule &
++ [ ARGS < [ SYNSEM.LOC.CAT.HEAD adv-head ], [ SYNSEM.LOC.CAT.HEAD wh-tail-pp-head ] > ].
++wh-pp-adv := wh-mixed-rule &
++ [ ARGS < [ SYNSEM.LOC.CAT.HEAD prep-head & [ PRD - ] ], [ SYNSEM.LOC.CAT.HEAD wh-tail-adv-head ] > ].
+diff --git a/lex-rule-types.tdl b/lex-rule-types.tdl
+index 3c57809..7afb62e 100644
+--- a/lex-rule-types.tdl
++++ b/lex-rule-types.tdl
+@@ -2770,7 +2770,7 @@ punctuation_semicol_rule := punctuation_suffix_rule &
+ 
+ super_basic_comma_rule := basic_punctuation_rule &
+   [ SIGNPUNCT [ LPUNCT #lpunct,
+-                RPUNCT comma_punct_min,
++                RPUNCT comma_punct_min & [ --OVERT-COMMA + ],
+ 		PAIRED no_ppair_min,
+ 		PAREN #paren,
+ 		--COORDPAIRED no_ppair_min,
+diff --git a/lexicon.tdl b/lexicon.tdl
+index aca526c..e6fc369 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -504069,3 +504069,6 @@ stimmts-q-tag := q-tag-le &
+    SYNSEM [ LKEYS [ KEYREL "q-tag", KEYTAG "stimmt's", MCLASS pclass ],
+             LOC.CONT.HOOK.INDEX.SF pol-ques ],
+    TOKENS.+LIST *native-trait-list* & [ FIRST.+FORM "stimmt's?" ] ].
++
++wann-time := wh-time-lex &
++ [ MORPH.LIST.FIRST.STEM < "wann" >, TOKENS.+LIST *native-trait-list* ].
+diff --git a/parse-nodes.tdl b/parse-nodes.tdl
+index 14c527e..582c190 100644
+--- a/parse-nodes.tdl
++++ b/parse-nodes.tdl
+@@ -1,6 +1,6 @@
+ ;; -*- Mode: TDL; Coding: utf-8 -*- 
+ 
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ ;;; Authors: 
+ ;;; 1997-2000 Walter Kasper & Stefan Müller
+@@ -18,6 +18,9 @@ slash := meta &
+ 
+ 
+ 
++wh-tail-label := label-sign & [ SYNSEM.LOC.CAT.HEAD wh-tail-head, LABEL-NAME "WH-ELL" ].
++wh-time-label := label-sign & [ SYNSEM.LOC.CAT.HEAD wh-time-head, LABEL-NAME "ADV" ].
++
+ parallel-label := label-sign &
+  [ SYNSEM.LOC.CAT.HEAD cc-head, LABEL-NAME "COORD-ELL" ].
+ 
+diff --git a/schemata.tdl b/schemata.tdl
+index f7241ed..4c4df97 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -573,7 +573,10 @@ recursive-ev-coord-no_tense :=
+ 			     ARGS <[SYNSEM.LOC.CONT.HOOK.INDEX [E.TENSE no_tense]],
+ 				   [SYNSEM.LOC.CONT.HOOK.INDEX [E.TENSE no_tense]]>].
+ 
++;;; Untensed modifier lists cannot obtain question status from just
++;;; one member. The wh-series rule checks each open value locally.
+ recursive-ev-coord-none :=
++                            [ SYNSEM.QUE <! !> ] &
+ 			    recursive-ev-coord-punct-rule-type & 
+ 			    [SYNSEM.LOC.CONT.HOOK.INDEX [E.TENSE none],
+ 			     ARGS <[SYNSEM.LOC.CONT.HOOK.INDEX [E.TENSE none]],
+diff --git a/sem-types.tdl b/sem-types.tdl
+index 33e050a..ce4f918 100644
+--- a/sem-types.tdl
++++ b/sem-types.tdl
+@@ -1,6 +1,6 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+ 
+-;;; Modified by Nicolai Kilian on 2026-12-14 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -145,7 +145,8 @@ prozent_rel := currency_rel  & [pred "_prozent_n_rel"].
+ 
+ a_rel :=  prep-mod-rel & [pred "_à_p_rel"].
+ 
+-ab_rel :=  prep-mod-rel & [pred "_ab_p_rel"].
++wh-boundary-rel := prep-mod-rel.
++ab_rel :=  wh-boundary-rel & [pred "_ab_p_rel"].
+ 
+ abseits_prep_rel :=  prep-mod-rel & [pred "_abseits_p_rel"].
+ 
+@@ -188,7 +189,7 @@ bezueglich_rel :=  prep-mod-rel & [pred "_bezüglich_p_rel"].
+ 
+ binnen_rel :=  prep-mod-rel & [pred "_binnen_p_rel"].
+ 
+-bis_rel :=  prep-mod-rel & [pred "_bis_p_rel"].
++bis_rel :=  wh-boundary-rel & [pred "_bis_p_rel"].
+ 
+ drinnen_rel :=  prep-mod-rel & [pred "_drinnen_p_rel"].
+ 
+@@ -257,7 +258,7 @@ pro_rel :=  prep-mod-rel & [pred "_pro_p_rel"].
+ 
+ samt_rel :=  prep-mod-rel & [pred "_samt_p_rel"].
+ 
+-seit_rel :=  prep-mod-rel & [pred "_seit_p_rel"].
++seit_rel :=  wh-boundary-rel & [pred "_seit_p_rel"].
+ 
+ seitens_rel :=  prep-mod-rel & [pred "_seitens_p_rel"].
+ 
+diff --git a/synsem-types.tdl b/synsem-types.tdl
+index a134464..0b1cf20 100644
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -462,7 +462,7 @@ infpunct := infpunct_min1 & [ --LEFT_INFCOMMA basic_punct_mark_min ].
+ 
+ basic_no_sign_punct := signpunct & 
+ 		       [ LPUNCT advers_comma_punct_min,
+-			 RPUNCT no_punct_min,
++			 RPUNCT no_punct_min & [ --OVERT-COMMA - ],
+ 			 PAIRED ppair_min,
+ 			 PUNCTPAIR no_ppair_min,
+ 			 PAREN advers_comma_punct_min,
+@@ -476,7 +476,7 @@ no_sign_punct := basic_no_sign_punct & punctswitch.
+ pp-junction := *avm* & [ --LOCAL-SITE bool, --PP-NONLOCAL bool ].
+ pp-contiguous := pp-junction & [ --LOCAL-SITE #s, --PP-NONLOCAL #s ].
+ 
+-basic_punct_mark_min := *avm* & [ --COORD-SEP bool, --PP-JUNCTION *top* ].
++basic_punct_mark_min := *avm* & [ --OVERT-COMMA bool, --COORD-SEP bool, --PP-JUNCTION *top* ].
+ 
+ basic_punct_mark_min1 := basic_punct_mark_min &
+ 			 [ PUNCTACCURACY punctaccuracy ].
+diff --git a/Version.lisp b/Version.lisp
+index 88a2daa..d8a1262 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -5,2 +5,2 @@
+
+-(defparameter *grammar-version* "GG (1323)")
++(defparameter *grammar-version* "GG (1324)")

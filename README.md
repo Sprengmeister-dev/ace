@@ -1,8 +1,8 @@
 # ACE 0.9.34 for Apple Silicon
 
-This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. The independent [GG 1323 grammar](https://github.com/Sprengmeister-dev/gg/tree/gg-1323) is available as a separate source release.
+This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. The independent [GG 1324 grammar](https://github.com/Sprengmeister-dev/gg/tree/gg-1324) is available as a separate source release.
 
-**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The twenty-four GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
+**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The twenty-five GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
 
 ## Build and test
 
@@ -11,7 +11,7 @@ Use a native arm64 shell with Xcode Command Line Tools, Homebrew and Python 3. R
 ```sh
 brew install gcc@14 boost
 ./apple-silicon/build.sh
-git clone --depth 1 --branch gg-1323 https://github.com/Sprengmeister-dev/gg.git build/gg
+git clone --depth 1 --branch gg-1324 https://github.com/Sprengmeister-dev/gg.git build/gg
 python3 explorer/passive.py build/gg/lexicon.tdl
 build/ace -g build/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
@@ -20,7 +20,7 @@ python3 apple-silicon/test.py --benchmark
 
 The build downloads REPP 0.2.2 over HTTPS and checks its SHA-256 digest. To build offline, place the archive at `build/repp.tgz` first. The legacy C sources require permissive GNU C flags and emit warnings. The build uses a fresh copy of the source for each run. Temporary sources and binaries stay under `build/`.
 
-The GG 1323 tag includes patches 1–24. No additional patches are needed. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
+The GG 1324 tag includes patches 1–25. No additional patches are needed. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
 
 ### Alternative build from GG 1311
 
@@ -53,6 +53,7 @@ patch -p1 -d build/gg < apple-silicon/gg-questions.patch
 patch -p1 -d build/gg < apple-silicon/gg-attachment.patch
 patch -p1 -d build/gg < apple-silicon/gg-garden.patch
 patch -p1 -d build/gg < apple-silicon/gg-secondary.patch
+patch -p1 -d build/gg < apple-silicon/gg-wh-coordination.patch
 ```
 
 The label patch sets `recursive-label-path-in-label := SYNSEM LOC.` in `ace/config.tdl`. ACE otherwise looks under `SYNSEM LOCAL` when labeling the gap after the slash. Skip the patch if the setting already exists. Recompile the image after changing the configuration.
@@ -61,7 +62,7 @@ The four variadic calls to walk_dg in transfer.c now use pointer-sized null term
 
 ## Regression check and profiling
 
-The six sentences in [gg.txt](apple-silicon/gg.txt) yield 29 readings with GG 1323. In *Ich glaube, dass er morgen kommt.* the temporal modifier now has one derivation. The benchmark reports the median of seven warm runs after one warm-up, with semantic output redirected to the null device.
+The six sentences in [gg.txt](apple-silicon/gg.txt) yield 29 readings with GG 1324. In *Ich glaube, dass er morgen kommt.* the temporal modifier now has one derivation. The benchmark reports the median of seven warm runs after one warm-up, with semantic output redirected to the null device.
 
 ```sh
 ./apple-silicon/build.sh --profile
@@ -104,6 +105,8 @@ The [tenth grammar patch](apple-silicon/gg-swiss.patch) adds Swiss spelling alte
 [Patch 23](apple-silicon/gg-garden.patch) extends local PP attachment and separates short D-relative answers from ordinary roots. The optional ACE setting `fallback-parsing-roots` defers these answers until no ordinary analysis survives unpacking. Use `-r fragment-d-relative` to inspect them separately. Explicit roots override this preference.
 
 The Explorer switch **Nur Sätze / Sentences only** limits ACE to `utterance-v-scnd utterance-turn-seq utterance-coord`, including for feature requests. It is off by default and saved in the browser. Standalone phrases and dependent questions are excluded when enabled. See [the tests](explorer/test_fragments.py).
+
+[Patch 25](apple-silicon/gg-wh-coordination.patch) links a reduced follow-up question to the overt event (see the [study and tests](https://github.com/Sprengmeister-dev/gg/blob/gg-1324/docs/wh-coordination.md)), as in *Wann schläft er, und wo?* It also licenses comma-separated question lists and mixed adverbial and prepositional questions. The Explorer connects the understood verb to the remnant and shows the open values on the same event card.
 
 The Explorer uses the variable bound by each question word to distinguish time, location, reason, manner, degree, origin and destination. For example, *Wann hast du ihn gestern gesehen?* asks for a time even though *gestern* already restricts the answer to a day.
 
