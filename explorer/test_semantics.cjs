@@ -62,7 +62,24 @@ const sequences=[
 const judge='Dem Ingenieur ist nichts zu schwer.', personal='Das ist mir allzu teuer.',plainDegree='Nichts ist zu schwer.';
 const proverb='Wer nicht fragt, bleibt dumm.';
 const dinner='Ich esse heute Abend sehr viel Rotkraut.';
-const samples=[...examples,proverb,dinner,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const moods={
+ 'Er komme.':['subj1'],'Er käme.':['subj2'],'Er kommt.':['present'],
+ 'Er käme morgen.':['subj2'],'Er würde kommen.':['subj2 would'],
+ 'Er sei gekommen.':['subj1 perfect'],'Er wäre gekommen.':['subj2 past'],
+ 'Er habe geschlafen.':['subj1 perfect'],'Er hätte geschlafen.':['subj2 past'],
+ 'Er werde schlafen.':['subj1 futureI'],'Er werde geschlafen haben.':['subj1 futurePerfect'],
+ 'Er würde gekommen sein.':['subj2 would perfect'],
+ 'Er werde gesehen.':['passive subj1'],'Er würde gesehen werden.':['passive subj2 would'],
+ 'Er sei müde.':['subj1'],'Er wäre in Berlin.':['subj2'],
+ 'Er könne kommen.':['subj1',''],'Er könnte kommen.':['subj2',''],
+ 'Er sagte, dass er müde sei.':['past','subj1'],
+ 'Er sagt, dass er komme.':['present','subj1'],
+ 'Er sagte, dass er käme.':['past','subj2'],
+ 'Er gehe und sie käme.':['subj1','subj2'],
+ 'Wenn er Zeit hätte, würde er kommen.':['subj2 would','subj2'],
+ 'Ich komme.':['present'],'Wir kommen.':['present'],'Er machte das.':['past']
+};
+const samples=[...examples,...Object.keys(moods),proverb,dinner,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -261,6 +278,23 @@ assert.equal(model(negative).cards[0].action.children[0].kind,'negative');
 assert.equal(model(where).force,'Frage');
 const badges=html=>Array.from(html.matchAll(/data-badge="(\w+)"[^>]*><svg aria-hidden="true".*?<\/svg>([^<]+)</g),
   ([,kind,label])=>[kind,label]);
+for(const [sentence,expected] of Object.entries(moods)){
+ const readings=data.get(sentence);
+ assert.ok(readings.length,sentence);
+ for(const m of readings){
+  const map=app.meaningMap(m);
+  assert.deepEqual(Array.from(map.cards,c=>c.features.join(' ')),expected,sentence);
+  const labels=badges(app.meaningTitle(map)+app.meaningDiagram(map)).filter(([key])=>key.startsWith('subj'));
+  const wanted=expected.join(' ').split(' ').filter(key=>key.startsWith('subj'));
+  assert.deepEqual(labels,wanted.map(key=>[key,key==='subj1'?'Konjunktiv I':'Konjunktiv II']),sentence);
+  for(const {v,features} of map.cards){
+   const html=app.meaningRelation(v,m);
+   assert.equal(html.includes('Konjunktiv'),features.some(key=>key.startsWith('subj')),sentence);
+  }
+ }
+}
+assert.deepEqual(Array.from(app.subjunctiveFeatures('TENSE: pres MOOD: indicative+subjunctive')),[]);
+assert.deepEqual(Array.from(app.subjunctiveFeatures('MOOD: subjunctive')),['subjunctive']);
 assert.deepEqual(badges(app.meaningTitle(model(passive))),
   [['prop','Aussage'],['passive','Passiv'],['present','Gegenwart']]);
 assert.deepEqual(data.get(future).map((_,i)=>pp(future,i).attachment.target).sort(),['die Frau','sehen']);
@@ -407,6 +441,8 @@ checkRequested(both,['Time','Location']);
 assert.match(model(appointment).heading,/time/);
 assert.match(model(nested).heading,/parts/);
 assert.equal(model(tag).force,'Tag question');
+assert.match(app.meaningTitle(model('Er komme.')),/Subjunctive I</);
+assert.match(app.meaningTitle(model('Er käme.')),/Subjunctive II</);
 assert.deepEqual(badges(app.meaningTitle(model(future))),[['ques','Question'],['future','Future']]);
 assert.deepEqual(badges(app.meaningTitle(model(pluperfect))),[['prop','Statement'],['pastPerfect','Past perfect']]);
 assert.match(app.typeHint('fut'),/Future/);

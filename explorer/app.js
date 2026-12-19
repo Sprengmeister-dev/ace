@@ -21,6 +21,10 @@ document.querySelectorAll('[data-icon]').forEach(b=>{
 const examples=[
  'Der Mann sieht die Frau mit dem Fernglas.',
  'Der Hund schläft.',
+ 'Er komme.',
+ 'Er käme morgen.',
+ 'Er sagte, dass er müde sei.',
+ 'Wenn er Zeit hätte, würde er kommen.',
  'Er sah es immer noch nicht ein.',
  'Die Bank ist alt.',
  'Was hast du gesagt?',
@@ -98,6 +102,7 @@ function showDiagnostic(){
             'ACE cannot find a matching entry for “'+word+'” here. Check the spelling and inflection. The grammar may also be missing an entry.'),
   coverage:L('Für einen Teil der Eingabe findet ACE keine passende Wortanalyse. Prüfe ungewöhnliche Schreibweisen und zusammengesetzte Wörter.',
              'ACE could not analyze part of the input as words. Check unusual spellings and compounds.'),
+  caseEnd:L('Prüfe die Großschreibung am Satzanfang und das Satzzeichen am Ende.','Check the initial capital and final punctuation.'),
   case:L('Es könnte an der Groß- und Kleinschreibung liegen.','Capitalization may be the issue.'),
   spelling:L('Im DE-Modus könnte hier ein ß nötig sein. Für Schweizer Schreibweisen kannst du CH wählen.',
              'In DE mode this word may need ß. Select CH for Swiss spelling.'),

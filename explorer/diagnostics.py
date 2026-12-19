@@ -37,7 +37,11 @@ def edits(sentence, strict_case, spelling):
         for mark in '.?!':
             yield 'end', sentence + mark
     if strict_case and sentence[0].islower():
-        yield 'case', sentence[0].upper() + sentence[1:]
+        capitalized = sentence[0].upper() + sentence[1:]
+        yield 'case', capitalized
+        if sentence[-1].isalnum():
+            for mark in '.?!':
+                yield 'caseEnd', capitalized + mark
     for m in words:
         w = m[0]
         match = JOIN.match(w) if w[0].isupper() else None

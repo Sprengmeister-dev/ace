@@ -400,6 +400,22 @@ function clauseSpans(tree,chars){
  return spans;
 }
 
+// GG projects the finite form onto its own event, including through
+// auxiliaries. A missing MOOD (syncretism) never establishes a subjunctive.
+function subjunctiveFeatures(props=''){
+ if(!/(?:^| )MOOD: subjunctive(?: |$)/.test(props))return [];
+ const tense=props.match(/(?:^| )TENSE: (\S+)/)?.[1];
+ const perfect=/(?:^| )PERF: \+(?: |$)/.test(props);
+ switch(tense){
+  case 'pres':return perfect?['subj1','perfect']:['subj1'];
+  case 'fut':return ['subj1',perfect?'futurePerfect':'futureI'];
+  // The preterite stem of käme does not place the event in the past.
+  case 'past':case 'pst':return perfect?['subj2','past']:['subj2'];
+  case 'cond':return perfect?['subj2','would','perfect']:['subj2','would'];
+  default:return ['subjunctive'];
+ }
+}
+
 // Traverse handles through negation, qeq and coordination. Keep the path
 // available as evidence. No anaphora or semantic role is inferred by proximity.
 function semanticGraph(m){
@@ -422,6 +438,9 @@ function semanticGraph(m){
  const measured=new Set(rels.filter(r=>r.name==='measure_rel'&&open.has(r.ARG2)).map(r=>r.ARG1));
  const events=rels.filter(r=>r.pos==='v'||(!(verbIds.has(r.ARG1)&&(open.has(r.ARG2)||measured.has(r.ARG0)))&&(
    r.name==='unspec_loc_rel'||
+   // A copula with a predicative PP can leave only the preposition
+   // carrying the finite event (e.g. „Er wäre in Berlin.“).
+   (r.pos==='p'&&/^x/.test(r.ARG1)&&/\bTENSE: (pres|past|fut|cond)\b/.test(m.props.get(r.ARG0)))||
    (r.pos==='a'&&!neg(r)&&(indices.has(r.ARG0)||
      (labels.has(r.LBL)&&/^x/.test(r.ARG1)&&!rels.some(n=>n.pos==='n'&&n.LBL===r.LBL&&n.ARG0===r.ARG1)))))));
  const byIndex=id=>events.find(r=>r.ARG0===id);
@@ -654,6 +673,7 @@ function meaningMap(m,{withLedger=true}={}){
   if(passiveOf(v)&&n===1)return L('Von wem?','By whom?');
   if(passiveOf(v)?.ARG2===v['ARG'+n])return L('Wer oder was?','Who or what?');
   if((v.frame.startsWith('modal')||v.frame.startsWith('result-'))&&n===1)return actor;
+  if(v.pos==='p')return n===1?actor:L('Bezugspunkt','Reference point');
   if(v.pos==='a'||v.name==='unspec_loc_rel')return L('Worum geht es?','What is described?');
   // GG orders individual arguments before clausal handles in some frames
   // (e.g. erzählen_n-h-d has ARG2 = recipient, ARG3 = content).
@@ -765,6 +785,7 @@ function meaningMap(m,{withLedger=true}={}){
    requested?requested.tip:
    v.estimated?L('Die Wortart ist geschätzt. ACE nutzt dafür einen allgemeinen Lexikoneintrag.',
      'The part of speech is predicted. ACE uses a generic lexical entry here.'):
+   v.pos==='p'?L('Die Präposition setzt die beiden Ausdrücke zueinander in Beziehung.','The preposition relates the two expressions.'):
    adj?L('Dieses Wort beschreibt eine Eigenschaft.','This word describes a property.'):
    gloss?L('„'+lemma+'“ bedeutet hier „'+gloss.gloss()+'“.','Here “'+lemma+'” means “'+gloss.gloss()+'”.'):
    L('Das Verb '+quote(name)+' verbindet die Beteiligten. Seine Grundform ist '+quote(lemma)+'.',
@@ -822,7 +843,9 @@ function meaningMap(m,{withLedger=true}={}){
   const features=[];
   if(passive&&attr(v.ARG0,'--PSV')==='apsv')features.push('passive');
   const tense=attr(v.ARG0,'TENSE'), perfect=attr(v.ARG0,'PERF')==='+';
-  if(tense==='fut')features.push(perfect?'futurePerfect':'future');
+  const mood=subjunctiveFeatures(props.get(v.ARG0));
+  if(mood.length)features.push(...mood);
+  else if(tense==='fut')features.push(perfect?'futurePerfect':'future');
   else if(perfect)features.push(['past','pst'].includes(tense)?'pastPerfect':'perfect');
   else if(tense==='pres')features.push('present');
   else if(['past','pst'].includes(tense))features.push('past');
@@ -839,7 +862,7 @@ function meaningMap(m,{withLedger=true}={}){
   return anchors.filter(a=>a.id===id).sort((a,b)=>
    Number(b.ref.LBL===r.LBL)-Number(a.ref.LBL===r.LBL)||Math.abs(a.ref.a-r.a)-Math.abs(b.ref.a-r.a))[0];
  }
- const pending=new Set(rels.filter(r=>r.pos==='p'&&r.frame!=='sel'&&r.word&&!questions.has(r)));
+ const pending=new Set(rels.filter(r=>r.pos==='p'&&r.frame!=='sel'&&r.word&&!questions.has(r)&&!events.includes(r)));
  for(let previous=-1;pending.size&&pending.size!==previous;){
   previous=pending.size;
   for(const r of pending){
@@ -1180,6 +1203,11 @@ let semanticMode='simple';
 const selectedMeaning=new WeakMap();
 // Keep the artwork independent of language. Each path uses a 24-unit grid.
 const meaningBadges={
+ subj1:['Konjunktiv I','Subjunctive I','M4 5h16v12H9l-5 4zM10 8h4m-2 0v6m-2 0h4'],
+ subj2:['Konjunktiv II','Subjunctive II','M4 5h16v12H9l-5 4zM8 8h8m-6 0v6m4-6v6m-6 0h8'],
+ subjunctive:['Konjunktiv','Subjunctive','M4 5h16v12H9l-5 4zM8 11h8'],
+ would:['würde-Form','würde construction','M3 7l4 10 5-10 5 10 4-10'],
+ futureI:['Futur I','Future I','M21 5v5h-5m4.6 0A9 9 0 1 0 20 16M12 7v5l3 2'],
  ques:['Frage','Question','M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1.3-4.5A9 9 0 1 1 21 11.5ZM9.4 8.9a2.7 2.7 0 1 1 4.1 2.3c-1 .6-1.5 1-1.5 2M12 16.3h.01'],
  prop:['Aussage','Statement','M7 3.5h10a4.5 4.5 0 0 1 4.5 4.5v6a4.5 4.5 0 0 1-4.5 4.5H9L4 22v-4.6A4.5 4.5 0 0 1 2.5 14V8A4.5 4.5 0 0 1 7 3.5ZM7.5 9h9m-9 4h6'],
  surprise:['Überraschung','Surprise','M10 3l2.3 6.7L19 12l-6.7 2.3L10 21l-2.3-6.7L1 12l6.7-2.3ZM19 2v6m-3-3h6m-2 11v5m-2.5-2.5h5'],
@@ -1287,7 +1315,8 @@ function meaningEvidence(node,m){
 }
 
 function meaningRelation(r,m,ids=[]){
- return '<div class="rel"><span class="word" lang="de">'+esc(r.word||'–')+'</span><code tabindex="0" data-term="PRED">'+esc(r.name)+'</code><div class="args">'+
+ const mood=subjunctiveFeatures(m.props.get(r.ARG0));
+ return '<div class="rel"><span class="word" lang="de">'+esc(r.word||'–')+'</span><code tabindex="0" data-term="PRED">'+esc(r.name)+'</code>'+(mood.length?meaningBadge(mood[0]):'')+'<div class="args">'+
    r.args.map(([k,v])=>'<button class="arg'+(ids.includes(v)?' mark':'')+'" data-v="'+esc(v)+'" data-props="'+esc(m.props.get(v)||'')+'" data-term="'+esc(k)+'">'+esc(k+' '+v)+'</button>').join('')+'</div></div>';
 }
 
