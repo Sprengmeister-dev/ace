@@ -1,4 +1,4 @@
-"""Integration tests with a locally built ACE and the German GG 1326 image."""
+"""Integration tests with a locally built ACE and the German GG 1327 image."""
 import re
 import unittest
 from server import HERE, parse

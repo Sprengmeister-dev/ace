@@ -1,0 +1,1269 @@
+GG 1327 | 28 | Lexical coverage, numeric compounds and particle order
+Modified by Nicolai Kilian on 2026-12-19.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index 9aaafd7..39ba8fe 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -1,6 +1,6 @@
+ ;;; -*- Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1326)")
++(defparameter *grammar-version* "GG (1327)")
+diff --git a/common.tdl b/common.tdl
+index b2db17c..1a5ac1d 100644
+--- a/common.tdl
++++ b/common.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ 
+@@ -117,6 +117,7 @@
+ :begin :instance :status lex-entry.
+ ;:include "tiger.tdl".
+ :include "lexicon.tdl".
++:include "supplement.tdl".
+ :include "wiktionary.tdl".
+ :include "quoted-lex.tdl".
+ :include "GG.main.new.tdl".
+diff --git a/lexicon.tdl b/lexicon.tdl
+index e9e8b16..bfc2745 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -1,4 +1,4 @@
+-;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ Collage-Station-ne := proper-noun-name-le &
+  [ MORPH.LIST.FIRST.STEM < "College-", "Station"  >,
+@@ -175435,13 +175435,13 @@ gralsburg-ne := proper-noun-le &
+                     KEYTAG "Gralsburg" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-gramm-n := count-noun-le &
++gramm-n := count-noun-mass-unit-le &
+  [ MORPH.LIST.FIRST.STEM < "Gramm" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-n,
+                     KEYREL "_gramm_n_rel",
+                     KEYSORT abstract,
+-                    MCLASS nclass-1_-u ],
++                    MCLASS nclass-2_-u_-e ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ grammatik-n := count-noun-le &
+@@ -226349,7 +226349,7 @@ kilogramm-tsnlp := count-noun-mass-unit-le &
+                     KEYAGR c-n-n,
+                     KEYREL "_kilogramm_n_rel",
+                     KEYSORT space_time,
+-                    MCLASS nclass-1_-u ],
++                    MCLASS nclass-2_-u_-e ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ kilometer-n := count-noun-mass-unit-le &
+diff --git a/punct-inflr.tdl b/punct-inflr.tdl
+index 91ccc6a..127e470 100644
+--- a/punct-inflr.tdl
++++ b/punct-inflr.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Coding: utf-8 -*-
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors:
+@@ -7,6 +7,10 @@
+ 
+ ;;; Copyright: DFKI GmbH
+ 
++punct_emoticon_orule :=
++%suffix (!. !.☺) (!. !.😉) (!. !.☹)
++punctuation_period_rule.
++
+ punct_ellipsis_orule :=
+ %suffix (!. !.…)
+ punctuation_period_rule.
+diff --git a/rpp/tokenizer.rpp b/rpp/tokenizer.rpp
+index b200541..6f7a225 100644
+--- a/rpp/tokenizer.rpp
++++ b/rpp/tokenizer.rpp
+@@ -1,5 +1,5 @@
+ ;;; -*- mode: fundamental; coding: utf-8; indent-tabs-mode: t; -*-
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;;
+@@ -81,6 +81,21 @@
+ ;; Normalize before quote processing separates the clitic.
+ !\b([Ss]timmt)’s\b			\1's
+ >wiki
++;; Preserve the spelling class of the host before final punctuation.
++!([[:alpha:]])([:;])$			\1 \2
++;; Only free-standing signs at the right edge. No parenthesis repair.
++! (:-?\))\.?$			 ☺
++! (;-?\))\.?$			 😉
++! (:-?\()\.?$			 ☹
++!([[:alpha:]])\.\.\.(?= |$)			\1 …
++!\b([Ff]and|[Gg]ibt|[Hh]at|[Gg]eht|[Ww]ar|[Ii]st|[Kk]ann|[Ss]ieht|[Bb]raucht) ?['’]s\b			\1 es
++!\b([0-9]+) ?(?:g)(?=[ .,;:!?)]|$)			\1 Gramm
++!\b([0-9]+) ?(?:kg)(?=[ .,;:!?)]|$)			\1 Kilogramm
++!\b([0-9]+) ?(?:qm|m²)(?=[ .,;:!?)]|$)			\1 Quadratmeter
++!\b([0-9]+) ?(?:cm)(?=[ .,;:!?)]|$)			\1 Zentimeter
++!\b([0-9]+) ?(?:km)(?=[ .,;:!?)]|$)			\1 Kilometer
++!\b([0-9]+) ?(?:mm)(?=[ .,;:!?)]|$)			\1 Millimeter
++!\b([0-9]+)-bit\b(?!-)			\1-Bit
+ 
+ ;;
+ ;; Final ellipses stay distinct from the full stop and from numeric ranges.
+diff --git a/rule-types.tdl b/rule-types.tdl
+index 66cb2f3..fd1b5bf 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -3558,7 +3558,10 @@ super-eps-rule :=
+ 
+ ;; syn_tense covers present+past and the tenseless imperative.
+ ;; Keep the separate particle extraction and third-construction rules.
+-eps-vc-rule-part :=
++eps-vc-rule-part := basic-eps-vc-rule-part &
++ [ SYNSEM.LOC.CAT [ HEAD.V1.CAT.SUBCAT.LIST #sc, SUBCAT.LIST #sc ] ].
++
++basic-eps-vc-rule-part :=
+ 		   inher-nonloc &
+ 		   inher-anc-unary &
+ 		   super-eps-rule &
+@@ -3567,13 +3570,12 @@ eps-vc-rule-part :=
+ 					      v1  fin-verb-local & 
+ 						       [ cat [ head [ aux #aux],
+ 							       subj #subj,
+-							       subcat.list #sc,
+ 							       vcomp  < #vcomp . #mom-vcomp >
+ 								    ]
+ 							     ],
+ 					      _v1-hd  #v1_hd
+ 						       ],
+-				       subcat.list #sc & *coh-2-no-sp-no-rel-synsem-list* ,
++				       subcat.list *coh-2-no-sp-no-rel-synsem-list* ,
+ 				       subj #subj & *coh-1-no-sp-list*,
+ 				       ucomps #uc,
+ 				       --ucomps <#hook>,
+diff --git a/schemata.tdl b/schemata.tdl
+index b99a739..2fdb62d 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -39,6 +39,11 @@ det-nbar := det-n1-head-rule-type &
+ 
+ empty-noun-modifier-rule :=
+   empty-noun-modifier-rule-type &
++  ;;; Ellipsis supplies an abstract nominal predicate (adj-noun-sem-rule).
++  ;;; Check the modifier's selection against it, just as with an overt
++  ;;; head. A modifier restricted to named_rel cannot head this ellipsis.
++  [ SYNSEM.LOC.CONT.KEY.PRED #nom-pred,
++    ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.MOD.LOC.CONT.KEY.PRED #nom-pred ] &
+   [
+     synsem fak-intr-det-ref-comp-nominal-synsem-syn & [ 
+            loc [ cat [ head #head & [
+@@ -669,6 +674,16 @@ eps-vcomp-1-nosubj := eps-vc-rule-s0-1+ &
+ eps-part_-vc := eps-vc-rule-part & [synsem.loc.cat [vcomp <>],
+ 			   args <[synsem.loc.cat.head._vc sp-form_-]>].
+ 
++;;; With separated particles complements attach from the right.
++;;; Reverse only two obligatory NP slots. Reentrancy preserves the
++;;; verb's original semantic role assignment and selection.
++eps-part-dat-acc := basic-eps-vc-rule-part &
++ [ SYNSEM.LOC.CAT [ VCOMP < >,
++                    HEAD.V1.CAT.SUBCAT.LIST < #dat, #acc >,
++                    SUBCAT.LIST < #acc & [ LOC.CAT [ HEAD noun-head & [ CAS struc-acc ], OPT - ] ],
++                                  #dat & [ LOC [ UNIAGR d-n-g, CAT [ HEAD noun-head, OPT - ] ] ] > ],
++   ARGS < [ SYNSEM.LOC.CAT.HEAD._VC sp-form_- ] > ].
++
+ eps-part_+vc-0 := eps-vc-rule-part & 
+ 		  [synsem.loc.cat [vcomp <prd-adj-or-non-fin-verb-synsem >
+ 					 ],
+diff --git a/supplement.tdl b/supplement.tdl
+new file mode 100644
+index 0000000..9f63ca6
+--- /dev/null
++++ b/supplement.tdl
+@@ -0,0 +1,759 @@
++;;; Additional reviewed German lexical signs. Nicolai Kilian, 2026-12-19.
++;;; SPDX-License-Identifier: LGPLLR
++;;; The class selects the argument structure. Particles are selected
++;;; independently of position and inflection, including in the zu form.
++
++supp-wedeln-i := intrans-nerg-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "wedel" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYFORM haben-auxf, KEYREL "_wedeln_v_n-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-dudeln-i := intrans-nerg-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "dudel" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYFORM haben-auxf, KEYREL "_dudeln_v_n-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-titeln-i := intrans-nerg-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "titel" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYFORM haben-auxf, KEYREL "_titeln_v_n-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-mutmaßen-h := np-scomp-v2-nerg-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "mutmaß" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPFORM dass-v2-cf, --COMPOPT -, KEYREL "_mutmaßen_v_n-h-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-ab-schleifen-a := trans-nerg-str-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "schleif" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, --VCOMPFORM ab-sp-form, --VCOMPKEY "_ab_x_sel_rel",
++                   KEYREL "_ab+schleifen_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-designen-a := trans-nerg-str-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "design" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, KEYREL "_designen_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_-g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-belauschen-a := actor-nonresult-le &
++ [ MORPH.LIST.FIRST.STEM < "belausch" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, KEYREL "_belauschen_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_-g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-beißen-a := trans-nerg-str-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "beiß" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, KEYREL "_beißen_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-entzünden-a := trans-nerg-str-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "entzünd" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, KEYREL "_entzünden_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_-g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-verzögern-a := trans-nerg-str-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "verzöger" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, KEYREL "_verzögern_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_-g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-dehydrieren-i := intrans-nerg-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "dehydrier" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYFORM haben-auxf, KEYREL "_dehydrieren_v_n-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_-g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-dehydrieren-a := trans-nerg-str-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "dehydrier" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, KEYREL "_dehydrieren_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_-g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-cracken-a := trans-nerg-str-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "crack" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, KEYREL "_cracken_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-rippen-a := trans-nerg-str-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "ripp" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, KEYREL "_rippen_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-reimen-r := intrans-refl-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "reim" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPAGR a-n-g, KEYREL "_reimen_v_n-refl-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-zusammen-reimen-rd := trans-refl-nerg-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "reim" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPAGR a-n-g, --COMPOPT -, --OCOMPAGR d-n-g, --VCOMPFORM zusammen-sp-form, --VCOMPKEY "_zusammen_x_sel_rel",
++                   KEYREL "_zusammen+reimen_v_n-a-drefl-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-weiter-versenden-a := trans-nerg-str-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "versend" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, --VCOMPFORM weiter-sp-form, --VCOMPKEY "_weiter_x_sel_rel",
++                   KEYREL "_weiter+versenden_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_-g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-an-nerven-a := trans-nerg-str-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "nerv" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, --VCOMPFORM an-sp-form, --VCOMPKEY "_an_x_sel_rel",
++                   KEYREL "_an+nerven_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-an-kämpfen-i := intrans-nerg-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "kämpf" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYFORM haben-auxf, --VCOMPFORM an-sp-form, --VCOMPKEY "_an_x_sel_rel",
++                   KEYREL "_an+kämpfen_v_n-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-hoch-spülen-a := trans-nerg-str-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "spül" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, --VCOMPFORM hoch-sp-form, --VCOMPKEY "_hoch_x_sel_rel",
++                   KEYREL "_hoch+spülen_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-leer-machen-a := trans-nerg-str-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "mach" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, --VCOMPFORM leer-sp-form, --VCOMPKEY "_leer_x_sel_rel",
++                   KEYREL "_leer+machen_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-frei-rubbeln-a := trans-nerg-str-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "rubbel" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, --VCOMPFORM frei-sp-form, --VCOMPKEY "_frei_x_sel_rel",
++                   KEYREL "_frei+rubbeln_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-wahr-machen-a := trans-nerg-str-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "mach" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, --VCOMPFORM wahr-sp-form, --VCOMPKEY "_wahr_x_sel_rel",
++                   KEYREL "_wahr+machen_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-vorbei-schleichen-s := intrans-erg-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "schleich" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --VCOMPFORM vorbei-sp-form, --VCOMPKEY "_vorbei_x_sel_rel",
++                   KEYREL "_vorbei+schleichen_v_n-sein_rel",
++                   KEYSORT situation, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-vorbei-donnern-s := intrans-erg-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "donner" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --VCOMPFORM vorbei-sp-form, --VCOMPKEY "_vorbei_x_sel_rel",
++                   KEYREL "_vorbei+donnern_v_n-sein_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-mit-streiten-i := intrans-nerg-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "streit" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYFORM haben-auxf, --VCOMPFORM mit-sp-form, --VCOMPKEY "_mit_x_sel_rel",
++                   KEYREL "_mit+streiten_v_n-haben_rel",
++                   KEYSORT situation, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-vor-halten-a := trans-nerg-str-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "halt" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, --VCOMPFORM vor-sp-form, --VCOMPKEY "_vor_x_sel_rel",
++                   KEYREL "_vor+halten_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-vor-halten-d := ditrans-nerg-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "halt" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, --OCOMPAGR d-n-g, --OCOMPOPT -, --VCOMPFORM vor-sp-form, --VCOMPKEY "_vor_x_sel_rel",
++                   KEYREL "_vor+halten_v_n-a-d-haben_rel",
++                   KEYSORT situation, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-hin-geben-a := trans-nerg-str-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "geb" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf, --VCOMPFORM hin-sp-form, --VCOMPKEY "_hin_x_sel_rel",
++                   KEYREL "_hin+geben_v_n-a-haben_rel",
++                   KEYSORT situation, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-ab-verlangen-d := ditrans-nerg-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "verlang" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, --OCOMPAGR d-n-g, --OCOMPOPT -, --VCOMPFORM ab-sp-form, --VCOMPKEY "_ab_x_sel_rel",
++                   KEYREL "_ab+verlangen_v_n-a-d-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_-g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-unter-schieben-d := ditrans-nerg-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "schieb" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, --OCOMPAGR d-n-g, --OCOMPOPT -, --VCOMPFORM unter-sp-form, --VCOMPKEY "_unter_x_sel_rel",
++                   KEYREL "_unter+schieben_v_n-a-d-haben_rel",
++                   KEYSORT situation, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-vor-kämpfen-r := intrans-refl-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "kämpf" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPAGR a-n-g, --VCOMPFORM vor-sp-form, --VCOMPKEY "_vor_x_sel_rel",
++                   KEYREL "_vor+kämpfen_v_n-refl-haben_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-an-laufen-s := intrans-erg-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "lauf" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --VCOMPFORM an-sp-form, --VCOMPKEY "_an_x_sel_rel",
++                   KEYREL "_an+laufen_v_n-sein_rel",
++                   KEYSORT situation, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Lexicalized adjectives and manner modifiers.
++supp-ausnahmelos-intersect-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "ausnahmelos" >,
++   SYNSEM.LKEYS [ KEYREL "_ausnahmelos_a_rel", MCLASS aclass ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-ungekürzt-adj-non-prd := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "ungekürzt" >,
++   SYNSEM.LKEYS [ KEYREL "_ungekürzt_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-ungekürzt-intersect-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "ungekürzt" >,
++   SYNSEM.LKEYS [ KEYREL "_ungekürzt_a_rel", MCLASS aclass ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-ungekürzt-adj-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "ungekürzt" >,
++   SYNSEM.LKEYS [ KEYREL "_ungekürzt_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-kaufwillig-adj-non-prd := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "kaufwillig" >,
++   SYNSEM.LKEYS [ KEYREL "_kaufwillig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-kaufwillig-adj-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "kaufwillig" >,
++   SYNSEM.LKEYS [ KEYREL "_kaufwillig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-perfekt-adj-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "perfekt" >,
++   SYNSEM.LKEYS [ KEYREL "_perfekt_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-praktischerweise-intersect-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "praktischerweise" >,
++   SYNSEM.LKEYS [ KEYREL "_praktischerweise_a_rel", MCLASS aclass ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-ok-adj-prd := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "ok" >,
++   SYNSEM.LKEYS [ KEYREL "_ok_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-x-beliebig-adj-non-prd := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "x-", "beliebig" >,
++   SYNSEM.LKEYS [ KEYREL "_x-beliebig_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-orange-farben-adj-non-prd := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "orange-", "farben" >,
++   SYNSEM.LKEYS [ KEYREL "_orange-farben_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-stattgefunden-adj-non-prd := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "stattgefunden" >,
++   SYNSEM.LKEYS [ KEYREL "_stattgefunden_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Count nouns. Inflect the rightmost constituent.
++supp-mikroroboter-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Mikroroboter" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m, KEYREL "_mikroroboter_n_rel",
++                   KEYSORT thing, MCLASS nclass-2_-u_-e ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-vorabinformation-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Vorabinformation" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f, KEYREL "_vorabinformation_n_rel",
++                   KEYSORT info_content, MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-kryptoexportverbot-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Kryptoexportverbot" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-n, KEYREL "_kryptoexportverbot_n_rel",
++                   KEYSORT situation, MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-einkäufer-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Einkäufer" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m, KEYREL "_einkäufer_n_rel",
++                   KEYSORT human, MCLASS nclass-2_-u_-e ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-surftipp-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Surftipp" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m, KEYREL "_surftipp_n_rel",
++                   KEYSORT info_content, MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-supergau-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Supergau" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m, KEYREL "_supergau_n_rel",
++                   KEYSORT situation, MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-kopier-kontrolle-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Kopier-", "Kontrolle" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f, KEYREL "_kopier-kontrolle_n_rel",
++                   KEYSORT situation, MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-ärzte-homepage-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Ärzte-", "Homepage" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f, KEYREL "_ärzte-homepage_n_rel",
++                   KEYSORT thing, MCLASS nclass-10 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-taskforce-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Taskforce" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f, KEYREL "_taskforce_n_rel",
++                   KEYSORT institution, MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-task-force-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Task", "Force" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f, KEYREL "_task_force_n_rel",
++                   KEYSORT institution, MCLASS nclass-10 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-viewer-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Viewer" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m, KEYREL "_viewer_n_rel",
++                   KEYSORT thing, MCLASS nclass-2_-u_-e ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-theme-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Theme" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-n, KEYREL "_theme_n_rel",
++                   KEYSORT thing, MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-namespace-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Namespace" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m, KEYREL "_namespace_n_rel",
++                   KEYSORT thing, MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-pay-per-view-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Pay-", "per-", "View" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-n, KEYREL "_pay-per-view_n_rel",
++                   KEYSORT situation, MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-stand-by-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Stand-", "by" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-n, KEYREL "_stand-by_n_rel",
++                   KEYSORT situation, MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-stand-by-bilanz-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Stand-", "by-", "Bilanz" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f, KEYREL "_stand-by-bilanz_n_rel",
++                   KEYSORT situation, MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-denial-of-service-attack-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Denial-", "of-", "Service-", "Attack" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f, KEYREL "_denial-of-service-attack_n_rel",
++                   KEYSORT situation, MCLASS nclass-10 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-denial-of-service-angriff-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Denial-", "of-", "Service-", "Angriff" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m, KEYREL "_denial-of-service-angriff_n_rel",
++                   KEYSORT situation, MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-d-box-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "d-", "box" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f, KEYREL "_d-box_n_rel",
++                   KEYSORT thing, MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-dr-adj-non-prd-unflex := adj-non-prd-unflex-le & [ SYNSEM.LOC.CAT.HEAD.MOD.LOC.CONT.KEY.PRED named_rel ] &
++ [ MORPH.LIST.FIRST.STEM < "Dr." >,
++   SYNSEM.LKEYS [ KEYREL "_doktor_a_rel", KEYSORT human ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-e-v-count-noun-form := count-noun-form-le &
++ [ MORPH.LIST.FIRST.STEM < "e.", "V." >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-s-m, KEYREL "_verein_n_rel", KEYSORT institution, MCLASS n-form-class ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; The uninflected honorific group can modify a personal name.
++supp-frau-dr := adj-non-prd-unflex-le &
++ [ MORPH.LIST.FIRST.STEM < "Frau", "Dr." >,
++   SYNSEM [ LOC.CAT.HEAD.MOD.LOC [ CONT.KEY.PRED named_rel, UNIAGR c-s-f ],
++            LKEYS [ KEYREL "_frau_doktor_a_rel", KEYSORT human ] ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-st-adj-non-prd-unflex := adj-non-prd-unflex-le & [ SYNSEM.LOC.CAT.HEAD.MOD.LOC.CONT.KEY.PRED named_rel ] &
++ [ MORPH.LIST.FIRST.STEM < "St." >,
++   SYNSEM.LKEYS [ KEYREL "_sankt_a_rel", KEYSORT anything ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Closed inventory of personal, institutional and product names.
++;;; Multiword entries do not license arbitrary English words in isolation.
++supp-manasse-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Manasse" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-m, KEYSORT human, KEYTAG "Manasse" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-jelle-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Jelle" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-m, KEYSORT human, KEYTAG "Jelle" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-sibille-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Sibille" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYSORT human, KEYTAG "Sibille" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-schuchmann-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Schuchmann" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-g, KEYSORT human, KEYTAG "Schuchmann" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-buhlmahn-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Buhlmahn" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-g, KEYSORT human, KEYTAG "Buhlmahn" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-chen-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Chen" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-g, KEYSORT human, KEYTAG "Chen" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-bernhardt-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Bernhardt" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-g, KEYSORT human, KEYTAG "Bernhardt" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-bodenkamp-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Bodenkamp" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-g, KEYSORT human, KEYTAG "Bodenkamp" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-callahan-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Callahan" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-g, KEYSORT human, KEYTAG "Callahan" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-tauss-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Tauss" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-g, KEYSORT human, KEYTAG "Tauss" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-boies-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Boies" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-g, KEYSORT human, KEYTAG "Boies" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-chiarglione-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Chiarglione" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-g, KEYSORT human, KEYTAG "Chiarglione" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-brill-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Brill" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-g, KEYSORT human, KEYTAG "Brill" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-choclet-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Choclet" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Choclet" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-schuchmann-s-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Schuchmann's" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Schuchmann's" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-diedenkweisen-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "diedenkweisen" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "diedenkweisen" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-metaxa-bay-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Metaxa", "Bay" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Metaxa Bay" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-centro-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Centro" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Centro" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-ebök-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "ebök" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "ebök" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-france-telecom-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "France", "Telecom" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "France Telecom" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-drake-records-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Drake", "Records" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Drake Records" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-valve-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Valve" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Valve" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-inwest-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Inwest" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Inwest" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-maxus-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Maxus" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Maxus" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-verizon-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Verizon" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Verizon" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-sonic-foundry-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Sonic", "Foundry" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Sonic Foundry" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-pixelpark-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Pixelpark" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Pixelpark" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-teldafax-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Teldafax" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Teldafax" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-cyquest-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Cyquest" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Cyquest" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-comdirect-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "comdirect" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "comdirect" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-cabletron-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Cabletron" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Cabletron" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-vobis-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Vobis" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Vobis" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-excite-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Excite" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Excite" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-planetactive-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Planetactive" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Planetactive" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-novalogic-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Novalogic" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Novalogic" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-avid-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Avid" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Avid" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-t-online-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "T-", "Online" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "T-Online" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-macworld-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Macworld" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Macworld" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-echelon-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Echelon" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Echelon" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-carrara-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Carrara" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Carrara" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-athlon-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Athlon" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Athlon" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-lotusphere-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Lotusphere" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Lotusphere" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-tesa-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "tesa" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "tesa" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-c-t-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "c't" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "c't" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-com-online-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "com!", "online" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "com! online" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-brill-s-content-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Brill's", "Content" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Brill's Content" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-brain-war-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Brain", "War" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Brain War" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-explanatory-memorandum-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Explanatory", "Memorandum" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Explanatory Memorandum" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-namespaces-for-xml-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Namespaces", "for", "XML" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Namespaces for XML" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-home-network-components-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Home", "Network", "Components" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Home Network Components" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-cascading-style-sheets-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Cascading", "Style", "Sheets" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Cascading Style Sheets" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-academic-cooperative-faculty-speakers-program-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Academic", "Cooperative", "Faculty", "Speakers", "Program" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Academic Cooperative Faculty Speakers Program" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-viewer-control-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Viewer", "Control" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Viewer Control" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-slow-speed-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Slow", "Speed" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Slow Speed" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-big-brother-inside-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Big", "Brother", "Inside" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Big Brother Inside" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-headline-studio-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Headline", "Studio" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Headline Studio" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-desktop-biofactories-proper-noun-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Desktop", "Biofactories" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT thing, KEYTAG "Desktop Biofactories" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-spa-wellness-bereich-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Spa-/Wellness-", "Bereich" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m, KEYREL "_spa-wellness-bereich_n_rel", KEYSORT location, MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-fps-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "fps" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-p-g, KEYREL "_bilder-pro-sekunde_n_rel", KEYSORT abstract, MCLASS nclass-hyphen & [ UNIAGR c-p-g ] ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-einkäuferin-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Einkäuferin" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f, KEYREL "_einkäuferin_n_rel", KEYSORT human, MCLASS nclass-hyphen & [ UNIAGR c-s-f ] ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-einkäuferinnen-count-noun := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Einkäuferinnen" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f, KEYREL "_einkäuferin_n_rel", KEYSORT human, MCLASS nclass-hyphen & [ UNIAGR c-p-f ] ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Numeric modifier stems are accessible only via duration_tmr.
++;;; Use native lookup so that ordinary adjective inflection is obligatory.
++duration-adj-lex := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "ziffernadjektiv" >,
++   SYNSEM.LKEYS [ KEYREL #pred, KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST < [ +TRAIT native_trait, +PRED #pred, +CLASS numeric_adjective ] > ].
++
++;;; The family name is homographic with a numeral. Restrict this
++;;; entry to medial capitalization (e.g. after a title or given name).
++supp-sieben-surname := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Sieben" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-g, KEYSORT human, KEYTAG "Sieben" ],
++   TOKENS.+LIST < [ +TRAIT native_trait,
++                    +CLASS alphabetic & [ +CASE capitalized, +INITIAL - ] ] > ].
++
++;;; The trade fair is a name in its own right, separate from the magazine.
++supp-macworld-expo := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "MacWorld", "Expo" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYSORT situation, KEYTAG "Macworld Expo" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-tipptopp-pred := adj-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "tipptopp" >,
++   SYNSEM.LKEYS [ KEYREL "_tipptopp_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++supp-wieder-kehren := intrans-erg-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "kehr" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --VCOMPFORM wieder-sp-form,
++                   --VCOMPKEY "_wieder_x_sel_rel", KEYREL "_wieder+kehren_v_n-sein_rel",
++                   KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
+diff --git a/tmr/ne1.tdl b/tmr/ne1.tdl
+index c5ad414..3ae3cb0 100644
+--- a/tmr/ne1.tdl
++++ b/tmr/ne1.tdl
+@@ -1,4 +1,6 @@
+ ;;; -*- Mode: tdl; Coding: utf-8; -*-
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ 
+ 
+ ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+@@ -7,14 +9,44 @@
+ ;;;
+ ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+ 
+-;;;
+-;;; email addresses
+-;;;
++;;; Normalize only the exact fixed genitive. Preserve the initial
++;;; capitalization contrast before running the ordinary case rules.
++frequent_genitive_tmr := two_one_initial_form_tmt &
++[ +INPUT < [ +FORM "des" ], [ +FORM "Öfteren" ] >,
++  +OUTPUT < [ +FORM "öfters" ] > ].
++
++frequent_genitive_initial_tmr := two_one_initial_form_tmt &
++[ +INPUT < [ +FORM "Des" ], [ +FORM "Öfteren" ] >,
++  +OUTPUT < [ +FORM "Öfters" ] > ].
++
++euro_symbol_tmr := one_one_form_tmt &
++[ +INPUT < [ +FORM ^€$ ] >, +OUTPUT < [ +FORM "Euro" ] > ].
++
++;;; Keep the value in PRED. Regular adjectival inflection controls agreement.
++duration_tmr := one_one_tmt &
++[ +INPUT < [ +FORM ^([1-9][0-9]*)-?(jährig|monatig|tägig|stündig|minütig|wöchig|prozentig)(e[nsmr]?)$, +CLASS non_ne, +CARG #v ] >,
++  +OUTPUT < [ +FORM "ziffernadjektiv${I1:+FORM:3}", +CLASS numeric_adjective,
++              +TRAIT native_trait, +PRED "_${I1:+FORM:1}-${I1:+FORM:2}_a_rel",
++              +CARG #v, +TNT null_tnt, +STAG null_tnt ] > ].
++
++;;; An issue reference requires an immediately preceding publication
++;;; cue. Without it keep the normal fraction analysis.
++issue_number_tmr := token_mapping_rule &
++[ +CONTEXT < [ +FORM ^(?:[A-ZÄÖÜ][A-ZÄÖÜ]+|[Aa]usgabe|[Hh]eft|[Nn]ummer|[Bb]and|[Nn]r\.|[[:alpha:]]+'[[:alpha:]]+)$ ] >,
++  +INPUT < [ +FORM ^([1-9][0-9]?/[0-9]{2})$, +CLASS non_ne, +ID #id, +FROM #f, +TO #t, +PRED #p, +CARG #v ] >,
++  +OUTPUT < [ +FORM "${I1:+FORM:1}", +TRAIT generic_trait, +CLASS proper_ne, +ID #id, +FROM #f, +TO #t,
++              +PRED #p, +CARG #v, +TNT null_tnt, +STAG null_tnt ] >,
++  +POSITION "C1<I1, O1@I1" ].
++
++display_resolution_tmr := ne_tmt &
++[ +INPUT < [ +FORM ^[1-9][0-9]{2,4}[*×x][1-9][0-9]{2,4}$ ] >,
++  +OUTPUT < [ +CLASS proper_ne ] > ].
+ 
+-;;
+-;; any valid DNS string, prefixed by address, with optional angle brackets
+-;;
+-;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
++version_or_year_range_tmr := ne_tmt &
++[ +INPUT < [ +FORM ^(?:(?:19|20)[0-9]{2}/(?:19|20)[0-9]{2}|[0-9]+\.[xX])$ ] >,
++  +OUTPUT < [ +CLASS proper_ne ] > ].
++
++;;; Domains and e-mail addresses.
+ domain_ne_tmr := ne_tmt &
+ [ +INPUT < [ +FORM ^[[:alnum:]]([[:alnum:]-]*[[:alnum:]])?(\.[[:alnum:]]([[:alnum:]-]*[[:alnum:]])?)*\.(de|ch|at|com|org|net|edu|info|eu)$ ] >,
+   +OUTPUT < [ +CLASS url_ne ] > ].
+@@ -293,7 +325,7 @@ chemistry_identifier_ne_tmr := ne_tmt &
+ ;; relaxation, to see whether we can safely match them as identifiers.
+ ;;                                                              (3-jun-09; oe)
+ hyphenated_identifier_ne_tmr := ne_tmt &
+-[ +INPUT < [ +FORM ^[[:alpha:]]*[0-9]+[[:alpha:]0-9]*(-[[:alnum:]]+){2,}$ ] >,
++[ +INPUT < [ +FORM ^(?![0-9]+-(?:Bit|Zoll|Euro|Meter|Liter|Stunden|Minuten|Zimmer|Tage|Jahre|Watt)-[A-ZÄÖÜ])[[:alpha:]]*[0-9]+[[:alpha:]0-9]*(-[[:alnum:]]+){2,}$ ] >,
+   +OUTPUT < [ +CLASS proper_ne ] > ].
+ 
+ ;;
+diff --git a/tmr/ne2.tdl b/tmr/ne2.tdl
+index dfe86f2..9f93493 100644
+--- a/tmr/ne2.tdl
++++ b/tmr/ne2.tdl
+@@ -1,4 +1,6 @@
+ ;;; -*- Mode: tdl; Coding: utf-8; -*-
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ 
+ 
+ ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+@@ -114,9 +116,9 @@ opt_combine_card_ne_tmr :=
+ ;;
+ 
+ ord_or_dom_ne_tmr := ne_tmt &
+-[ +INPUT < [ +FORM ^[23]?(1|2|3)\.|(2?[1-9]|1[04-9]|20|30|31)\.$ ] >,
++[ +INPUT < [ +FORM ^(?:[1-9]|[12][0-9]|3[01])\.$ ] >,
+   +OUTPUT < [ +CLASS ord_or_dom_ne ] >].
+ 
+ ord_ne_tmr := ne_tmt &
+-[ +INPUT < [ +FORM ^[0-9]*((^|[^1])(1|2|3)\.|(11|12|13|[04-9]))\.$ ] >,
++[ +INPUT < [ +FORM ^(?:3[2-9]|[4-9][0-9]|[1-9][0-9]{2,})\.$ ] >,
+   +OUTPUT < [ +CLASS ord_ne ] >].
+diff --git a/tmr/punctuation.tdl b/tmr/punctuation.tdl
+index 6679710..cb3dc5c 100644
+--- a/tmr/punctuation.tdl
++++ b/tmr/punctuation.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: tdl; Coding: utf-8; -*-
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ 
+@@ -79,6 +79,15 @@ euer_hack_tmr := one_one_tmt &
+ ;; rather pick them up as CONTEXT (and later throw out any isolated punctuation
+ ;; marks).                                                      (26-sep-08; oe)
+ ;;
++;; The emoticon must close the complete input.
++final_emoticon_tmr := token_mapping_rule &
++ [ +INPUT < [ +FORM ^([[:alpha:]]+)$, +FROM #from, +ID [ LIST #a, LAST #b ],
++              +CLASS #c, +TRAIT #t, +PRED #p, +CARG #v, +TNT #tags, +STAG #st ],
++            [ +FORM ^([☺😉☹])$, +TO #to, +ID [ LIST #b, LAST #d ] ] >,
++   +OUTPUT < [ +FORM "${I1:+FORM:1}${I2:+FORM:1}", +FROM #from, +TO #to, +ID [ LIST #a, LAST #d ],
++               +CLASS #c, +TRAIT #t, +PRED #p, +CARG #v, +TNT #tags, +STAG #st ] >,
++   +POSITION "I1<I2<$, O1@I1, O1@I2" ].
++
+ ;; The ordinary ellipsis lexeme remains available inside a clause.
+ final_ellipsis_tmr := token_mapping_rule &
+  [ +INPUT < [ +FORM ^(.+)$, +FROM #from, +ID [ LIST #a, LAST #b ],
+diff --git a/tmr/split.tdl b/tmr/split.tdl
+index 424e9e2..cfc32bc 100644
+--- a/tmr/split.tdl
++++ b/tmr/split.tdl
+@@ -1,4 +1,6 @@
+ ;;; -*- Mode: tdl; Coding: utf-8; -*-
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
+ 
+ 
+ ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+@@ -46,7 +48,7 @@ numeric_hyphen_tmr := one_three_tmt &
+ ;;; A digit or technical identifier inside a nominal compound only.
+ ;;; Require a capitalized right constituent in the same input token.
+ technical_prefix_tmr := one_two_tmt &
+-[ +INPUT < [ +FORM ^([0-9]+(?:,[0-9]+)?|[a-zA-Z]+[0-9]+|[A-Za-z0-9]+[&/@][A-Za-z0-9]+|[A-Z][#])\-([A-ZÄÖÜ][[:alnum:]]+)$,
++[ +INPUT < [ +FORM ^((?:[A-ZÄÖÜ][[:alnum:]]+-)?[0-9]+(?:,[0-9]+)?(?:-(?:[A-ZÄÖÜ][[:alnum:]]+|µm|mm|cm|km|kg|bit))*|[a-zA-Z]+[0-9]+|[A-Za-z0-9]+[&/@][A-Za-z0-9]+|[A-Z][#])\-([A-ZÄÖÜ][[:alnum:]]+)$,
+              +CLASS non_ne, +TRAIT #t, +CARG #c, +PRED #p, +TNT #tags ] >,
+   +OUTPUT < [ +FORM "${I1:+FORM:1}-", +CLASS technical_prefix,
+               +TRAIT generic_trait, +PRED "_${I1:+FORM:1}_a_rel",
+diff --git a/tmt.tdl b/tmt.tdl
+index ce02843..df7391b 100644
+--- a/tmt.tdl
++++ b/tmt.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: tdl; Coding: utf-8; -*-
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ 
+@@ -132,6 +132,7 @@ non_alphanumeric := non_ne.
+ alphanumeric := non_ne &
+ [ +CASE token_case ].
+ alphabetic := alphanumeric.
++numeric_adjective := alphanumeric & [ +CASE non_capitalized ].
+ numeric := alphanumeric.
+ 
+ ;;
+diff --git a/verb-inflr.tdl b/verb-inflr.tdl
+index 10dbd78..840b82f 100644
+--- a/verb-inflr.tdl
++++ b/verb-inflr.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -31,7 +31,7 @@ vx-pres-sg-imp-2-base_suffix_infl_rule :=
+ 
+ 
+ vx-imp-pl-2_suffix_infl_rule :=  
+-%suffix (_ _) (!t !tt) (!v!m !v!mt) (!r!m !r!mt) (!vh!m !vh!mt) (mm mmt) (nn nnt) (!v !vt) (!s !st) (!d !det) (!l!m !l!met) (!ch!m !ch!met)
++%suffix (_ _) (!t !tt) (!v!m !v!mt) (!r!m !r!mt) (!vh!m !vh!mt) (mm mmt) (nn nnt) (design designt) (!v !vt) (!s !st) (!d !det) (!l!m !l!met) (!ch!m !ch!met)
+ 				 vx_imp_infl_lrule &
+ 				 [synsem.loc.cont.hook.index [sf comm],
+ 				  morph <! [head vmorph-head &
+@@ -64,7 +64,7 @@ vx-pres-ind-sg-2-3-pl-2_suffix_infl_rule :=
+ 									  uniagr [png 23-s-g+2-p-g & [_PER.1 <! !>]]]]] !> ].
+ 
+ vx-pres-ind-sg-3-pl-2_suffix_infl_rule :=  
+-%suffix (_ _) (!t !tt) (!v!m !v!mt) (!r!m !r!mt) (!vh!m !vh!mt) (mm mmt) (nn nnt) (!v !vt) (!d !det) (!l!m !l!met) (!ch!m !ch!met)
++%suffix (_ _) (!t !tt) (!v!m !v!mt) (!r!m !r!mt) (!vh!m !vh!mt) (mm mmt) (nn nnt) (design designt) (!v !vt) (!d !det) (!l!m !l!met) (!ch!m !ch!met)
+ 						   vx_pres+past_infl_lrule & 
+ 						   [morph <! [head vmorph-head &
+ 								   [mclass vclass-reg,
+@@ -100,7 +100,7 @@ vx-pres-sg-2_suffix_infl_rule :=
+ 							   uniagr c-s-g & [png 2-s-g ]] ]] !> ].
+ 				
+ vx-pres-ind-sg-2_suffix_infl_rule := 
+-%suffix (_ _) (!t !tst) (!v!m !v!mst) (!r!m !r!mst) (!vh!m !vh!mst) (mm mmst) (nn nnst) (!v !vst)
++%suffix (_ _) (!t !tst) (!v!m !v!mst) (!r!m !r!mst) (!vh!m !vh!mst) (mm mmst) (nn nnst) (design designst) (!v !vst)
+ 				     vx_pres+past_infl_lrule & 
+ 				     [morph <! [head vmorph-head &
+ 						     [mclass vclass-reg,
+@@ -127,7 +127,7 @@ vx-pres-conj-pl-2_suffix_infl_rule :=
+ 
+ 
+ vx-past-sg-1-3_suffix_infl_rule := 
+-%suffix (_ _) (!t !tte) (!r!m !r!mte)  (mm mmte) (nn nnte) (!v !vte) (!s !ste) (!d !dete) (!l!m !l!mete) (!v!m !v!mte) (!vh!m !vh!mte) (!ch!m !ch!mete) 
++%suffix (_ _) (!t !tte) (!r!m !r!mte)  (mm mmte) (nn nnte) (design designte) (!v !vte) (!s !ste) (!d !dete) (!l!m !l!mete) (!v!m !v!mte) (!vh!m !vh!mte) (!ch!m !ch!mete)
+ 				   vx_pres+past_infl_lrule & 
+ 				   [morph <! [head vmorph-head &
+ 						   [mclass vclass-reg,
+@@ -137,7 +137,7 @@ vx-past-sg-1-3_suffix_infl_rule :=
+ 
+ 			  ; 
+ vx-past-sg-2_suffix_infl_rule := 
+-%suffix (_ _) (!t !ttest) (!v!m !v!mtest) (!r!m !r!mtest) (mm mmtest) (nn nntest) (!v !vtest) (!s !stest) (!d !detest) (!l!m !l!metest) (!vh!m !vh!mtest) (!ch!m !ch!metest)  
++%suffix (_ _) (!t !ttest) (!v!m !v!mtest) (!r!m !r!mtest) (mm mmtest) (nn nntest) (design designtest) (!v !vtest) (!s !stest) (!d !detest) (!l!m !l!metest) (!vh!m !vh!mtest) (!ch!m !ch!metest)
+ 				 vx_pres+past_infl_lrule & 
+ 				 [morph <! [head vmorph-head &
+ 						 [mclass vclass-reg,
+@@ -146,7 +146,7 @@ vx-past-sg-2_suffix_infl_rule :=
+ 
+ 
+ vx-past-pl-1-3_suffix_infl_rule :=  
+-%suffix (_ _) (!t !tten) (!v!m !v!mten) (!r!m !r!mten) (mm mmten) (nn nnten) (!v !vten) (!s !sten) (!d !deten) (!l!m !l!meten) (!vh!m !vh!mten) (!ch!m !ch!meten)
++%suffix (_ _) (!t !tten) (!v!m !v!mten) (!r!m !r!mten) (mm mmten) (nn nnten) (design designten) (!v !vten) (!s !sten) (!d !deten) (!l!m !l!meten) (!vh!m !vh!mten) (!ch!m !ch!meten)
+ 				    vx_pres+past_infl_lrule & 
+ 				    [morph <! [head vmorph-head &
+ 						    [mclass vclass-reg,
+@@ -160,7 +160,7 @@ vx-past-pl-1-3_suffix_infl_rule :=
+ 
+ 
+ vx-past-pl-2_suffix_infl_rule := 
+-%suffix (_ _) (!t !ttet) (!v!m !v!mtet) (!r!m !r!mtet) (mm mmtet) (nn nntet) (!v !vtet) (!s !stet)  (!d !detet) (!l!m !l!metet) (!vh!m !vh!mtet) (!ch!m !ch!metet) 
++%suffix (_ _) (!t !ttet) (!v!m !v!mtet) (!r!m !r!mtet) (mm mmtet) (nn nntet) (design designtet) (!v !vtet) (!s !stet)  (!d !detet) (!l!m !l!metet) (!vh!m !vh!mtet) (!ch!m !ch!metet)
+ 				 vx_pres+past_infl_lrule & 
+ 				 [morph <! [head vmorph-head &
+ 						 [mclass vclass-reg,
+@@ -184,7 +184,7 @@ vx-ge_prefix_infl_rule :=
+ 			 
+ 
+ vx-sup-perf_suffix_infl_rule :=
+-%suffix (_ _) (!t !tt) (!v!m !v!mt) (!r!m !r!mt) (!vh!m !vh!mt) (mm mmt) (nn nnt) (!v !vt) (!s !st) (!d !det) (!l!m !l!met) (!ch!m !ch!met)
++%suffix (_ _) (!t !tt) (!v!m !v!mt) (!r!m !r!mt) (!vh!m !vh!mt) (mm mmt) (nn nnt) (design designt) (!v !vt) (!s !st) (!d !det) (!l!m !l!met) (!ch!m !ch!met)
+ 			       vx_nonfin_infl_lrule &
+ 			       [needs-affix +,
+ 				lr [p -,
+@@ -238,45 +238,46 @@ vx-sup-zu_suffix_infl_rule :=
+ 
+ 
+ 
++;;; The participial stem adds -d to all three infinitival endings.
+ participle-bse-rule_infl_rule := 
+-%suffix (en end) (ern ernd)		       
++%suffix (en end) (ern ernd) (eln elnd)
+ 		       participle-bse-rule & 
+ 		       [needs-affix +,
+ 			args <[morph <! [head vx-sup-bare] !>]>]. 
+ 
+ 
+ participle-zu-inf_infl_rule := 
+-%suffix (en end)  (ern ernd)		       
++%suffix (en end) (ern ernd) (eln elnd)
+ 		       participle-zu-inf-lrule-1 & 
+ 		       [needs-affix +,
+ 			args <[morph <! [head vx-sup-zu] !>]>]. 
+ 
+ participle-zu-inf-pp1_infl_rule := 
+-%suffix (en end)  (ern ernd)		       
++%suffix (en end) (ern ernd) (eln elnd)
+ 		       participle-zu-inf-lrule-pp-1 & 
+ 		       [needs-affix +,
+ 			args <[morph <! [head vx-sup-zu] !>]>]. 
+ 
+ participle-zu-inf-pp2_infl_rule := 
+-%suffix (en end) (ern ernd)		       
++%suffix (en end) (ern ernd) (eln elnd)
+ 		       participle-zu-inf-lrule-pp-2 & 
+ 		       [needs-affix +,
+ 			args <[morph <! [head vx-sup-zu] !>]>]. 
+ 
+ participle-zu-inf-sep_infl_rule := 
+-%suffix (en end)  (ern ernd)	       
++%suffix (en end) (ern ernd) (eln elnd)
+ 		       participle-zu-inf-sep-lrule-1 & 
+ 		       [needs-affix +,
+ 			args <[morph <! [head vx-sup-bare] !>]>]. 
+ 
+ participle-zu-inf-sep-pp1_infl_rule := 
+-%suffix (en end) (ern ernd)	       
++%suffix (en end) (ern ernd) (eln elnd)
+ 		       participle-zu-inf-sep-lrule-pp-1 & 
+ 		       [needs-affix +,
+ 			args <[morph <! [head vx-sup-bare] !>]>]. 
+ 
+ participle-zu-inf-sep-pp2_infl_rule := 
+-%suffix (en end) (ern ernd)	       
++%suffix (en end) (ern ernd) (eln elnd)
+ 		       participle-zu-inf-sep-lrule-pp-2 & 
+ 		       [needs-affix +,
+ 			args <[morph <! [head vx-sup-bare] !>]>]. 
