@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 const esc = x => String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons = {
+ fields:'M2 5h20v14H2zM6 5v14M10 5v14M16 5v14M19 5v14',
  school:'M3 4h18v11H3zM7 9h3m3 0h4M12 15v5m-4 0h8',
  dependency:'M4 9v4a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5V9M7 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M23 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2M12 17h.01',
@@ -748,6 +749,21 @@ function createPane(panel,r,side){
  const drawing=leaf.whole?'<g>'+content+'</g>':content+layer.svg;
  stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" text-anchor="middle"><g>'+drawing+'</g></svg>';
  const svg=stage.firstChild;
+ if(fieldsEnabled()){
+  const targets=new Map();
+  for(const el of svg.querySelectorAll('[data-caption]')){
+   const leaves=[];
+   visit(nodes[+el.dataset.caption].node,n=>{if(n.word)leaves.push(n)});
+   targets.set(el,leaves);
+  }
+  const clauses=schoolModel(r.tree,meaningOf(r)).flatMap(part=>fieldRows(part).map(row=>({...row,part})));
+  panel.insertBefore(fieldBand(clauses,targets,hits=>{
+   if(!hits.length)return;
+   const box=stage.getBoundingClientRect(),a=hits[0].getBoundingClientRect(),b=hits.at(-1).getBoundingClientRect();
+   if(a.left<box.left||b.right>box.right)stage.scrollLeft+=((a.left+b.right)-(box.left+box.right))/2;
+   if(a.top<box.top||a.bottom>box.bottom-15)stage.scrollTop+=a.bottom-box.bottom+55;
+  }),stage);
+ }
  const pane={stage,svg,width,height,nodes,linked:!!layer.height,scale:1,x:0,y:0};
  if(leaf.whole){
   pane.reflow=sentenceLayout(pane,leaf);
@@ -1181,6 +1197,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Gib einen deutschen Satz ein und drücke <b>Enter</b>. ACE läuft auf diesem Mac. Ein neuer Satz ersetzt das aktuelle Ergebnis.</p>
 <p><b>DE / CH</b> · DE sucht „weiß“ und „Straße“ in der üblichen Schreibweise. CH sucht auch bei „weiss“ und „Strasse“ nach den Einträgen mit ß. Die Sprache der Oberfläche bleibt gleich.</p>
 <p><b>Aa</b> · Die Grammatik beachtet beim Start die Groß- und Kleinschreibung. In „Lest das mal!“ ist „mal“ eine Partikel, in „Lest das Mal!“ ein Substantiv. Mit Aa wechselst du den Modus und analysierst den Satz erneut. Die Zeichensetzung bleibt in beiden Modi verbindlich.</p>
+<p><b>Feldermodell</b> · In Syntaxbaum und Satzgliedern zuschaltbar. Wähle ein Feld, um die Wörter hervorzuheben. Gestrichelte Felder bleiben leer. Im Baum kannst du zwischen Teilsätzen wechseln. Im <a href="https://grammis.ids-mannheim.de/terminologie/362" target="_blank" rel="noopener">uniformen Modell</a> stehen auch einleitende W- und Relativgruppen im Verbletztsatz in der linken Klammer.</p>
 <p><b>Satzglieder</b> · Wähle einen Satzteil für Wortarten, Gruppenform und Funktion. Die Fragen dienen als Orientierung. Unter „Grammatischer Nachweis“ findest du die zugrunde liegende Regel und die Merkmale der Phrase. Vergleiche beide Lesarten von „Der Mann sieht die Frau mit dem Fernglas.“</p>
 <p><b>Literatur</b> · Wähle im Syntaxbaum „Literatur“ und klicke in der Satzzeile auf eine markierte Stelle. Über „Alle Phänomene“ kannst du die Markierungen auf ein Thema eingrenzen. Die Quellen beschreiben das Phänomen und können andere Analysen vertreten. Erst ein Klick auf den Titel öffnet die externe Publikation oder die Verlagsseite.</p>
 <p><b>Bezüge</b> · Rosa verbindet gemeinsam genutzte Satzteile. Eine gestrichelte orange Linie endet dort, wo ein Verb mitverstanden wird. Violett verbindet die Teile eines trennbaren Verbs wie „sah … ein“. Blau markiert die Verbklammer, etwa „hast … gesagt“. Die gestrichelte grüne Linie führt von einem vorangestellten Ausdruck zu seinem Verb. Zeige auf den Bogen oder tippe ihn an, um die Begründung zu lesen. Der Schalter erscheint bei passenden Analysen.</p>
@@ -1201,6 +1218,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
 <p><b>DE / CH</b> · DE looks up “weiß” and “Straße” as written. CH also looks up the entries with ß when you enter “weiss” and “Strasse”. The interface language stays the same.</p>
 <p><b>Aa</b> · The grammar checks capitalization by default. In “Lest das mal!” the word “mal” is a particle. In “Lest das Mal!” it is a noun. Select Aa to switch modes and analyze the sentence again. Both modes enforce punctuation.</p>
+<p><b>Field model</b> · Available in the syntax tree and constituent views. Select a field to highlight its words. Dashed fields are empty. Use the tree’s clause selector to explore embedded clauses. In the uniform model, initial relative and interrogative phrases in verb-final clauses occupy the left bracket.</p>
 <p><b>Constituents</b> · Choose a phrase to see word classes, phrase form and function. The German questions are clues. Open “Grammar evidence” to inspect the rule and phrase features. Compare the two readings of “Der Mann sieht die Frau mit dem Fernglas.”</p>
 <p><b>Literature</b> · Enable Literature in the tree view and select a highlighted word in the sentence. Use “All phenomena” to focus on one topic. Papers discuss the phenomenon and may propose different analyses. Select a title to open the paper or publisher’s page.</p>
 <p><b>Links</b> · Pink marks shared material. A dashed orange line ends where a verb is understood. Purple connects the parts of a separable verb such as “sah … ein”. Blue marks a verb bracket such as “hast … gesagt”. A dashed green line connects a fronted expression to its verb. Hover over or tap a link to see the evidence. The toggle appears for readings with links.</p>
@@ -1326,6 +1344,13 @@ document.addEventListener('click',e=>{
  if(!e.composedPath().includes($('drawer'))&&!e.target.closest('.node,.lexeme,dialog,.languages,.school-detail button'))closeDetail();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDetail();if(!$('samples').hidden)$('examples').focus();closeSamples()}});
+const fieldsEnabled=()=>$('fields').getAttribute('aria-pressed')==='true';
+try{$('fields').setAttribute('aria-pressed',String(localStorage.getItem('ace.fields')==='true'))}catch{}
+$('fields').onclick=()=>{
+ $('fields').setAttribute('aria-pressed',String(!fieldsEnabled()));
+ try{localStorage.setItem('ace.fields',String(fieldsEnabled()))}catch{}
+ render();
+};
 $('compare').onclick=()=>{comparing=!comparing;folds.forEach(f=>f.clear());render()};
 $('filter').firstElementChild.oninput=renderList;
 $('expand').onclick=()=>{folds.forEach(f=>f.clear());render()};
@@ -1335,6 +1360,7 @@ $('minus').onclick=()=>panes.forEach(p=>zoomAt(p,p.scale/1.25));
 $('zoom').onclick=()=>panes.forEach(p=>zoomAt(p,1));
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
  view=b.dataset.view;
+ $('fields').hidden=!['school','tree'].includes(view);
  try{localStorage.setItem('ace.school',String(view==='school'))}catch{}
  document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el===b));
  render();

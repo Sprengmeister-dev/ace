@@ -33,6 +33,7 @@ ACE analysiert den Satz …|ACE is analyzing the sentence …
 Analysen|Analyses
 Rang oder Regel suchen|Search by rank or rule
 Rang oder Regel …|Rank or rule …
+Feldermodell|Field model
 Satzglieder|Constituents
 Syntaxbaum|Syntax tree
 Semantik|Semantics

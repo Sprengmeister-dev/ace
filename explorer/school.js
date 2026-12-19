@@ -438,16 +438,23 @@ function showSchool(panel,row,side,focus=0){
   const block=document.createElement('section');area.append(block);
   const heading=part.depth?title(part.kind):L('Satzglieder und Prädikat','Constituents and predicate');
   block.innerHTML='<h3>'+esc(heading)+'</h3><div class="school-line"></div>';
-  const line=block.lastChild;
+  const line=block.lastChild,cards=new Map();
   for(const u of part.units){
    const button=document.createElement('button'),q=schoolQuestion(u);
    button.className='school-unit sc-'+schoolRoles[u.role][3];
    button.innerHTML='<strong>'+esc(u.text)+'</strong><span>'+esc(title(u.role))+'</span>'+(q?'<small lang="de">'+esc(q)+'</small>':'');
    line.append(button);buttons.push({button,u});
+   cards.set(u,button);
+  }
+  const rows=fieldsEnabled()?fieldRows(part):[];
+  if(rows.length){
+   line.remove();
+   for(const row of rows)block.append(schoolFieldRow(row,cards));
   }
   for(const {link} of part.links){
    const bar=document.createElement('div');bar.className='school-link';
    const bracket=['bracket','particle'].includes(link.kind);
+   if(bracket&&rows.some(row=>row.fields?.right))continue;
    const english={fronting:'Fronting',sharedVerb:'Shared verb',subjectGap:'Shared subject',sharedObject:'Shared object',verbGap:'Understood verb',auxGap:'Understood auxiliary',perfectGap:'Understood verb group',split:'Discontinuous constituents'};
    bar.innerHTML='<b>'+esc(bracket?L('Satzklammer','Verb bracket'):L(link.label,english[link.kind]||link.label))+'</b><span>'+esc(link.pair)+'</span>';
    block.append(bar);
@@ -560,4 +567,157 @@ function exampleDifference({targets}){
  let i=0;
  while(i<Math.min(a.length,b.length)&&a[i]===b[i])i++;
  return Math.min(i,Math.min(a.length,b.length)-1);
+}
+
+// Uniform topological model (IDS grammis, Terminologie 362). Work with
+// whole constituents of one clause. Nested clauses have their own rows.
+function fieldRows(part){
+ const verbal=u=>u.role==='verb'||u.role==='particle';
+ const groups=[[]];
+ for(const [i,u] of part.units.entries()){
+  if(u.role==='join'&&groups.at(-1).some(verbal)&&(part.units.slice(i+1).some(verbal)||part.links.some(x=>x.link.kind==='verbGap')))groups.push([]);
+  groups.at(-1).push(u);
+ }
+ const starts=new Set(),finalStarts=new Set(),after=new Set();
+ function scan(n){
+  const [a,b]=n.children;
+  if(b){
+   if(/^(filler-h|imp-filler-h|imp-object(-pl)?-h|wh-.*h)$/.test(n.rule))starts.add(a);
+   if(/^(rel-clause|int-clause)$/.test(n.rule))finalStarts.add(a);
+   if(/^h-extra-|extraposed$/.test(n.rule))after.add(b);
+  }
+  n.children.forEach(scan);
+ }
+ scan(part.root);
+ function contains(n,target){
+  return n===target||n.children.some(c=>contains(c,target));
+ }
+ return groups.map(group=>{
+  const units=group.slice(),fields={};
+  const take=(key,count)=>{if(count)fields[key]=units.splice(0,count)};
+  while(['topic','interjection','join'].includes(units[0]?.role))
+   (fields.before??=[]).push(units.shift());
+  const tail=[];
+  while(['tag','punctuation'].includes(units.at(-1)?.role))tail.unshift(units.pop());
+  if(!units.some(u=>u.role==='verb'))return {group};
+  const first=units[0];
+  const infinitive=part.kind==='infinitive';
+  const final=first.role==='intro'||finalStarts.has(first.n)||infinitive;
+  if(final){
+   if(first.role==='intro'||finalStarts.has(first.n))take('left',1);
+  }else{
+   // A fronted participle is not the finite verb. A wh-series may
+   // occupy one initial constituent while yielding several school units.
+   const front=[...starts].find(n=>contains(n,first.n));
+   if(front){
+    const count=units.findIndex(u=>!contains(front,u.n));
+    if(count>0)take('pre',count);
+   }
+   if(units[0]?.role!=='verb')return {group};
+   take('left',1);
+  }
+  const right=units.findIndex(verbal);
+  if(right<0&&final)return {group};
+  if(right>=0){
+   take('middle',right);
+   const end=units.findIndex(u=>!verbal(u));
+   take('right',end<0?units.length:end);
+   if(units.some(verbal))return {group};
+  }else{
+   // With an empty right bracket, only posit a postfield with
+   // evidence for extraposition or a trailing clausal constituent.
+   let end=units.length;
+   while(end&&(/Clause$|^(relative|infinitive|speech)$/.test(units[end-1].role)||after.has(units[end-1].n)))end--;
+   take('middle',end);
+  }
+  take('post',units.length);
+  if(tail.length)fields.outside=tail;
+  const type=infinitive?'inf':final?'final':fields.pre?'v2':fields.before?.some(u=>u.role==='join')?'shared':'v1';
+  return {group,fields,type};
+ });
+}
+
+const fieldNames={before:['Links außen','Left periphery'],pre:['Vorfeld','Prefield'],left:['Linke Klammer','Left bracket'],
+  middle:['Mittelfeld','Middle field'],right:['Rechte Klammer','Right bracket'],post:['Nachfeld','Postfield'],outside:['Rechts außen','Right periphery']};
+const fieldTypes={v2:['Verbzweit','Verb second'],v1:['Verberst','Verb first'],final:['Verbletzt','Verb final'],
+  inf:['Infinitivgruppe','Infinitive clause'],shared:['Koordination','Coordination']};
+
+// Move the original buttons, retaining their source nodes and inspector.
+function schoolFieldRow({fields,type,group},cards){
+ const row=document.createElement('div');
+ if(!fields){
+  row.className='school-line';
+  row.append(...group.map(u=>cards.get(u)));
+  return row;
+ }
+ row.className='school-fields';
+ const heading=document.createElement('strong');
+ heading.textContent=L(...fieldTypes[type]);row.append(heading);
+ const grid=document.createElement('div');row.append(grid);
+ for(const [key,label] of Object.entries(fieldNames)){
+  const units=fields[key];
+  if(!units&&['before','outside'].includes(key))continue;
+  const cell=document.createElement('div');
+  cell.dataset.field=key;
+  const name=document.createElement('b');
+  name.textContent=L(...label);cell.append(name);
+  if(units){
+   cell.style.setProperty('--weight',units.length===1?1:Math.min(9,units.length*2));
+   const line=document.createElement('div');line.className='school-line';
+   line.append(...units.map(u=>cards.get(u)));cell.append(line);
+  }else{
+   cell.className='field-empty';cell.append('–');
+  }
+  grid.append(cell);
+ }
+ return row;
+}
+
+function fieldBand(rows,targets,reveal){
+ const box=document.createElement('div');box.className='field-band';
+ const head=document.createElement('div'),strip=document.createElement('div');
+ head.className='field-head';strip.className='field-strip';box.append(head,strip);
+ const select=document.createElement('select');
+ select.setAttribute('aria-label',L('Teilsatz auswählen','Select clause'));
+ if(rows.length>1){
+  rows.forEach(({part,group},i)=>{
+   const name=part.depth?L(...schoolRoles[part.kind].slice(0,2)):L('Hauptsatz','Main clause');
+   select.add(new Option((i+1)+' · '+name+' — '+group.map(u=>u.text).join(' '),i));
+  });
+  head.append(select);
+ }
+ const info=document.createElement('strong');head.append(info);
+ let pinned;
+ function mark(active){
+  for(const [el,leaves] of targets)el.classList.toggle('field-hit',!!active&&leaves.some(n=>active.words.has(n)));
+  for(const el of strip.children)if(!el.disabled)el.setAttribute('aria-pressed',String(el===pinned));
+ }
+ function show({fields,type}){
+  pinned=null;mark();strip.replaceChildren();strip.hidden=!fields;
+  info.textContent=fields?L(...fieldTypes[type]):L('Keine eindeutige Feldergliederung','No clear field structure');
+  if(!fields)return;
+  for(const [key,label] of Object.entries(fieldNames)){
+   const units=fields[key];
+   if(!units&&['before','outside'].includes(key))continue;
+   const b=document.createElement('button');b.dataset.field=key;
+   b.innerHTML='<span>'+esc(L(...label))+'</span><b lang="de">'+(units?esc(units.map(u=>u.text).join(' ')):'–')+'</b>';
+   b.title=L(...label);
+   b.disabled=!units;strip.append(b);
+   if(!units)continue;
+   b.words=new Set();
+   for(const u of units)visit(u.n,n=>{if(n.word)b.words.add(n)});
+   b.setAttribute('aria-pressed','false');
+   b.onmouseenter=b.onfocus=()=>mark(b);
+   b.onmouseleave=b.onblur=()=>mark(pinned);
+   b.onclick=()=>{
+    pinned=pinned===b?null:b;mark(pinned);
+    if(pinned){
+     const hits=[...targets.keys()].filter(el=>el.classList.contains('field-hit'));
+     reveal(hits);
+    }
+   };
+  }
+ }
+ select.onchange=()=>show(rows[select.selectedIndex]);
+ show(rows[0]);return box;
 }

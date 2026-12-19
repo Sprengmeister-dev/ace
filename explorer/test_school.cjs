@@ -56,7 +56,8 @@ const samples=[
  'Wann hast du ihn gestern gesehen?',
  'Die Mutter sieht die Tochter.',
  'Die Kinder spielen im Garten.',
- 'Der Mann wird von der Frau gesehen worden sein.'
+ 'Der Mann wird von der Frau gesehen worden sein.',
+ 'Kommt Peter?', 'Gelesen hat er das Buch.', 'Er hat gesagt, dass er kommt.', 'Er komme.'
 ];
 const script=`
 import json,sys
@@ -167,4 +168,28 @@ check(48,'acc verb subject','subject verb acc');
 check(49,'subject verb location');
 check(50,'subject verb agent verb verb verb');
 assert.ok(results[50].some(([p])=>p.links.some(x=>x.link.pair==='wird … gesehen worden sein')));
+// Keep assignment local to the selected derivation and the selected clause.
+function fields(i,expected,part=0,row=0){
+ const actual=results[i].map(parts=>{
+  const f=parts[part]&&app.fieldRows(parts[part])[row]?.fields;
+  return f&&['before','pre','left','middle','right','post'].map(k=>f[k]?.map(u=>u.text).join(' ')||'').join('|');
+ });
+ assert.ok(actual.includes(expected),samples[i]+' expected '+expected+' got '+[...new Set(actual)]);
+}
+fields(0,'|Warum|hat|Peter das Buch jetzt in die Ecke|geworfen?|');
+fields(2,'|Dem Kind|gibt|der Mann das Buch.||');
+fields(6,'|Ich|glaube,|||dass er morgen kommt.');
+fields(6,'||dass|er morgen|kommt.|',1);
+fields(7,'und|Maria|hört||zu.|',0,1);
+fields(8,'||der|das Buch|liest,|',1);
+fields(19,'||worüber|sie sich|unterhalten haben.|',1);
+fields(24,'||Lies|das Buch!||');
+fields(25,'|Dass er kommt,|freut|mich.||');
+fields(37,'|||das Buch|zu lesen.|',1);
+assert.equal(app.fieldRows(results[41][0][0])[0].fields,undefined);
+fields(50,'|Der Mann|wird|von der Frau|gesehen worden sein.|');
+fields(51,'||Kommt|Peter?||');
+fields(52,'|Gelesen|hat|er das Buch.||');
+fields(53,'|Er|hat||gesagt,|dass er kommt.');
+fields(54,'|Er|komme.|||');
 console.log('Passed',samples.length,'school examples across',count,'derivations.');
