@@ -1,0 +1,913 @@
+GG 1335 | 36 | Noun paradigms, valence and hyphenated compounds
+Modified by Nicolai Kilian on 2026-12-19.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index 2bd20d7..9db7476 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1334)")
++(defparameter *grammar-version* "GG (1335)")
+diff --git a/compound-inflr.tdl b/compound-inflr.tdl
+index 669a214..d9cfd91 100644
+--- a/compound-inflr.tdl
++++ b/compound-inflr.tdl
+@@ -1821,3 +1821,145 @@ nn-zwangs_infl_rule :=
+ nn-ärzte_infl_rule :=
+ %prefix (* ärzte)
+  compound-stem-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_arzt_n_rel" ].
++
++nn-mail_infl_rule :=
++%prefix (* mail)
++ compound-stem-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_mail_n_rel" ].
++
++;;; Hyphenated combining forms. Each multiword modifier denotes one concept.
++
++nn-hyph-peer-to-peer_infl_rule :=
++%prefix (* peer-to-peer-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_peer-to-peer_n_rel" ].
++
++nn-hyph-set-top_infl_rule :=
++%prefix (* set-top-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_set-top_n_rel" ].
++
++nn-hyph-end-to-end_infl_rule :=
++%prefix (* end-to-end-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_end-to-end_n_rel" ].
++
++nn-hyph-open-source_infl_rule :=
++%prefix (* open-source-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_open-source_n_rel" ].
++
++nn-hyph-client-server_infl_rule :=
++%prefix (* client-server-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_client-server_n_rel" ].
++
++nn-hyph-internet_infl_rule :=
++%prefix (* internet-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_internet_n_rel" ].
++
++nn-hyph-online_infl_rule :=
++%prefix (* online-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_online_n_rel" ].
++
++nn-hyph-news_infl_rule :=
++%prefix (* news-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_news_n_rel" ].
++
++nn-hyph-server_infl_rule :=
++%prefix (* server-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_server_n_rel" ].
++
++nn-hyph-linux_infl_rule :=
++%prefix (* linux-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_linux_n_rel" ].
++
++nn-hyph-dvd_infl_rule :=
++%prefix (* dvd-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_dvd_n_rel" ].
++
++nn-hyph-digital_infl_rule :=
++%prefix (* digital-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_digital_n_rel" ].
++
++nn-hyph-web_infl_rule :=
++%prefix (* web-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_web_n_rel" ].
++
++nn-hyph-cloud_infl_rule :=
++%prefix (* cloud-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_cloud_n_rel" ].
++
++nn-hyph-netz_infl_rule :=
++%prefix (* netz-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_netz_n_rel" ].
++
++nn-hyph-smartphone_infl_rule :=
++%prefix (* smartphone-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_smartphone_n_rel" ].
++
++nn-hyph-mobilfunk_infl_rule :=
++%prefix (* mobilfunk-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_mobilfunk_n_rel" ].
++
++nn-hyph-datenbank_infl_rule :=
++%prefix (* datenbank-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_datenbank_n_rel" ].
++
++nn-hyph-e-mail_infl_rule :=
++%prefix (* e-mail-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_e-mail_n_rel" ].
++
++nn-hyph-mail_infl_rule :=
++%prefix (* mail-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_mail_n_rel" ].
++
++nn-hyph-streaming_infl_rule :=
++%prefix (* streaming-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_streaming_n_rel" ].
++
++nn-hyph-desktop_infl_rule :=
++%prefix (* desktop-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_desktop_n_rel" ].
++
++nn-hyph-bluetooth_infl_rule :=
++%prefix (* bluetooth-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_bluetooth_n_rel" ].
++
++nn-hyph-wlan_infl_rule :=
++%prefix (* wlan-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_wlan_n_rel" ].
++
++nn-hyph-usb_infl_rule :=
++%prefix (* usb-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_usb_n_rel" ].
++
++nn-hyph-html_infl_rule :=
++%prefix (* html-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_html_n_rel" ].
++
++nn-hyph-pdf_infl_rule :=
++%prefix (* pdf-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_pdf_n_rel" ].
++
++nn-hyph-gps_infl_rule :=
++%prefix (* gps-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_gps_n_rel" ].
++
++nn-hyph-ki_infl_rule :=
++%prefix (* ki-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_ki_n_rel" ].
++
++nn-hyph-vpn_infl_rule :=
++%prefix (* vpn-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_vpn_n_rel" ].
++
++nn-hyph-gprs_infl_rule :=
++%prefix (* gprs-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_gprs_n_rel" ].
++
++nn-hyph-cd-rom_infl_rule :=
++%prefix (* cd-rom-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_cd-rom_n_rel" ].
++
++nn-hyph-download_infl_rule :=
++%prefix (* download-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_download_n_rel" ].
++
++nn-hyph-upload_infl_rule :=
++%prefix (* upload-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_upload_n_rel" ].
+diff --git a/compound-types.tdl b/compound-types.tdl
+index d5a0c4c..3d0bd1a 100644
+--- a/compound-types.tdl
++++ b/compound-types.tdl
+@@ -1,17 +1,23 @@
+ ;;; Nominal stem compounding. SPDX-License-Identifier: LGPLLR
+ ;;; Keep ref-comp-noun-synsem as the modification target, but avoid
+ ;;; common-noun-sem-type's singleton RELS constraint.
+-compound-noun-synsem := ref-comp-noun-synsem &
++compound-noun-synsem := nominal-classifier-synsem &
+   [ LOC.CONT nominal-sign-sem-type ].
+ 
+ ;;; A unary lexical construction with one listed combining form.
+ ;;; The right stem supplies CAT, inflection and referential HOOK.
+ ;;; --NN-SITE starts at that hook and moves left for the next step.
+ ;;; Matching U against MCLASS.U orders compounding before umlaut.
+-compound-stem-lrule := spell-lrule & basic-punct-lrule & constr-type &
++compound-stem-lrule := nominal-join-lrule &
++  [ TOKENS.+LIST < [ +CLASS alphabetic ] > ].
++
++hyphen-join-lrule := nominal-join-lrule &
++  [ TOKENS.+LIST < [ +CLASS alphanumeric ] > ].
++
++nominal-join-lrule := spell-lrule & basic-punct-lrule & constr-type &
+   [ NEEDS-AFFIX +,
+     --NN-SITE hook_min & [ LTOP #left, INDEX #y ],
+-    TOKENS.+LIST < [ +TRAIT native_trait, +CLASS alphabetic ] >,
++    TOKENS.+LIST < [ +TRAIT native_trait ] >,
+     LR #lr & [ LR_INFLECTED -, U #umlaut ],
+     MORPH <! [ HEAD #mh, STEM #st, --STEM #st ] !>,
+     SYNSEM compound-noun-synsem &
+diff --git a/lexicon.tdl b/lexicon.tdl
+index e5a220d..68b5a15 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -2909,7 +2909,7 @@ abholservice-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_abholservice_n_rel",
+                     KEYSORT abstract,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ abholung-n := count-noun-le &
+@@ -28263,7 +28263,7 @@ arztservice-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_arztservice_n_rel",
+                     KEYSORT institution,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ arzttermin-n := count-noun-le &
+@@ -42296,7 +42296,7 @@ babysitter-service-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_babysitterservice_n_rel",
+                     KEYSORT abstract,
+-                    MCLASS nclass-5 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ babywanne-n := count-noun-le &
+@@ -72504,7 +72504,7 @@ bringservice-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_bringservice_n_rel",
+                     KEYSORT abstract,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ brinkmann-ne := proper-noun-name-le &
+@@ -74866,7 +74866,7 @@ buergerservice-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_bürgerservice_n_rel",
+                     KEYSORT abstract,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ buergerstiftung-n := count-noun-le &
+@@ -81449,7 +81449,7 @@ chinesisch-n := count-noun-le &
+                     KEYAGR c-n-n,
+                     KEYREL "_chinesisch_n_rel",
+                     KEYSORT field,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-invariant-sg ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ chioccioli-ne := proper-noun-name-le &
+@@ -95688,7 +95688,7 @@ doctorservice-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_doctorservice_n_rel",
+                     KEYSORT abstract,
+-                    MCLASS nclass-5 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ documenta-ne := proper-noun-name-le &
+@@ -115531,7 +115531,7 @@ energieberatungsservice-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_energieberatungsservice_n_rel",
+                     KEYSORT anything,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ energieeffizienz-n := count-noun-le &
+@@ -132819,7 +132819,7 @@ fahrservice-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_fahrservice_n_rel",
+                     KEYSORT anything,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ fahrspuren-n := count-noun-le &
+@@ -146561,7 +146561,7 @@ forschungslabor-n := count-noun-le &
+                     KEYAGR c-n-n,
+                     KEYREL "_forschungslabor_n_rel",
+                     KEYSORT institution,
+-                    MCLASS nclass-1_-u ],
++                    MCLASS nclass-labor ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ forschungslandschaft-n := mass-noun-le &
+@@ -147374,7 +147374,7 @@ fotolabor-n := count-noun-le &
+                     KEYAGR c-n-n,
+                     KEYREL "_fotolabor_n_rel",
+                     KEYSORT nongeo_location,
+-                    MCLASS nclass-1_-u_-e ],
++                    MCLASS nclass-labor ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ fotomotiv-n := count-noun-le &
+@@ -148136,7 +148136,7 @@ franc-n := currency-noun-le &
+    SYNSEM.LKEYS [ KEYAGR c-n-m,
+                     KEYREL franc_rel,
+                     KEYSORT thing,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-5 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ francaise-ne := proper-noun-le &
+@@ -158300,7 +158300,7 @@ geburtstagsservice-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_geburtstagsservice_n_rel",
+                     KEYSORT abstract,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ geburtsurkunde-n := count-noun-le &
+@@ -223042,7 +223042,7 @@ kartenservice-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_kartenservice_n_rel",
+                     KEYSORT abstract,
+-                    MCLASS nclass-2_-u ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ kartensicherung-n := count-noun-le &
+@@ -227144,7 +227144,7 @@ kinderservice-n := count-noun-le &
+                     KEYAGR c-s-m,
+                     KEYREL "_kinderservice_n_rel",
+                     KEYSORT abstract,
+-                    MCLASS nclass-3 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ kindersitz-n := count-noun-le &
+@@ -246039,13 +246039,13 @@ kundenschutzverordnung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-kundenservice-n := count-noun-le &
++kundenservice-n := abstract-common-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Kundenservice" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_kundenservice_n_rel",
+                     KEYSORT abstract,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ kundentermin-n := count-noun-le &
+@@ -248531,7 +248531,7 @@ labor-n := count-noun-le &
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-n,
+                     KEYREL "_labor_n_rel",
+-                    MCLASS nclass-1_-u ],
++                    MCLASS nclass-labor ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ laboratorium-n := count-noun-le &
+@@ -314578,12 +314578,12 @@ pc-monitor-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ pc-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Pc" >,
++ [ MORPH.LIST.FIRST.STEM < "PC" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+                     KEYREL "_pc_n_rel",
+                     KEYSORT instrument,
+-                    MCLASS nclass-1_-u ],
++                    MCLASS nclass-5 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ pc-pionier-n := count-noun-le &
+@@ -314954,7 +314954,7 @@ pendant-n := count-noun-le &
+                     KEYAGR c-n-n,
+                     KEYREL "_pendant_n_rel",
+                     KEYSORT abstract,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-5 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ pendelbus-n := count-noun-le &
+@@ -372974,7 +372974,7 @@ sekretariatsservice-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_sekretariatsservice_n_rel",
+                     KEYSORT anything,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ sekretariatssitz-n := count-noun-le &
+@@ -375724,13 +375724,13 @@ service-industrie-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-service-n := count-noun-le &
++service-n := abstract-common-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Service" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_service_n_rel",
+                     KEYSORT abstract,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ service-team-n := count-noun-le &
+@@ -376722,7 +376722,7 @@ shuttle-service-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_shuttle-service_n_rel",
+                     KEYSORT situation,
+-                    MCLASS nclass-5 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ shuttlebus-n := count-noun-le &
+@@ -400301,7 +400301,7 @@ strandservice-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_strandservice_n_rel",
+                     KEYSORT anything,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ strandspaziergang-n := count-noun-le &
+@@ -403571,7 +403571,7 @@ stundenservice-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_stundenservice_n_rel",
+                     KEYSORT abstract,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ stundentafel-n := count-noun-le &
+@@ -411843,7 +411843,7 @@ telefonservice-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_telefonservice_n_rel",
+                     KEYSORT abstract,
+-                    MCLASS nclass-2_-u ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ telefonueberwachung-n := count-noun-le &
+@@ -414090,7 +414090,7 @@ thailaendisch-n := count-noun-le &
+                     KEYAGR c-n-n,
+                     KEYREL "_thailändisch_n_rel",
+                     KEYSORT field,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-invariant-sg ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ thailand-nn := proper-noun-le &
+@@ -470594,7 +470594,7 @@ waescheservice-n := count-noun-le &
+                     KEYAGR c-n-m,
+                     KEYREL "_wäscheservice_n_rel",
+                     KEYSORT anything,
+-                    MCLASS nclass-10 ],
++                    MCLASS nclass-service ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ waeschewechsel-n := count-noun-le &
+diff --git a/lfr.tdl b/lfr.tdl
+index 888024d..2965434 100644
+--- a/lfr.tdl
++++ b/lfr.tdl
+@@ -92,6 +92,19 @@ quoted_mention_before_compound_lfr := lexical_filtering_rule &
+   +OUTPUT < >, +POSITION "C1<I1<C2" ].
+ 
+ ;; Prefer a stored noun or proper name in the same cell.
++;;; Prefer the stored right head if the same outer modifier and
++;;; agreement are available without another internal decomposition.
++preserve_stored_hyphen_head_lfr := lexical_filtering_rule &
++[ +CONTEXT < [ LR.LR_INFLECTED +,
++               SYNSEM compound-noun-synsem &
++                 [ LOC [ UNIAGR #agr,
++                         CONT.RELS.LIST < [ ], [ ], [ PRED #left ], [ ] > ] ] ] >,
++  +INPUT < [ ORTH.FIRST ^.*-.*$,
++             SYNSEM compound-noun-synsem &
++               [ LOC [ UNIAGR #agr,
++                       CONT.RELS.LIST < [ ], [ ], [ ], [ ], [ ], [ PRED #left ], [ ] > ] ] ] >,
++  +OUTPUT < >, +POSITION "I1@C1" ].
++
+ stored_noun_before_compound_lfr := lexical_filtering_rule &
+ [ +CONTEXT < [ LR.LR_INFLECTED +,
+                TOKENS.+LIST < [ +TRAIT native_trait ] >,
+@@ -577,3 +590,8 @@ address_before_title_lfr := lexical_filtering_rule &
+    +INPUT < [ SYNSEM.LOC.CONT.KEY named_ep & [ CARG ^[[:upper:]][[:lower:]]+$ ],
+                TOKENS.+LIST < [ +TRAIT native_trait ] > ] >,
+    +OUTPUT < >, +POSITION "I1@C1, C1@I1, I1<C2" ].
++
++;;; The acronym keeps its capitals before inflectional -s (PCs).
++ordinary_case_acronym_lfr := case_filter &
++ [ +INPUT < [ ORTH.CLASS.+CASE capitalized+lower,
++              SYNSEM common-noun-synsem-sem & [ LKEYS.KEYREL ^_pc_n_rel$ ] ] > ].
+diff --git a/morph.tdl b/morph.tdl
+index 839c147..38a5980 100644
+--- a/morph.tdl
++++ b/morph.tdl
+@@ -1983,7 +1983,8 @@ nclass_-u := nclass & [U -].
+ 
+ nclass-0 := nclass_-u. 
+ 
+-nclass-1 := 
++nclass-1 := nclass-e-plural.
++nclass-e-plural :=
+ 	    nclass-pl-1 & 
+ 	    nclass-1+3+4+5 & 
+ 	    nclass-1+2+3+4 &
+@@ -2010,8 +2011,9 @@ nclass-4 :=
+ 	    nclass-1+3+4+5 & 
+ 	    nclass-1+2+3+4.
+ 
+-nclass-5 := 
+-	    nclass-pl-5 & 
++nclass-gen-pl-s := nclass-pl-5.
++nclass-5 :=
++            nclass-gen-pl-s &
+ 	    nclass-1+3+4+5.
+ 
+ nclass-6 := nclass-sg-2 & 
+@@ -2294,3 +2296,9 @@ nclass-invariant-sg := nclass-full-form & [ UNIAGR c-s-g ].
+ 
+ ;;; Selected -ismus nouns additionally license a count plural in -ismen.
+ nclass-ismus := nclass-full-form & [ --BASE-AGR c-s-m ].
++
++;;; Both -e and -s plurals, with a single shared singular.
++nclass-labor := nclass-e-plural & nclass_-u & nclass_-e.
++
++;;; Service and its masculine compounds allow both genitive realizations.
++nclass-service := nclass-full-form & nclass-gen-pl-s & [ --BASE-AGR c-s-m ].
+diff --git a/noun-inflr.tdl b/noun-inflr.tdl
+index 9ef59f4..ff3ffbd 100644
+--- a/noun-inflr.tdl
++++ b/noun-inflr.tdl
+@@ -128,7 +128,7 @@ nx-g-s+c-p_infl_rule :=
+ 		   nx_final_infl_lrule &
+ 		   [needs-affix +,
+ 		    args <[morph <! [head nxmorph-head & 
+-					  [mclass nclass-5 &
++					  [mclass nclass-gen-pl-s &
+ 						  [uniagr g-n-mn+c-p-mn ]]] !>]>].
+ 
+ nx-c-p_s_infl_rule :=
+@@ -466,3 +466,10 @@ nx-ismen_infl_rule :=
+  [ NEEDS-AFFIX +,
+    ARGS < [ MORPH <! [ HEAD nxmorph-head &
+           [ MCLASS nclass-ismus & [ UNIAGR c-p-m ] ] ] !> ] > ].
++
++nx-labor-s_infl_rule :=
++%suffix (* s)
++ nx_final_infl_lrule &
++ [ NEEDS-AFFIX +,
++   ARGS < [ MORPH <! [ HEAD nxmorph-head &
++      [ MCLASS nclass-labor & [ UNIAGR c-p-n ] ] ] !> ] > ].
+diff --git a/rule-types.tdl b/rule-types.tdl
+index 8c3de7f..d19720c 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -3228,8 +3228,10 @@ enge-apposition-rule-type :=
+ 			    cas-agree-apposition-rule-type &
+ 			    appos-nodash-mrs-rule-type &
+ 			    no-commapair-binary-rule-type &
+-			    [ ARGS < [ synsem count-noun-synsem & 
+-					     [phrase -,
++			    [ ARGS < [ synsem nominal-classifier-synsem &
++					     [ LOC [ CAT.SUBCAT <! !>,
++                                                     CONT.HOOK.INDEX.SORT non-mass ],
++                                               phrase -,
+ 					      lex    + ]
+ 					     ],
+ 				     [ synsem complete-noun-synsem & 
+diff --git a/supplement.tdl b/supplement.tdl
+index c90ef84..dcd72e1 100644
+--- a/supplement.tdl
++++ b/supplement.tdl
+@@ -1072,3 +1072,300 @@ zorn-emotion-n := abstract-common-noun-le &
+    SYNSEM.LKEYS [ --SUBJOPT +, KEYAGR c-s-m, KEYREL "_zorn_n_rel",
+                   KEYSORT abstract, MCLASS nclass-1_-u_-e ],
+    TOKENS.+LIST *native-trait-list* ].
++
++;;; Independent nominal senses. Preserve clausal and infinitival selectors.
++annahme-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Annahme" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_annahme_n_rel",
++                    KEYSORT mental_sit,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++ansicht-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Ansicht" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_ansicht_n_rel",
++                    KEYSORT mental_sit,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++anstrengung-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Anstrengung" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_anstrengung_n_rel",
++                    KEYSORT mental_sit,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++anweisung-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Anweisung" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_anweisung_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++arbeitsgelegenheit-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Arbeitsgelegenheit" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_arbeitsgelegenheit_n_rel",
++                    KEYSORT situation,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++bestrebung-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Bestrebung" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_bestrebung_n_rel",
++                    KEYSORT anything,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++betriebsartumschaltung-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Betriebsartumschaltung" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_betriebsartumschaltung_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++dimensionierung-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Dimensionierung" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_dimensionierung_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++eigentumsvorbehalt-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Eigentumsvorbehalt" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m,
++                    KEYREL "_eigentumsvorbehalt_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++einschraenkung-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Einschränkung" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_einschränkung_n_rel",
++                    KEYSORT property,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++einsichtnahme-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Einsichtnahme" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_einsichtnahme_n_rel",
++                    KEYSORT mental_sit,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++erwartung-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Erwartung" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_erwartung_n_rel",
++                    KEYSORT mental_sit,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++gebrauchsanweisung-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Gebrauchsanweisung" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_gebrauchsanweisung_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++geiselnahme-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Geiselnahme" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_geiselnahme_n_rel",
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++gelegenheit-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Gelegenheit" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_gelegenheit_n_rel",
++                    KEYSORT situation,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++gewaehr-nn-scomp-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Gewähr" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-s-f,
++                    KEYREL "_gewähr_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-7_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++grossansicht-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Großansicht" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_großansicht_n_rel",
++                    KEYSORT mental_sit,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++grundvoraussetzung-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Grundvoraussetzung" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_grundvoraussetzung_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++kenntnisnahme-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Kenntnisnahme" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_kenntnisnahme_n_rel",
++                    KEYSORT mental_sit,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++nachnahme-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Nachnahme" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_nachnahme_n_rel",
++                    KEYSORT mental_sit,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++nachteil-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Nachteil" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m,
++                    KEYREL "_nachteil_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++notwendigkeit-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Notwendigkeit" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_notwendigkeit_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++option-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Option" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_option_n_rel",
++                    KEYSORT mental_sit,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++verbannung-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Verbannung" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_verbannung_n_rel",
++                    KEYSORT situation,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++vermerk-nn-scomp-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Vermerk" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m,
++                    KEYREL "_vermerk_n_rel",
++                    KEYSORT communicat_infoc_poly,
++                    MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++voraussetzung-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Voraussetzung" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_voraussetzung_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++vorbehalt-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Vorbehalt" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m,
++                    KEYREL "_vorbehalt_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++vorgabe-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Vorgabe" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_vorgabe_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++vorteil-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Vorteil" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m,
++                    KEYREL "_vorteil_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++wunder-nn-scomp-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Wunder" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-n,
++                    KEYREL "_wunder_n_rel",
++                    KEYSORT abstr_sit_poly,
++                    MCLASS nclass-2_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++zugangsvoraussetzung-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Zugangsvoraussetzung" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_zugangsvoraussetzung_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++zulassungsvoraussetzung-n-independent := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Zulassungsvoraussetzung" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f,
++                    KEYREL "_zulassungsvoraussetzung_n_rel",
++                    KEYSORT abstract,
++                    MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++nominal-café-n := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Café" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-n, KEYREL "_café_n_rel",
++                   KEYSORT institution, MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++nominal-reader-n := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Reader" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m, KEYREL "_reader_n_rel",
++                   KEYSORT instrument, MCLASS nclass-2_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++nominal-chipsatz-n := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Chipsatz" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m, KEYREL "_chipsatz_n_rel",
++                   KEYSORT instrument, MCLASS nclass-1_+u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++nominal-werft-n := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Werft" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f, KEYREL "_werft_n_rel",
++                   KEYSORT institution, MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Technical module vs. masculine mathematical Modul.
++modul-component-n := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Modul" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-n, KEYREL "_modul_n_component_rel",
++                   KEYSORT thing, MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++unter-eigentumsvorbehalt-pnc-pred := state-pnc-pred-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_eigentumsvorbehalt_n_rel" ].
++unter-vorbehalt-pnc-pred := state-pnc-pred-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_vorbehalt_n_rel" ].
++
++unter-eigentumsvorbehalt-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_eigentumsvorbehalt_n_rel" ].
++unter-vorbehalt-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_vorbehalt_n_rel" ].
+diff --git a/tmr/split.tdl b/tmr/split.tdl
+index cfc32bc..d426085 100644
+--- a/tmr/split.tdl
++++ b/tmr/split.tdl
+@@ -56,8 +56,9 @@ technical_prefix_tmr := one_two_tmt &
+             [ +FORM "${I1:+FORM:2}", +TRAIT #t, +PRED #p,
+               +CARG #c, +TNT #tags ] > ].
+ 
++;;; Preserve a listed nominal prefix and capitalized head as a single word.
+ alphabetic_hyphen_tmr := one_two_tmt &
+-[ +INPUT < [ +FORM ^(.+)[–-]([[:alnum:]]+-?)$,             
++[ +INPUT < [ +FORM ^(?!(?!(?:CD-ROM-Laufwerk|CD-ROM-Laufwerke|CD-ROM-Laufwerken|CD-ROM-Laufwerks|Client-Server-Anwendung|Client-Server-Anwendungen|DVD-Brenner|DVD-Brennern|DVD-Brenners|DVD-Player|DVD-Playern|DVD-Players|DVD-RW|DVD-RWs|DVD-Recorder|DVD-Recordern|DVD-Recorders|DVD-Rekorder|DVD-Rekordern|DVD-Rekorders|DVD-Rohling|DVD-Rohlinge|DVD-Rohlingen|DVD-Rohlings|DVD-Spieler|DVD-Spielern|DVD-Spielers|E-Mail-Adresse|E-Mail-Kommunikation|E-Mail-Kommunikationen|E-Mail-Konten|E-Mail-Konti|E-Mail-Konto|E-Mail-Kontos|E-Mail-Postfach|E-Mail-Postfaches|E-Mail-Postfachs|E-Mail-Postfächer|E-Mail-Postfächern|E-Mail-Programm|E-Mail-Programme|E-Mail-Programmen|E-Mail-Programmes|E-Mail-Programms|E-Mail-Signatur|E-Mail-Signaturen|E-Mail-Verkehr|E-Mail-Verkehre|E-Mail-Verkehren|E-Mail-Verkehres|E-Mail-Verkehrs|E-Mail-Wurm|E-Mail-Wurmes|E-Mail-Wurms|E-Mail-Würmer|E-Mail-Würmern|GPS-Gerät|GPS-Geräte|GPS-Geräten|GPS-Gerätes|GPS-Geräts|GPS-Koordinate|GPS-Koordinaten|GPS-Signal|GPS-Signale|GPS-Signalen|GPS-Signals|HTML-Editor|HTML-Editoren|HTML-Editors|Internet-Enzyklopädie|Internet-Enzyklopädien|Internet-Verbindung|Internet-Verbindungen|KI-Algorithmen|KI-Algorithmus|KI-Bot|KI-Bots|KI-Firma|KI-Firmen|KI-Forschung|KI-Forschungen|KI-Inhalt|KI-Inhalte|KI-Inhalten|KI-Inhaltes|KI-Inhalts|KI-Modell|KI-Modelle|KI-Modellen|KI-Modells|KI-Video|KI-Videos|KI-Ära|Linux-Kernel|Linux-Kerneln|Linux-Kernels|Mail-Adresse|Mail-Adressen|Mobilfunk-Betreiber|Mobilfunk-Gesellschaft|Online-Branche|Online-Dating|Online-Datings|Online-Enzyklopädie|Online-Enzyklopädien|Online-Gaming|Online-Gamings|Online-Kritiker|Online-Kritikern|Online-Kritikers|Online-Kurs|Online-Kurse|Online-Kursen|Online-Kurses|Online-Magazin|Online-Magazine|Online-Magazinen|Online-Magazins|Online-Netzwerk|Online-Netzwerke|Online-Netzwerken|Online-Netzwerkes|Online-Netzwerks|Online-Schach|Online-Schaches|Online-Schachs|Online-Shop|Online-Shops|Online-Ticket|Online-Tickets|Online-Umfrage|Online-Umfragen|Online-Wörterbuch|Online-Wörterbuche|Online-Wörterbuches|Online-Wörterbuchs|Online-Wörterbücher|Online-Wörterbüchern|Open-Source-Software|Open-Source-Softwares|PDF-Datei|Server-Anwendung|Server-Anwendungen|Set-top-Box|Set-top-Boxen|USB-Kabel|USB-Schnittstelle|USB-Stick|USB-Sticks|USB-Verbindung|Web-Seite|Web-Seminar|Web-Seminare|Web-Seminaren|Web-Seminars|Web-Service|Web-Services))(?:Bluetooth|CD-ROM|Client-Server|Cloud|DVD|Datenbank|Desktop|Digital|Download|E-Mail|End-to-End|GPRS|GPS|HTML|Internet|KI|Linux|Mail|Mobilfunk|Netz|News|Online|Open-Source|PDF|Peer-to-Peer|Server|Set-top|Smartphone|Streaming|USB|Upload|VPN|WLAN|Web)-(?!(?:Altersteilzeit|Anfangszeit|Ausbildungszeit|Bauzeit|Bedenkzeit|Bestzeit|Blütezeit|Bronzezeit|Echtzeit|Eiszeit|Elternzeit|Endzeit|Entstehungszeit|Fastenzeit|Frühling|Frühzeit|Gründerzeit|Herbst|Inkubationszeit|Jugendzeit|Kaiserzeit|Kolonialzeit|Krisenzeit|Lebenszeit|Lehrzeit|Nachtzeit|Nazizeit|Raumzeit|Regierungszeit|Ruhezeit|Sommer|Spendezeit|Spielzeit|Steinzeit|Sternenzeit|Tatzeit|Teilzeit|Unterrichtszeit|Urzeit|Vorlesungszeit|Winter|Zeit|Zubereitungszeit)(?![[:alpha:]]))[A-ZÄÖÜ][[:alpha:]]+(?![[:alnum:]-]))(.+)[–-]([[:alnum:]]+-?)$,
+              +TRAIT #trait, +CLASS non_ne,
+              +PRED #pred, +CARG #carg, +TNT #tnt ] >,
+   +OUTPUT < [ +FORM "${I1:+FORM:1}-",
+diff --git a/types.tdl b/types.tdl
+index 0be7878..fc26cf9 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -1335,7 +1335,12 @@ fak-trans-det-ref-comp-noun-synsem-syn :=
+ 
+ count-noun-synsem-syn := intr-det-ref-comp-noun-synsem-syn.
+ 
++;;; Classification by an ordinary noun or a lexical compound. Keep
++;;; the latter's multi-relation semantics out of the singleton type.
++nominal-classifier-synsem := ref-comp-noun-synsem.
++
+ count-noun-synsem :=
++  nominal-classifier-synsem &
+   count-noun-synsem-syn &
+   count-noun-synsem-sem .
+ 
