@@ -2,7 +2,7 @@
 
 Im Syntaxbaum **Literatur** einschalten, einen Beispielsatz analysieren und über **Alle Phänomene** die Markierungen eingrenzen. Ein Klick auf ein markiertes Wort zeigt die zugehörige Regel oder semantische Relation und öffnet die Literaturliste.
 
-Die Nummer bezeichnet den ACE-Rang in der getesteten GG 1332. Andere Versionen und Einstellungen können die Reihenfolge ändern. Die Beispiele stammen aus lokalen Tests. Die verlinkten Arbeiten behandeln die Konstruktion oder einen Teilaspekt und können andere Analysen vertreten.
+Die Nummer bezeichnet den ACE-Rang in der getesteten GG 1335. Andere Versionen und Einstellungen können die Reihenfolge ändern. Die Beispiele stammen aus lokalen Tests. Die verlinkten Arbeiten behandeln die Konstruktion oder einen Teilaspekt und können andere Analysen vertreten.
 
 Die ursprüngliche GG nennt Müller und Kasper (2000) zur Grammatik sowie Crysmann (2003, 2005) zur Verbstellung und zur Relativsatzausklammerung. Weitere Zuordnungen dienen der fachlichen Einordnung. Der Katalog umfasst auch Buchkapitel, Dissertationen und Vortragsmaterialien.
 
@@ -33,6 +33,10 @@ Die ursprüngliche GG nennt Müller und Kasper (2000) zur Grammatik sowie Crysma
 | Imperativ | Lest das mal! | 2 | [Hardarik Blühdorn (2023)](https://d-nb.info/1345676395/34) · [Horst Lohnstein (2025)](https://www.lohnstein.de/publications/Lohnstein%2C%20Horst%20%282025b%29%20Satzmodus.pdf) |
 | Infinitiv mit zu | Er versucht, das Buch zu lesen. | 1 | [Stefan Müller (2002)](https://hpsg.hu-berlin.de/~stefan/Pub/complex.pdf) |
 | Kausativ mit lassen | Er lässt sie gehen. | 1 | [Stefan Müller (2002)](https://hpsg.hu-berlin.de/~stefan/Pub/complex.pdf) |
+| Kein Komma innerhalb der Wortgruppe | Ich esse heute Abend sehr viel Rotkraut. | 1 | [Rat für deutsche Rechtschreibung (2024)](https://grammis.ids-mannheim.de/rechtschreibung/6199) · [Rat für deutsche Rechtschreibung (2024)](https://grammis.ids-mannheim.de/rechtschreibung/6201) |
+| Komma bei Nebensätzen | Er versucht, zu schlafen. | 1 | [Rat für deutsche Rechtschreibung (2024)](https://grammis.ids-mannheim.de/rechtschreibung/6203) |
+| Komma bei Reihungen | Er kommt, aber sie schläft. | 1 | [Rat für deutsche Rechtschreibung (2024)](https://grammis.ids-mannheim.de/rechtschreibung/6201) |
+| Komma bei Zusätzen | Peter, so sagte er, schläft. | 1 | [Rat für deutsche Rechtschreibung (2024)](https://grammis.ids-mannheim.de/rechtschreibung/6202) |
 | Konjunktiv I | Er sagte, dass sie komme. | 1 | [Giorgio Antonioli (2019)](https://doi.org/10.13135/2384-8987/3622) |
 | Konjunktiv II | Sie käme. | 1 | [Eva Csipak (2020)](https://doi.org/10.1093/jos/ffz005) |
 | Koordination | Peter und Maria schlafen. | 1 | [Anne Abeillé & Rui P. Chaves (2024)](https://doi.org/10.5281/zenodo.13645041) |
@@ -73,7 +77,7 @@ Die ursprüngliche GG nennt Müller und Kasper (2000) zur Grammatik sowie Crysma
 | Substantivierter Infinitiv | Das Schlafen ist gesund. | 1 | [Martina Werner (2020)](https://doi.org/10.13092/lo.102.6829) |
 | Temporalsatz mit als | Er kam, als sie schlief. | 1 | [Mariola Wierzbicka (2019)](https://doi.org/10.36575/2353-2912/1(7)2019.227) |
 | Topic Drop | Lest das mal! | 1 | [Giuseppe Varaschin, Antonio Machicao y Priemer & Yanru Lu (2024)](https://doi.org/10.21248/hpsg.2024.12) |
-| Valenz im deutschen HPSG-Lexikon | Er kommt. | 1 | [Stefan Müller & Walter Kasper (2000)](https://hpsg.hu-berlin.de/~stefan/Pub/gergram.pdf) |
+| Valenz im deutschen HPSG-Lexikon | Er versucht zu schlafen. | 1 | [Stefan Müller & Walter Kasper (2000)](https://hpsg.hu-berlin.de/~stefan/Pub/gergram.pdf) |
 | Verb in der linken Satzklammer | Ein kleiner Hund schläft. | 1 | [Berthold Crysmann (2003)](https://acl-bg.org/proceedings/2003/RANLP%202003.pdf#page=124) · [Stefan Müller (2005)](https://hpsg.hu-berlin.de/~stefan/PS/satz-lb.pdf#page=2) |
 | Verbalkomplex | Ich glaube, dass er hat gehen müssen. | 1 | [Stefan Müller (2002)](https://hpsg.hu-berlin.de/~stefan/Pub/complex.pdf) · [Stefan Müller (2005)](https://hpsg.hu-berlin.de/~stefan/PS/satz-lb.pdf#page=2) |
 | Verbklammer | Was hast du gesagt? | 1 | [Stefan Müller (2005)](https://hpsg.hu-berlin.de/~stefan/PS/satz-lb.pdf#page=2) |
@@ -130,6 +134,10 @@ Die ursprüngliche GG nennt Müller und Kasper (2000) zur Grammatik sowie Crysma
 - Michael Wiegand, Maximilian Wolf & Josef Ruppenhofer (2018) · [Negation Modeling for German Polarity Classification](https://doi.org/10.1007/978-3-319-73706-5_9)
 - Peter Bosch, Tom Rozario & Yufan Zhao (2003) · [Demonstrative Pronouns and Personal Pronouns: German der vs er](https://aclanthology.org/W03-2609/)
 - Ralf Klabunde (2005) · [When must Should Be Chosen](https://aclanthology.org/W05-1622.pdf)
+- Rat für deutsche Rechtschreibung (2024) · [Amtliches Regelwerk · 2 Komma](https://grammis.ids-mannheim.de/rechtschreibung/6199) · Abschnitt E
+- Rat für deutsche Rechtschreibung (2024) · [Komma bei Reihungen](https://grammis.ids-mannheim.de/rechtschreibung/6201) · §§ 70–71
+- Rat für deutsche Rechtschreibung (2024) · [Komma bei Zusätzen](https://grammis.ids-mannheim.de/rechtschreibung/6202) · § 72
+- Rat für deutsche Rechtschreibung (2024) · [Komma bei Nebensätzen](https://grammis.ids-mannheim.de/rechtschreibung/6203) · § 73
 - Roland Schäfer & Ulrike Sayatz (2016) · [Punctuation and syntactic structure in obwohl and weil clauses in nonstandard written German](https://doi.org/10.1075/wll.19.2.04sch)
 - Sabine Mohr (2002, GGS) · [German clause structure: evidence for Split-CP and its implications for es](https://www.ling.uni-stuttgart.de/institut/ifla/PDF_Upload/Sabine_Mohr/ggs_2002.pdf#page=6) · § 3.2
 - Silke Brandt, Holger Diessel & Michael Tomasello (2008) · [The acquisition of German relative clauses: a case study](https://doi.org/10.1017/S0305000907008379) · 325–348

@@ -1523,6 +1523,10 @@ function showRelations(area,row,m,focus){
 // Bibliographic anchors belong to a single derivation. Use leaf identity,
 // since a sentence may contain several occurrences of the same word.
 const studies={
+ commaBase:['Rat für deutsche Rechtschreibung (2024)','Amtliches Regelwerk · 2 Komma','https://grammis.ids-mannheim.de/rechtschreibung/6199','Abschnitt E'],
+ commaSeries:['Rat für deutsche Rechtschreibung (2024)','Komma bei Reihungen','https://grammis.ids-mannheim.de/rechtschreibung/6201','§§ 70–71'],
+ commaExtra:['Rat für deutsche Rechtschreibung (2024)','Komma bei Zusätzen','https://grammis.ids-mannheim.de/rechtschreibung/6202','§ 72'],
+ commaClause:['Rat für deutsche Rechtschreibung (2024)','Komma bei Nebensätzen','https://grammis.ids-mannheim.de/rechtschreibung/6203','§ 73'],
  infinitive:['Martina Werner (2020)','Korpuslinguistische Perspektiven auf die sprachhistorische Entwicklung der nominalisierten Infinitive im Deutschen','https://doi.org/10.13092/lo.102.6829',''],
  omission:['Katrin Menzel (2016)','Understanding English-German Contrasts – A Corpus-based Comparative Analysis of Ellipses as Cohesive Devices','https://publikationen.sulb.uni-saarland.de/bitstream/20.500.11880/23719/1/Dissertation_Menzel.pdf#page=123','§ 5.1'],
  abstract:['Alexander Thiel (2017)','Artikel und Abstrakta','https://d-nb.info/1131275969/34',''],
@@ -1590,6 +1594,10 @@ const studies={
  names:["Anna Druzhkina, Alexey Leontyev & Maria Stepanova (2016)","German NER with a Multilingual Rule Based Information Extraction System: Analysis and Issues","https://aclanthology.org/W16-2704.pdf","28–33"]
 };
 const studyTopics={
+ tightGroup:['Kein Komma innerhalb der Wortgruppe','No comma within the phrase',['commaBase','commaSeries']],
+ commaSeries:['Komma bei Reihungen','Commas in coordination',['commaSeries']],
+ commaExtra:['Komma bei Zusätzen','Commas with supplements',['commaExtra']],
+ commaClause:['Komma bei Nebensätzen','Commas with subordinate clauses',['commaClause']],
  nominalization:['Substantivierter Infinitiv','Nominalized infinitive',['infinitive']],
  omission:['Nominalellipse und Adjektiv','Nominal ellipsis and adjective',['omission']],
  abstract:['Artikelloses Abstraktum','Bare abstract noun',['abstract']],
@@ -1733,6 +1741,8 @@ function studyAnchors(tree,{rels},links){
    return [n];
   }
   const groups=n.children.map(c=>collect(c,n)),all=groups.flat();
+  if(/^(?:degree-(viel|wenig)-det|.+-day-part|no-spr-relational-time-noun(?:-mod)?|cardinal-noun)$/.test(r))
+   add('tightGroup',all,r);
   const spec=studyRules.get(r);
   if(spec&&!(r==='rel-clause'&&parent?.rule==='rel-clause-proj'))
    add(spec[0],spec.length===1?all:(groups[spec[1]]||[]),r);
@@ -1782,6 +1792,26 @@ function studyAnchors(tree,{rels},links){
   return all;
  }
  collect(tree);
+ // Link only punctuation actually present at the edge of this constituent.
+ for(const [node,parts] of partsOf){
+  if(node.word||!parts.length)continue;
+  const r=node.rule;
+  const boundary=(topic,left,right)=>{
+   if(left?.word.endsWith(',')&&right)add(topic,[left,right],r);
+  };
+  if(/^(?:rel-clause|comp-s|free-rel|inf-clause|inf-zu)(?:-|$)/.test(r)){
+   const start=leaves.indexOf(parts[0]);
+   boundary('commaClause',leaves[start-1],parts[0]);
+   boundary('commaClause',parts.at(-1),leaves[start+parts.length]);
+  }
+  const supplement=/^(?:lockere-apposition-|q-tag-rule|v1-parenthesis-nodash)/.test(r);
+  if(supplement||/^(?:coord$|binary-coord$|recursive-.*coord|wh-series$)/.test(r)){
+   const right=partsOf.get(node.children[1]);
+   if(!right?.length)continue;
+   boundary(supplement?'commaExtra':'commaSeries',partsOf.get(node.children[0]).at(-1),right[0]);
+   if(supplement)boundary('commaExtra',right.at(-1),leaves[leaves.indexOf(right.at(-1))+1]);
+  }
+ }
  const kinds={particle:'particle',subjectGap:'subjectGap',bracket:'bracket',
   auxGap:'gap',perfectGap:'gap',verbGap:'gap',sharedVerb:'edge',sharedObject:'edge'};
  for(const link of links){

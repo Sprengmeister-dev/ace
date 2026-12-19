@@ -730,9 +730,35 @@ function repairFeedback(sentence,{kind,suggestion},reading){
  const explain=text=>({...detail,text});
  if(kind==='conjunction')return explain(L('Hier leitet „dass“ einen Nebensatz ein. Es lässt sich an dieser Stelle nicht durch „dieses“ oder „welches“ ersetzen.','Here “dass” introduces a subordinate clause. You cannot replace it with “dieses” or “welches”.'));
  if(kind==='comma'){
-  const next=b[k]?.[0];
-  if(after===','&&next)return explain(L('Vor „'+next+'“ trennt ein Komma die beiden Satzteile.','A comma before “'+next+'” separates the two parts.'));
-  if(before===',')return explain(L('Hier lässt sich der Satz ohne das Komma analysieren.','The sentence parses without this comma.'));
+  const next=b[k]?.[0],left=b[i-1]?.[0],lower=next?.toLowerCase();
+  detail.references=['commaBase'];
+  if(after===','&&next){
+   if(['aber','sondern'].includes(lower)){
+    detail.references=['commaSeries'];
+    return explain(L('Vor „'+next+'“ steht hier ein Komma, weil es einen Gegensatz einleitet.','Here “'+next+'” introduces a contrast and needs a comma.'));
+   }
+   if(['oder','nicht'].includes(lower)){
+    detail.references=['commaExtra'];
+    return explain(L('Das Komma trennt die angehängte Rückfrage vom Satz.','The comma separates the question tag from the sentence.'));
+   }
+   detail.references=['commaClause'];
+   if(/^(?:der|die|das|den|dem|deren|dessen|denen|welche[rsnm]?)$/i.test(next))
+    return explain(L('Mit „'+next+'“ beginnt ein Relativsatz. Das Komma trennt ihn vom übergeordneten Satz.','“'+next+'” introduces a relative clause. A comma separates it from the surrounding clause.'));
+   return explain(L('Mit „'+next+'“ beginnt ein Nebensatz. Das Komma markiert seinen Anfang.','A subordinate clause starts with “'+next+'”. The comma marks its boundary.'));
+  }
+  if(before===','){
+   if(left?.toLowerCase()==='sehr'&&['viel','wenig'].includes(lower)){
+    detail.references.push('commaSeries');
+    return explain(L('„Sehr“ verstärkt „'+next+'“. Die beiden Wörter bilden zusammen eine Mengenangabe und sind keine Aufzählung. Deshalb steht dazwischen kein Komma.','“Sehr” intensifies “'+next+'”. Together they express a quantity, so no comma separates them.'));
+   }
+   if(reading?.tree){
+    const {leaves,hits}=studyAnchors(reading.tree,{rels:[]},[]);
+    const at=leaves.findIndex(n=>n.span?.startsWith('<'+variant[0]+':'));
+    const group=hits.get(leaves[at])?.find(h=>h.topic==='tightGroup'&&h.parts.includes(leaves[at-1]));
+    if(group)return explain(L('„'+left+'“ und „'+next+'“ gehören hier zu derselben Wortgruppe. Zwischen ihnen steht kein Komma.','“'+left+'” and “'+next+'” belong to a single phrase here. No comma separates them.'));
+   }
+   return explain(L('Hier lässt sich der Satz ohne das Komma analysieren.','The sentence parses without this comma.'));
+  }
  }
  if(kind==='end')return explain(L('Ergänze am Satzende „'+after+'“.','Add “'+after+'” at the end.'));
  if(kind==='participle')return explain(L('Für die Perfektform brauchst du hier das Partizip II „'+after+'“ statt des Infinitivs „'+before+'“.','Use the past participle “'+after+'” in place of the infinitive “'+before+'” for the perfect.'));

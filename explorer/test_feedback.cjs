@@ -5,6 +5,11 @@ const app=vm.createContext({});
 for(const file of ['language.js','glossary.js','semantics.js','school.js'])
  vm.runInContext(fs.readFileSync(__dirname+'/'+file,'utf8'),app);
 const cases=[
+ ['Dem Kind gibt der Mann das Buch das schlief.','comma','',',',/„das“.*Relativsatz/,'commaClause'],
+ ['Ich esse heute Abend sehr, viel Rotkraut.','comma',',','',/Mengenangabe/,'commaBase'],
+ ['Ich esse heute, Abend sehr viel Rotkraut.','comma',',','',/Wortgruppe/,'commaBase'],
+ ['Er kommt aber sie schläft.','comma','',',',/Gegensatz/,'commaSeries'],
+ ['Er kommt oder?','comma','',',',/Rückfrage/,'commaExtra'],
  ['Heute Peter kommt.','second','Peter kommt','kommt Peter',/Heute.*Vorfeld.*kommt/],
  ['Ich glaube, das er kommt.','conjunction','das','dass',/Nebensatz/],
  ['Das Hund schläft.','article','Das','Der',/Hund.*maskulin.*Nominativ Singular/],
@@ -18,7 +23,7 @@ const cases=[
  ['Ich glaube, dass er ist müde.','final','ist müde','müde ist',/dass.*ist.*rechten Satzklammer/],
  ['Peter das Buch liest.','second','das Buch liest','liest das Buch',/Peter.*Vorfeld.*liest/],
  ['Er hat das Buch lesen.','participle','lesen','gelesen',/Partizip II/],
- ['Peter schläft weil er müde ist.','comma','',',',/weil/]
+ ['Peter schläft weil er müde ist.','comma','',',',/weil/,'commaClause']
 ];
 const script=`
 import json,sys
@@ -29,7 +34,7 @@ for s in json.load(sys.stdin):
     print(json.dumps([result['diagnostic'],result['diagnosticReading']]))
 `;
 const rows=execFileSync('python3',['-c',script],{cwd:__dirname,input:JSON.stringify(cases.map(c=>c[0])),encoding:'utf8'}).trim().split('\n');
-cases.forEach(([s,kind,old,next,pattern],i)=>{
+cases.forEach(([s,kind,old,next,pattern,source],i)=>{
  const [d,proof]=JSON.parse(rows[i]);
  assert.equal(d.kind,kind,s);
  assert.ok(proof?.tree&&proof.mrs,s);
@@ -37,5 +42,6 @@ cases.forEach(([s,kind,old,next,pattern],i)=>{
  assert.equal(s.slice(...info.original),old,s);
  assert.equal(d.suggestion.slice(...info.variant),next,s);
  assert.match(info.text,pattern,s);
+ if(source)assert.equal(info.references[0],source,s);
 });
 console.log('Verified',rows.length,'diagnoses with real ACE proofs.');

@@ -32,6 +32,30 @@ class DiagnosticsTest(unittest.TestCase):
                 self.assertEqual(result['diagnostic'], dict(kind=kind, suggestion=variant))
                 self.assertTrue(parse(variant, spelling=mode)['analyses'])
 
+    def test_relative_comma(self):
+        for prefix, clause in [('Dem Kind gibt der Mann das Buch', 'das schlief.'),
+                               ('Ich sehe den Mann', 'der schläft.'),
+                               ('Ich sehe die Frau', 'die schläft.'),
+                               ('Ich sehe den Mann', 'den sie kennt.')]:
+            with self.subTest(clause=clause):
+                result = parse(prefix + ' ' + clause)
+                self.assertFalse(result['analyses'])
+                self.assertEqual(result['diagnostic'],
+                                 dict(kind='comma', suggestion=prefix + ', ' + clause))
+                def rules(node):
+                    yield node['rule']
+                    for child in node['children']:
+                        yield from rules(child)
+                self.assertIn('rel-clause', rules(result['diagnosticReading']['tree']))
+
+    def test_article_does_not_license_relative_comma(self):
+        # A relative clause elsewhere cannot justify a comma before an article.
+        text = 'Der Mann, der schläft, sieht das Kind.'
+        wrong = text.replace('sieht das', 'sieht, das')
+        reply = 'SENT: ' + wrong + '\n[ LTOP: h0 ] ; (1 rel-clause 0 2 4 (2 der-relp 0 2 3 ("der" 1 "token [ +FROM \\"10\\" ]")))\n'
+        with patch.object(subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, reply)):
+            self.assertIsNone(diagnostics.check(text, {wrong: 'relative'}, [], {}, 1))
+
     def test_fallbacks(self):
         self.assertEqual(parse('Ich flurble.')['diagnostic'], dict(kind='lexicon', word='flurble'))
         self.assertEqual(parse('Ich er dem Buch.')['diagnostic'], dict(kind='structure'))

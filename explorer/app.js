@@ -107,7 +107,7 @@ function showDiagnostic(){
   case:L('Es könnte an der Groß- und Kleinschreibung liegen.','Capitalization may be the issue.'),
   spelling:L('Im DE-Modus könnte hier ein ß nötig sein. Für Schweizer Schreibweisen kannst du CH wählen.',
              'In DE mode this word may need ß. Select CH for Swiss spelling.'),
-  comma:L('Prüfe die Kommasetzung an der Satzgrenze.','Check the comma at the clause boundary.'),
+  comma:L('Prüfe die Kommasetzung.','Check the comma placement.'),
   end:L('Am Satzende fehlt möglicherweise ein Satzzeichen.','The sentence may need final punctuation.'),
   pair:L('Prüfe, ob alle Klammern und Anführungszeichen ein Gegenstück haben.',
          'Check for an unmatched bracket or quotation mark.'),
@@ -126,6 +126,10 @@ function showDiagnostic(){
   ' Für eine kurze Antwort oder eine einzelne Wortgruppe schalte „Nur Sätze“ aus.',
   ' For a short answer or a phrase, turn off “Sentences only”.');
  const feedback=suggestion?repairFeedback(result.sentence,result.diagnostic,result.diagnosticReading):null;
+ const sources=(feedback?.references||[]).map(key=>{
+  const [author,title,url,section]=studies[key];
+  return '<a class="comma-source" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'" title="'+esc(author)+'">'+esc(section+' · '+title)+' ↗</a>';
+ }).join('');
  const title=feedback?.title||L('Keine vollständige Analyse','No complete analysis');
  const reason=feedback?.text||reasons[kind]||reasons.structure;
  function highlight(text,[a,b]){
@@ -141,11 +145,11 @@ function showDiagnostic(){
  }
  const accept=suggestion?'<button type="button" id="tryVariant" class="primary">'+L('Variante analysieren','Analyze variant')+'</button>':'';
  const retry=result.canEstimate?'<button type="button" id="estimate" class="'+(suggestion?'':'primary')+'">'+L('Mit Wortartschätzung versuchen','Retry with estimated word classes')+'</button>':'';
- $('panels').innerHTML='<div class="diagnostic"><div role="status"><h2>'+title+'</h2><p>'+esc(reason)+'</p>'+variant+'</div><div class="choices">'+accept+retry+'</div></div>';
+ $('panels').innerHTML='<div class="diagnostic"><div role="status"><h2>'+title+'</h2><p>'+esc(reason)+'</p>'+sources+variant+'</div><div class="choices">'+accept+retry+'</div></div>';
  if(suggestion)$('tryVariant').onclick=()=>{
   if(input.value.trim()!==result.sentence)return;
   const original=result.sentence;
-  input.value=suggestion;resizeInput();analyze(false,0,null,{original,title,reason});
+  input.value=suggestion;resizeInput();analyze(false,0,null,{original,title,reason,sources});
  };
  if(result.canEstimate)$('estimate').onclick=()=>analyze(input.value.trim()===result.sentence);
  syncDiagnostic();
@@ -237,7 +241,7 @@ async function analyze(estimate=false,retryUntil=0,example=null,repair=null){
    const notice=$('notice'),details=document.createElement('details');
    notice.hidden=false;
    details.innerHTML='<summary>'+esc(repair.title)+' · '+L('Änderung erklären','Explain change')+'</summary>'+
-    '<span lang="de">'+esc(repair.original)+'</span> → <span lang="de">'+esc(result.sentence)+'</span><br>'+esc(repair.reason);
+    '<span lang="de">'+esc(repair.original)+'</span> → <span lang="de">'+esc(result.sentence)+'</span><br>'+esc(repair.reason)+repair.sources;
    notice.append(details);
   }
   applyReadingMode();

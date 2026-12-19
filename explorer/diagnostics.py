@@ -4,6 +4,7 @@ import subprocess
 
 GAP = re.compile(r"lexemes do not span position \d+ `(.+?)'!")
 WORD = re.compile(r"[^\W\d_]+(?:[-‐‑][^\W\d_]+)*")
+RELATIVE = re.compile(r'(?<=\w)\s+(?=(?:der|die|das|den|dem|deren|dessen|denen|welche[rsnm]?)\s+\w)', re.I)
 CLAUSE = re.compile(r'(?<=\w)(\s+)(?=(?:dass|weil|ob|wenn|obwohl|damit|bevor|'
                     r'nachdem|während|falls|sobald|sondern|aber|oder(?=\s*\?)|nicht wahr)\b)', re.I)
 # These clues propose a boundary only. The grammar decides which joins exist.
@@ -103,6 +104,10 @@ def edits(sentence, strict_case, spelling):
             yield 'conjunction', replace(m, 'dass')
     for m in CLAUSE.finditer(sentence):
         yield 'comma', replace(m, ', ')
+    # An article can look like a relative pronoun. Prefer later boundaries
+    # and require a relative clause at the exact insertion site in check().
+    for m in reversed(list(RELATIVE.finditer(sentence))):
+        yield 'relative', replace(m, ', ')
     for m in re.finditer(r'(?<=\w),\s+(?=\w)', sentence):
         if not CLAUSE.match(sentence[:m.start()] + ' ' + sentence[m.end():], m.start()):
             yield 'comma', replace(m, ' ')
@@ -166,7 +171,9 @@ def check(sentence, candidates, command, env, timeout, evidence=None):
     if not candidates or timeout < .1:
         return None
     try:
-        proc = subprocess.run(command + ['--report-both', '-n', '1', '--timeout', '1'],
+        # A main-clause coordination can outrank the relative reading.
+        limit = '4' if 'relative' in candidates.values() else '1'
+        proc = subprocess.run(command + ['--report-both', '-n', limit, '--timeout', '1'],
                               input=''.join(x+'\n' for x in candidates), env=env,
                               encoding='utf8', capture_output=True, timeout=timeout)
         output = proc.stdout
@@ -184,12 +191,20 @@ def check(sentence, candidates, command, env, timeout, evidence=None):
         elif current in candidates and line.startswith('[ LTOP:'):
             if '_unknown_rel<' in line:
                 continue
+            kind = candidates[current]
+            if kind == 'relative':
+                comma = next(i for i, (a, b) in enumerate(zip(sentence, current)) if a != b)
+                # Match the first token of the rel-clause subtree in ACE's UDF.
+                starts = re.findall(r'\(\d+ rel-clause [^"]*"[^"]*" \d+ "token \[ [^]]*?\+FROM \\"(\d+)', line)
+                if str(comma + 2) not in starts:
+                    continue
+                kind = 'comma'
             names = re.findall(r'named_rel<(\d+):(\d+)>', line)
             # A moved name may have acquired the sentence's punctuation.
             if all(current[int(a):int(b)].strip('.,!?;:„“”«»()') in sentence for a, b in names):
                 if evidence is not None:
                     evidence.append(line)
-                return dict(kind=candidates[current], suggestion=current)
+                return dict(kind=kind, suggestion=current)
     return None
 
 

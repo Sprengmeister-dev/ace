@@ -17,6 +17,11 @@ for(const [de,en,refs] of Object.values(topics)){
 }
 assert.equal(used.size,Object.keys(catalog).length);
 const examples={
+ 'Ich esse heute Abend sehr viel Rotkraut.':'tightGroup',
+ 'Er kommt, aber sie schläft.':'commaSeries',
+ 'Peter, so sagte er, schläft.':'commaExtra',
+ 'Er versucht, zu schlafen.':'commaClause',
+ 'Er versucht zu schlafen.':'verb',
  'Das Schlafen ist gesund.':'nominalization',
  'Er trinkt roten und sie trinkt weissen.':'omission',
  'Druck schadet.':'abstract',
@@ -26,7 +31,7 @@ const examples={
  'Er sagte, dass sie komme.':'subj1',
  'Sie käme.':'subj2',
  'Er ist gekommen.':'auxiliary',
- 'Er kommt, weil er Zeit hat.':'causal',
+ 'Er kommt, weil er Zeit hat.':'causal commaClause',
  'Ich komme, wenn es regnet.':'wenn',
  'Er kam, als sie schlief.':'temporal',
  'Er ist ein Lehrer.':'det',
@@ -75,7 +80,7 @@ const examples={
  'Sie nimmt Bezug auf den Brief.':'support',
  'Den Mann, den kenne ich.':'left',
  'Er sagt: „Ich komme.“':'quote',
- 'Der Mann, ein Arzt, schläft.':'app',
+ 'Der Mann, ein Arzt, schläft.':'app commaExtra',
  'Anna Müller-Schmidt arbeitet.':'name',
  'Er sah es immer noch nicht ein.':'particle',
  'Hoffentlich sieht uns keiner und zeigt uns an.':'subjectGap',
@@ -96,6 +101,7 @@ print(json.dumps({s:[[clean(r['tree']),r['mrs']] for r in parse(s)['analyses']] 
 const data=JSON.parse(execFileSync('python3',['-c',code],{cwd:__dirname,input:JSON.stringify(Object.keys(examples)),maxBuffer:32*1024*1024}));
 const forbidden={
  'Er denkt daran.':['prep'], 'Druck schadet.':['pnc'], 'Er steht unter Druck.':['abstract'],
+ 'Er versucht zu schlafen.':['commaClause'],
  'Er ist ein Lehrer.':['role'], 'Er wird morgen kommen.':['passive','state'],
  'Die Frau wird vom Mann gesehen.':['future','state'],
  'Er ist gekommen.':['state','passive'], 'Er kommt.':['causal','imp','yes','modal'],
@@ -149,7 +155,7 @@ if(process.argv.includes('--catalog')){
  const lines=[
   '# Literatur im ACE Explorer','',
   'Im Syntaxbaum **Literatur** einschalten, einen Beispielsatz analysieren und über **Alle Phänomene** die Markierungen eingrenzen. Ein Klick auf ein markiertes Wort zeigt die zugehörige Regel oder semantische Relation und öffnet die Literaturliste.','',
-  'Die Nummer bezeichnet den ACE-Rang in der getesteten GG 1332. Andere Versionen und Einstellungen können die Reihenfolge ändern. Die Beispiele stammen aus lokalen Tests. Die verlinkten Arbeiten behandeln die Konstruktion oder einen Teilaspekt und können andere Analysen vertreten.','',
+  'Die Nummer bezeichnet den ACE-Rang in der getesteten GG 1335. Andere Versionen und Einstellungen können die Reihenfolge ändern. Die Beispiele stammen aus lokalen Tests. Die verlinkten Arbeiten behandeln die Konstruktion oder einen Teilaspekt und können andere Analysen vertreten.','',
   'Die ursprüngliche GG nennt Müller und Kasper (2000) zur Grammatik sowie Crysmann (2003, 2005) zur Verbstellung und zur Relativsatzausklammerung. Weitere Zuordnungen dienen der fachlichen Einordnung. Der Katalog umfasst auch Buchkapitel, Dissertationen und Vortragsmaterialien.','',
   '## Phänomene und Beispiele','',
   '| Phänomen | Beispielsatz | ACE-Rang | Literatur |','|---|---|---:|---|'
