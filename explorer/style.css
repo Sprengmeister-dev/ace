@@ -511,3 +511,16 @@ dialog::backdrop{background:#14213b38;-webkit-backdrop-filter:blur(6px);backdrop
 #sentencesOnly:hover:enabled{border-color:var(--blue)}
 @media(max-width:975px){form .input{flex-wrap:wrap;gap:6px}form .input textarea{order:-1;flex:0 0 100%;border:0}#spelling{margin-left:auto}}
 @media(max-width:550px){#sentencesOnly{font-size:12px;padding:8px 5px;gap:4px}form #run{font-size:0;gap:0;padding:11px}}
+
+#literature[aria-pressed=true]{background:#d8f5ed;color:#05594f;box-shadow:inset 0 0 0 1px #98d6c7}
+.study-line{padding:8px 16px;background:#f4fcfa;border-bottom:1px solid #cce8e1;font-size:14px;line-height:1.8;max-height:24%;overflow:auto;overflow-wrap:anywhere}
+.study-line button{display:inline;padding:1px 2px;border:0;border-radius:4px;font:inherit;font-weight:600;color:#006457;text-decoration:underline;text-underline-offset:3px;background:transparent;white-space:normal}
+.study-line button.related,.study-line button:focus-visible{background:#bceee0}
+.study{padding:12px 0;overflow-wrap:anywhere}
+.study+.study{border-top:1px solid var(--line)}
+.study small{display:block;color:var(--muted)}
+.study a{display:block;margin-top:12px;color:#006457;font-weight:600;text-underline-offset:3px}
+@media(max-width:1040px){#toolbar #literature{font-size:0;gap:0}}
+
+.study-line select{max-width:min(215px,100%);margin-right:12px;padding:4px 8px;font-size:12px;border:1px solid #aad5cc;color:#005b50;background-color:white}
+.study-line button:focus-visible{outline:2px solid #006457;outline-offset:1px}

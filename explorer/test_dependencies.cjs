@@ -39,7 +39,8 @@ const stress='Ich glaube, dass Karl für die große und Maria glaubt, dass Heinz
 const pronouns='Ich glaube, dass Karl für die große und sie glaubt, dass er für die kleine Lösung eintritt.';
 const orEdge=edge.replace(' und ',' oder ');
 const follow='Wann schläft er, und wo?',full='Wann schläft er und wo schläft sie?';
-const samples=[follow,full,pronouns,orEdge,stress,chain,seriesFinal,seriesShared,objSeries,seriesAux,cluster,edge,edgeCP,distinct,wine,lastGap,lastBoth,sgf,mixedOrder,splitVP,splitNP,transfer,threeGap,mixed,gap,perfGap,shared,tail,explicit,main,dual,nested,wh,ordinary,joined,modal,passive,complex,embedded,participle,repeated];
+const judge='Dem Ingenieur ist nichts zu schwer.',plain='Nichts ist zu schwer.';
+const samples=[judge,plain,follow,full,pronouns,orEdge,stress,chain,seriesFinal,seriesShared,objSeries,seriesAux,cluster,edge,edgeCP,distinct,wine,lastGap,lastBoth,sgf,mixedOrder,splitVP,splitNP,transfer,threeGap,mixed,gap,perfGap,shared,tail,explicit,main,dual,nested,wh,ordinary,joined,modal,passive,complex,embedded,participle,repeated];
 const script=`
 import json,sys
 from server import parse
@@ -56,6 +57,21 @@ const links=(s,i=0)=>{
  const [tree,mrs]=rows[s][i];
  return Array.from(app.treeDependencies(tree,app.readMeaning(mrs,s)));
 };
+function anchors(s,topic,i=0){
+ const [tree,mrs]=rows[s][i];
+ const {hits,leaves}=app.studyAnchors(tree,app.readMeaning(mrs,s),links(s,i));
+ return Array.from(leaves).filter(n=>hits.get(n)?.some(h=>h.topic===topic)).map(n=>n.word);
+}
+assert.deepEqual(anchors(judge,'judge'),['Ingenieur','zu','schwer.']);
+assert.deepEqual(anchors(plain,'judge'),[]);
+assert.deepEqual(anchors(sgf,'subjectGap'),['keiner','zeigt']);
+assert.deepEqual(anchors(gap,'gap'),['trinke','du','Wein.']);
+assert.deepEqual(anchors(follow,'gap'),[]);
+assert.deepEqual(anchors(main,'particle'),['sah','ein.']);
+assert.deepEqual(anchors(joined,'particle'),[]);
+assert.deepEqual(anchors(repeated,'particle'),['sieht','ein','sieht','ein.']);
+assert.ok(anchors(shared,'edge').length);
+assert.ok(anchors(modal,'bracket').length);
 const pairs=(s,i)=>links(s,i).map(l=>[l.kind,l.pair]).sort();
 for(const s of samples)assert.ok(rows[s].length,s);
 assert.ok(links(follow).some(l=>l.kind==='verbGap'&&l.pair==='schläft … wo'));

@@ -38,6 +38,8 @@ Didaktisch|Teaching view
 Alle Regeln|All rules
 Alle Phrasen ausklappen|Expand all phrases
 Alle öffnen|Expand all
+Literatur|Literature
+Literatur zu markierten Satzstellen anzeigen|Show research on highlighted words
 Bezüge|Links
 Abhängigkeiten im Baum anzeigen|Show dependencies in the tree
 Verbklammer|Verb bracket
@@ -177,7 +179,7 @@ function initLanguage(){
     try{localStorage.setItem('ace.language',code)}catch{}
     apply();
     if(document.querySelector('.diagnostic'))showDiagnostic();
-    else if(view==='mrs')render();
+    else if(view==='mrs'||document.querySelector('.study-line'))render();
    };
    container.append(b);
   }

@@ -1490,3 +1490,287 @@ function showRelations(area,row,m,focus){
  if(focus)area.querySelector('.rel.hit')?.scrollIntoView({block:'nearest'});
  area.onclick=e=>{if(e.target.matches('.arg'))mark(selected===e.target.dataset.v?null:e.target.dataset.v)};
 }
+
+// Bibliographic anchors belong to a single derivation. Use leaf identity,
+// since a sentence may contain several occurrences of the same word.
+const studies={
+ infinitive:['Martina Werner (2020)','Korpuslinguistische Perspektiven auf die sprachhistorische Entwicklung der nominalisierten Infinitive im Deutschen','https://doi.org/10.13092/lo.102.6829',''],
+ omission:['Katrin Menzel (2016)','Understanding English-German Contrasts – A Corpus-based Comparative Analysis of Ellipses as Cohesive Devices','https://publikationen.sulb.uni-saarland.de/bitstream/20.500.11880/23719/1/Dissertation_Menzel.pdf#page=123','§ 5.1'],
+ abstract:['Alexander Thiel (2017)','Artikel und Abstrakta','https://d-nb.info/1131275969/34',''],
+ result:['Stefan Müller (2005)','Resultative constructions: Syntax, world knowledge, and collocational restrictions','https://doi.org/10.1075/sl.29.3.06mul','651–681'],
+ discourse:['Volker Struckmeier (2014)','Ja doch wohl C? Modal Particles in German as C-related elements','https://doi.org/10.1111/stul.12019',''],
+ pl:['Jochen Trommer (2021)','The subsegmental structure of German plural allomorphy','https://doi.org/10.1007/s11049-020-09479-7','601–656'],
+ plurals:['Kate McCurdy et al. (2020)','Inflecting When There’s No Majority: Limitations of Encoder-Decoder Neural Networks as Cognitive Models for German Plurals','https://aclanthology.org/2020.acl-main.159.pdf',''],
+ subj1:['Giorgio Antonioli (2019)','Present subjunctive in spoken German','https://doi.org/10.13135/2384-8987/3622',''],
+ subj2:['Eva Csipak (2020)','A Realis Subjunctive in German','https://doi.org/10.1093/jos/ffz005','475–508'],
+ aux:['Elke Diedrichsen (2002)','Zu einer semantischen Klassifikation der intransitiven haben- und sein-Verben im Deutschen','https://doi.org/10.18148/sub/2002.v6i0.817','37–52'],
+ weil:['Roland Schäfer & Ulrike Sayatz (2016)','Punctuation and syntactic structure in obwohl and weil clauses in nonstandard written German','https://doi.org/10.1075/wll.19.2.04sch',''],
+ wenn:['Susanne Günthner (2020)','Practices of clause-combining: From complex wenn-constructions to insubordinate (‘stand-alone’) conditionals in everyday spoken German','https://doi.org/10.1075/slsi.32.07gun','§ 7'],
+ temporal:['Mariola Wierzbicka (2019)','(Zeit)Befindlichkeit und partieller Gleichlauf in der Sprache. Eine Untersuchung zum Deutschen','https://doi.org/10.36575/2353-2912/1(7)2019.227','227–239'],
+ clause:['Stefan Müller (2005)','Zur Analyse der deutschen Satzstruktur','https://hpsg.hu-berlin.de/~stefan/PS/satz-lb.pdf#page=2','§ 1'],
+ particle:['Stefan Müller (2002)','Syntax or morphology: German particle verbs revisited','https://hpsg.hu-berlin.de/~stefan/PS/syn-morph-part.pdf#page=1','§ 1'],
+ judge:['Daniel Hole (2012)','German Free Datives and Knight Move Binding','https://www.ling.uni-stuttgart.de/institut/ilg/dokumente/Hole-Dateien/Hole2012b.pdf#page=2','(3)'],
+ gap:['Ingo Reich (2009, final draft)','Ellipsis','https://nds.uni-saarland.de/papers/reich/ellipsis-hsk-semantik-reich09.pdf#page=11','(27–28)'],
+ edge:['Berthold Crysmann (2003)','An Asymmetric Theory of Peripheral Sharing in HPSG: Conjunction Reduction and Coordination of Unlikes','https://web.stanford.edu/group/cslipublications/cslipublications/FG/2003/crysmann.pdf#page=10','§ 4.4'],
+ sgf:['Tilman N. Höhle (1983)','Subjektlücken in Koordinationen','https://www.ling.uni-potsdam.de/~thiersch/Hoehle83.pdf#page=12','§ 3'],
+ asymmetric:['Berthold Crysmann (2022)','Conjuncts-as-complements: A lexical approach to SGF coordination in German','https://proceedings.hpsg.xyz/article/view/900/1284#page=2','§ 1'],
+ gg:["Stefan Müller & Walter Kasper (2000)","HPSG Analysis of German","https://hpsg.hu-berlin.de/~stefan/Pub/gergram.pdf","§ 2"],
+ vp:["Berthold Crysmann (2003)","On the Efficient Implementation of German Verb Placement in HPSG","https://acl-bg.org/proceedings/2003/RANLP%202003.pdf#page=124","112–116"],
+ ex:["Berthold Crysmann (2005)","Relative Clause Extraposition in German: An Efficient and Portable Implementation","https://doi.org/10.1007/s11168-005-1287-z","61–82"],
+ rel:["Stefan Müller (1999)","An HPSG-Analysis for Free Relative Clauses in German","https://hpsg.hu-berlin.de/~stefan/PS/freeRel.pdf","53–105"],
+ headed:["Silke Brandt, Holger Diessel & Michael Tomasello (2008)","The acquisition of German relative clauses: a case study","https://doi.org/10.1017/S0305000907008379","325–348"],
+ pass:["Stefan Müller (2000)","Object-to-Subject Raising or Lexical Rule—An HPSG Analysis of the German Passive","https://hpsg.hu-berlin.de/~stefan/PS/konvens2000.pdf",""],
+ state:["Claudia Maienborn (2007)","Das Zustandspassiv. Grammatische Einordnung – Bildungsbeschränkung – Interpretationsspielraum","https://doi.org/10.1515/ZGL.2007.005",""],
+ sec:["Stefan Müller (2004)","An HPSG Analysis of German Depictive Secondary Predicates","https://hpsg.hu-berlin.de/~stefan/PS/fg2001.pdf",""],
+ ctrl:["Stefan Müller (2002)","Complex Predicates: Verbal Complexes, Resultative Constructions, and Particle Verbs in German","https://hpsg.hu-berlin.de/~stefan/Pub/complex.pdf","§§ 2–6"],
+ flip:["W. Detmar Meurers (2001)","To flip or not to flip: On the nature of irregularities in the German verbal complex","https://doi.org/10.21248/hpsg.2001.16",""],
+ pvp:["Stefan Müller (1996)","Yet Another Paper about Partial Verb Phrase Fronting in German","https://aclanthology.org/C96-2135.pdf",""],
+ gg2:["Stefan Müller (1995)","Scrambling in German – Extraction into the Mittelfeld","https://hpsg.hu-berlin.de/~stefan/PS/scrambling_print_version.pdf",""],
+ dat:["Vera Lee-Schoenfeld (2018)","Passivization of German Double-Object Constructions: Theory and Usage","https://home.uchicago.edu/merchant/pubs/AReasonableWayToProceed.pdf#page=198","(2)"],
+ tim:["Guido Seiler & Thilo Weber (2022)","Reichenbach meets underspecification: A novel approach to the perfect-past-cycle in German (and elsewhere)","https://doi.org/10.1075/jhl.20002.sei","108–166"],
+ fut:["Tabea Elina Reiner (2015)","An emerging future infinitive in present day German?","https://epub.ub.uni-muenchen.de/128467/1/10.1515_opli-2015-0016.pdf","503–518"],
+ modal:["Ralf Klabunde (2005)","When must Should Be Chosen","https://aclanthology.org/W05-1622.pdf",""],
+ ques:["Horst Lohnstein (2013)","E- und W-Interrogativsätze","https://www.lohnstein.de/publications/Lohnstein%2C%20Horst%20%282013%29%20E-%20und%20W-Interrogativs%C3%A4tze.pdf",""],
+ mode:["Horst Lohnstein (2025)","Satzmodus","https://www.lohnstein.de/publications/Lohnstein%2C%20Horst%20%282025b%29%20Satzmodus.pdf",""],
+ imp:["Hardarik Blühdorn (2023)","Imperative und Aufforderungssätze im Deutschen","https://d-nb.info/1345676395/34","120–149"],
+ qt:["Tatjana Scheffler (2015, DGfS)","Meaning variations in German tag questions","https://www.ling.uni-potsdam.de/~scheffler/papers/scheffler2015-dgfs-tag-questions.pdf",""],
+ tag:["Ivan A. Sag & Joanna Nykiel (2011)","Remarks on sluicing","https://doi.org/10.21248/hpsg.2011.11",""],
+ wn:["Adam Przepiórkowski et al. (2025)","Heterofunctional coordination in German","https://doi.org/10.1007/s10828-024-09159-5",""],
+ coord:["Anne Abeillé & Rui P. Chaves (2024)","Coordination","https://doi.org/10.5281/zenodo.13645041","§ 16"],
+ neg:["Michael Wiegand, Maximilian Wolf & Josef Ruppenhofer (2018)","Negation Modeling for German Polarity Classification","https://doi.org/10.1007/978-3-319-73706-5_9",""],
+ scope:["Laura Kallmeyer & Maribel Romero (2006)","Quantifier Scope in German: An MCTAG Analysis","https://aclanthology.org/W06-1510.pdf",""],
+ pron:["Peter Bosch, Tom Rozario & Yufan Zhao (2003)","Demonstrative Pronouns and Personal Pronouns: German der vs er","https://aclanthology.org/W03-2609/",""],
+ pron2:["Derya Çokal & Klaus von Heusinger (2024)","German Demonstrative Pronouns in Contrast","https://aclanthology.org/2024.dnd-15.5.pdf","45–76"],
+ reflex:["Manfred Bierwisch (2006)","German Reflexives as Proper and Improper Arguments","https://www.leibniz-zas.de/fileadmin/media/Dokumente/Personen/Bierwisch/10_Bierwisch_2006_German_Reflexives.pdf#page=7","§ 3"],
+ es:["Sabine Mohr (2002, GGS)","German clause structure: evidence for Split-CP and its implications for es","https://www.ling.uni-stuttgart.de/institut/ifla/PDF_Upload/Sabine_Mohr/ggs_2002.pdf#page=6","§ 3.2"],
+ pp:["Daniël de Kok et al. (2016)","Extracting a PP Attachment Data Set from a German Dependency Treebank Using Topological Fields","https://ceur-ws.org/Vol-1779/07dekok.pdf",""],
+ adv:["Karin Pittner (2024)","Pronominal Adverbs in German: A Grammaticalization Account","https://doi.org/10.1017/S1470542723000090","1–31"],
+ contr:["Florian Schwarz (2008, UPenn)","Two Types of Bridging with Two Types of Definites","https://florianschwarz.net/wp-content/uploads/2008/02/prepdefupenn.pdf#page=2","(2)"],
+ prep:["Daniel Jach (2021)","Revisiting German two-way prepositions: Towards a usage-based account of case","https://doi.org/10.1515/zfs-2021-2029","95–133"],
+ kiss:["Tibor Kiss (2011)","Bedingungen für den Wegfall eines Artikels: Distribution und Interpretation von Präposition-Nomen-Kombinationen","https://doi.org/10.1515/9783110262339.251","251–283"],
+ np:["Antonio Machicao y Priemer & Stefan Müller (2021)","NPs in German: Locality, theta roles, possessives, and genitive arguments","https://doi.org/10.5334/gjgl.1128",""],
+ adj:["Arnold M. Zwicky (1986)","German adjective agreement in GPSG","https://doi.org/10.1515/ling.1986.24.5.957","957–990"],
+ comp:["Winfried Lechner (2001)","Reduced and Phrasal Comparatives","https://amor.cms.hu-berlin.de/~h2816i3x/Lehre/2004_HS_Graduierung/Lechner_2001_Comparatives.pdf","683–735"],
+ bare:["Ljudmila Geist (2019)","Modifying role nouns","https://frames.phil.uni-duesseldorf.de/wp-content/uploads/2019/04/mocp-geist.pdf",""],
+ compound:["Andrea Krott et al. (2007)","Analogical effects on linking elements in German compound words","https://doi.org/10.1080/01690960500343429","25–57"],
+ phrase:["Fabienne Cap et al. (2015)","How to Account for Idiomatic German Support Verb Constructions in Statistical Machine Translation","https://aclanthology.org/W15-0903.pdf","19–28"],
+ ld:["Werner Frey (2005)","Pragmatic properties of certain German and English left peripheral constructions","https://www.leibniz-zas.de/fileadmin/Archiv2019/mitarbeiter/frey/PragmProperties.pdf",""],
+ drop:["Giuseppe Varaschin, Antonio Machicao y Priemer & Yanru Lu (2024)","Topic drop in German: Grammar and usage","https://doi.org/10.21248/hpsg.2024.12",""],
+ direct:["Jürgen Pafel (2011)","Two Dogmas on Quotation","https://doi.org/10.1515/9783110240085.249",""],
+ app:["Jens Philipp Lanwer (2017)","Metapragmatic appositions in German talk-in-interaction","https://doi.org/10.1515/gcla-2017-0002","17–32"],
+ names:["Anna Druzhkina, Alexey Leontyev & Maria Stepanova (2016)","German NER with a Multilingual Rule Based Information Extraction System: Analysis and Issues","https://aclanthology.org/W16-2704.pdf","28–33"]
+};
+const studyTopics={
+ nominalization:['Substantivierter Infinitiv','Nominalized infinitive',['infinitive']],
+ omission:['Nominalellipse und Adjektiv','Nominal ellipsis and adjective',['omission']],
+ abstract:['Artikelloses Abstraktum','Bare abstract noun',['abstract']],
+ result:['Resultativkonstruktion','Resultative construction',['result','ctrl']],
+ discourse:['Modalpartikel','Modal particle',['discourse']],
+ plural:['Nominalplural','Noun plural',['pl','plurals']],
+ subj1:['Konjunktiv I','Present subjunctive',['subj1']],
+ subj2:['Konjunktiv II','Past subjunctive',['subj2']],
+ past:['Präteritum','Preterite',['tim']],
+ auxiliary:['Perfekthilfsverb sein','Perfect auxiliary sein',['aux','tim']],
+ causal:['Nebensatz mit weil oder obwohl','Clause with weil or obwohl',['weil']],
+ wenn:['Nebensatz mit wenn','Clause with wenn',['wenn','temporal']],
+ temporal:['Temporalsatz mit als','Temporal clause with als',['temporal']],
+ particle:['Abtrennbare Verbpartikel','Separable verb particle',['particle']],
+ subjectGap:['Subjektlücke in der Koordination','Subject gap in coordination',['sgf','asymmetric']],
+ gap:['Ellipse in der Koordination','Coordination ellipsis',['gap']],
+ edge:['Gemeinsamer rechter Rand','Right-edge sharing',['edge','gap']],
+ bracket:['Verbklammer','Verb bracket',['clause']],
+ front:['Vorfeld im Verbzweitsatz','Prefield in a verb-second clause',['clause']],
+ judge:['Beurteilerdativ','Dative of judgement',['judge']],
+ v2:["Verb in der linken Satzklammer","Finite verb in the left bracket",["vp","clause"]],
+ vf:["Finite Verbform im Verbendkomplex","Finite verb in a clause-final cluster",["clause","vp"]],
+ verb:["Valenz im deutschen HPSG-Lexikon","Valency in the German HPSG lexicon",["gg"]],
+ passive:["Passivbildung","Passivization",["pass","ctrl"]],
+ state:["Zustandspassiv","Adjectival passive",["state","pass"]],
+ recipient:["Rezipientenpassiv","Recipient passive",["dat","pass"]],
+ perfect:["Perfektbildung","Perfect construction",["tim","ctrl"]],
+ future:["Futur mit werden","Future with werden",["ctrl","fut"]],
+ modal:["Modalverb im Verbkomplex","Modal verb in the verbal complex",["ctrl"]],
+ must:["Modalität mit müssen","Modality with müssen",["modal","ctrl"]],
+ cluster:["Verbalkomplex","Verb cluster",["ctrl","clause"]],
+ flip:["Oberfeldumstellung","Auxiliary flip",["flip","ctrl"]],
+ inf:["Infinitiv mit zu","Infinitive with zu",["ctrl"]],
+ causative:["Kausativ mit lassen","Causative lassen",["ctrl"]],
+ pvp:["Partielle Voranstellung einer Verbalphrase","Partial VP fronting",["pvp","clause"]],
+ secondary:["Sekundärprädikation","Secondary predication",["sec","ctrl"]],
+ order:["Abfolge der Ergänzungen","Complement order",["gg2"]],
+ double:["Dativ- und Akkusativobjekt","Dative and accusative objects",["dat"]],
+ rel:["Relativsatz","Relative clause",["headed"]],
+ free:["Freier Relativsatz","Free relative clause",["rel"]],
+ extra:["Ausgeklammerter Relativsatz","Extraposed relative clause",["ex"]],
+ wh:["W-Frage","Constituent question",["ques","mode"]],
+ yes:["Entscheidungsfrage","Polar question",["ques","mode"]],
+ embedded:["Eingebettete Frage","Embedded question",["ques"]],
+ imp:["Imperativ","Imperative",["imp","mode"]],
+ tag:["Rückfrage am Satzende","Tag question",["qt"]],
+ follow:["Elliptische W-Nachfrage","Elliptical follow-up question",["tag"]],
+ mixed:["Koordinierte W-Phrasen","Coordinated wh-phrases",["wn","coord"]],
+ coord:["Koordination","Coordination",["coord"]],
+ neg:["Negation","Negation",["neg"]],
+ quant:["Quantifikation und Skopus","Quantification and scope",["scope"]],
+ personal:["Personalpronomen der dritten Person","Third-person personal pronoun",["pron"]],
+ demo:["Demonstrativpronomen","Demonstrative pronoun",["pron","pron2"]],
+ reflex:["Reflexivpronomen","Reflexive pronoun",["reflex"]],
+ es:["Nichtreferenzielles es","Nonreferential es",["es"]],
+ nounPP:["Präpositionalgruppe als Nomenmodifikator","Noun-attached PP",["pp"]],
+ verbPP:["Präpositionalgruppe als Verbmodifikator","Verb-attached PP",["pp"]],
+ adverb:["Pronominaladverb","Pronominal adverb",["adv"]],
+ contraction:["Verschmelzung von Präposition und Artikel","Preposition–article contraction",["contr"]],
+ prep:["Wechselpräposition und Kasus","Two-way preposition and case",["prep"]],
+ pnc:["Artikellose Präposition-Nomen-Verbindung","Determinerless preposition–noun combination",["kiss"]],
+ det:["Determination der Nominalgruppe","Determination in the noun phrase",["np","adj"]],
+ gen:["Nachgestellter Genitiv","Postnominal genitive",["np"]],
+ poss:["Vorangestellter Genitiv","Prenominal genitive",["np"]],
+ possessive:["Possessivum","Possessive",["np"]],
+ adjective:["Attributive Adjektivflexion","Attributive adjective inflection",["adj"]],
+ compare:["Vergleich mit als","Comparative with als",["comp"]],
+ role:["Artikelloses Prädikatsnomen","Bare predicate nominal",["bare"]],
+ compound:["Nominalkomposition","Noun compounding",["compound"]],
+ support:["Funktionsverbgefüge","Support verb construction",["phrase"]],
+ left:["Linksversetzung","Left dislocation",["ld"]],
+ drop:["Topic Drop","Topic drop",["drop"]],
+ quote:["Zitat und direkte Rede","Quotation and direct speech",["direct"]],
+ app:["Lockere Apposition","Loose apposition",["app"]],
+ name:["Mehrteiliger Eigenname","Multiword proper name",["names"]]
+};
+// Exact rule identifiers are from GG's derivation, before tree folding.
+// The second column selects a daughter, where marking the whole clause
+// would also highlight material unrelated to the construction.
+const studyRules=new Map([
+ ['empty-noun-modifier-rule','omission'],['det-nbar','det',0],['np-to-det','poss'],['n-mod-gen-np','gen',1],['n-mod-gen-name','gen',1],
+ ['wh-h','wh',0],['wh-np-h','wh',0],['int-clause','embedded',0],
+ ['rel-clause','rel',0],['rel-clause-proj','free'],['h-rel-extraposed','extra',1],
+ ['wh-followup','follow',1],['wh-series','mixed'],['wh-adv-pp','mixed'],['wh-pp-adv','mixed'],
+ ['comparative-standard','compare'],['inf-zu','inf',0],['complex-ne','name'],
+ ['fin-lrule','vf'],['v1-fin-lrule-no-rb','v2'],['v1-fin-lrule-rb','v2'],
+ ['left-dislocation-rule','left',0],['rc-left-dislocation-rule','left',0],
+ ['topic-drop-comp-rule','drop',0],['topic-drop-adj-rule','drop',0],
+ ['pron-adv-lrule','adverb'],['rp-pron-adv-lrule','adverb'],
+ ['prep-noun-to-noun-mod-lrule','nounPP',0],['pvp-lrule','pvp'],
+ ['prd-secondary-predication-lrule','secondary'],['participle-secondary-predication-lrule','secondary'],
+ ['complex-nn','compound'],['pos-es','es',0],['quoted-constituent','quote'],['quoted-sentence','quote'],
+ ['direct-question','quote'],['direct-speech','quote'],['interrupted-report','quote']
+].map(([rule,...spec])=>[rule,spec]));
+const studyLexemes=new Map(Object.entries({
+ 'werden-pas-gen':'passive','sein-pas-gen':'state','haben-aux-gen':'perfect','sein-aux-gen':'auxiliary',
+ 'werden-aux-gen':'future','muessen-vmfin':'must','lassen-v':'causative',
+ 'laufen-result':'result','ja_padv-adv':'discourse','doch-scopal':'discourse',
+ 'weil-vl':'causal','obwohl':'causal','weil-v2':'causal','wenn':'wenn','als_subord':'temporal',
+ 'nicht-ptkneg':'neg','kein-d':'neg','ob-comp':'embedded','sich-pis':'reflex',
+ 'jed-d':'quant','all-d':'quant','jemand-qnp':'quant','niemand-flex-qnp':'quant',
+ 'niemand-qnp':'quant','nichts-qnp':'quant','etwas-qnp':'quant'
+}));
+function studyLexicalTopics(n){
+ const r=n.rule,topics=[];
+ const exact=studyLexemes.get(r);
+ if(exact)topics.push(exact);
+ if(n.label==='V'&&!exact&&!r.endsWith('-vmfin')&&!r.endsWith('-fvg'))topics.push('verb');
+ if(!exact&&r.endsWith('-vmfin')&&!r.includes('-hv-'))topics.push('modal');
+ if(/^(er|sie|ihn|ihm|ihnen|ihr)-pis($|-)/.test(r))topics.push('personal');
+ if(/^(der|die|das|dies|den|dem)-np($|-)/.test(r))topics.push('demo');
+ if(/-refl$/.test(r))topics.push('reflex');
+ if(/-poss$/.test(r))topics.push('possessive');
+ if(/^es-expl-/.test(r))topics.push('es');
+ if(/-apprart($|-)/.test(r))topics.push('contraction');
+ if(!/^(da|wo|hier)/iu.test(n.word)&&/^(an|auf|hinter|in|neben|ueber|unter|vor|zwischen)-(appr|apprart)(-|$)/.test(r))topics.push('prep');
+ if(/-appr(-|$)/.test(r)&&/^(da|wo|hier)r?(an|auf|aus|bei|durch|für|gegen|hinter|in|mit|nach|über|um|unter|von|vor|zu|zwischen)[.!?,;:]*$/iu.test(n.word))topics.push('adverb');
+ if(r.startsWith('inf-nom-'))topics.push('nominalization');
+ if(/-pnc$/.test(r))topics.push('pnc');
+ if(/-fvg$/.test(r))topics.push('support');
+ return topics;
+}
+
+function studyAnchors(tree,{rels},links){
+ const leaves=[],hits=new Map(),followups=new Set();
+ function add(topic,parts,evidence,phrase){
+  if(!parts.length)return;
+  if(hits.get(parts[0])?.some(h=>h.topic===topic&&h.parts.length===parts.length&&h.parts.every((p,i)=>p===parts[i])))return;
+  const hit={topic,parts,evidence,phrase};
+  for(const n of parts){
+   if(!hits.has(n))hits.set(n,[]);
+   hits.get(n).push(hit);
+  }
+ }
+ const partsOf=new Map();
+ function collect(n,parent){
+  const r=n.rule;
+  if(n.word){
+   leaves.push(n);partsOf.set(n,[n]);
+   for(const topic of studyLexicalTopics(n))add(topic,[n],r);
+   return [n];
+  }
+  const groups=n.children.map(c=>collect(c,n)),all=groups.flat();
+  const spec=studyRules.get(r);
+  if(spec&&!(r==='rel-clause'&&parent?.rule==='rel-clause-proj'))
+   add(spec[0],spec.length===1?all:(groups[spec[1]]||[]),r);
+  if(r==='filler-h'){
+   add('front',groups[0],r);
+   if(groups[1].some(w=>hits.get(w)?.some(h=>h.topic==='pvp'))&&/^VP/.test(n.children[0].label))
+    add('pvp',groups[0],r+' · pvp-lrule');
+  }
+  if(r==='wh-followup')for(const word of groups[1])followups.add(word);
+  if(/^q-tag-rule/.test(r))add('tag',groups.at(-1),r);
+  if(/^lockere-apposition-/.test(r))add('app',groups.at(-1),r);
+  if(/^reorder-/.test(r))add('order',all,r);
+  if(/^h-vc-rule-/.test(r))add('flip',all,r);
+  if(/^vcomp-h-/.test(r))add('cluster',all.filter(w=>w.label==='V'),r);
+  if(/^pers-dat-passive/.test(r))add('recipient',all,r);
+  if(/^(un)?pers-passiv-/.test(r))add('passive',all,r);
+  if(/^nn-.*_infl_rule$/i.test(r))add('compound',all,r);
+  if(/^ax-.*_infl_rule$/i.test(r)&&n.label==='AP-ATT')add('adjective',all,r);
+  if(/-to-verb-mod-lrule$/.test(r)&&/prep|postp/.test(r))add('verbPP',groups[0],r);
+  if(/^support-/.test(r))add('support',all,r);
+  if(/^bare-/.test(r))add('abstract',all,r);
+  if(/^nx-(dict-)?[a-z]+-p_/i.test(r))add('plural',all,r);
+  if(/^vx-(pres|past)-.*conj/i.test(r))add(/^vx-pres/i.test(r)?'subj1':'subj2',all,r);
+  else if(/^vx-past-/i.test(r))add('past',all,r);
+  if(r==='coord'||r==='binary-coord'||r.startsWith('recursive-')){
+   const join=groups[1]?.find(w=>/-kon($|-)/.test(w.rule));
+   if(join)add('coord',[join],r);
+  }
+  if(r==='yes-no-question'||['imperative','imperative-3pl','v-fin-imperative','imp-filler-h','imp-object-h','imp-object-pl-h'].includes(r)){
+   const finite=all.find(w=>hits.get(w)?.some(h=>h.topic==='v2'))||all.find(w=>w.label==='V');
+   if(finite)add(r==='yes-no-question'?'yes':'imp',[finite],r);
+  }
+  if(r==='h-comp'||r==='comp-h'){
+   const head=r==='h-comp'?0:1,dep=1-head,child=n.children[head];
+   if(groups[head].length===1&&/^(sein|werd)-kopula-np$/.test(groups[head][0].rule)&&n.children[dep].rule==='empty-det-sg')
+    add('role',groups[dep],r+' · '+groups[head][0].rule);
+   if(child.rule===r){
+    const cases=[n.children[dep].label,child.children[dep].label];
+    if(cases.some(x=>/^NP-dat/.test(x))&&cases.some(x=>/^NP-acc/.test(x))){
+      const headWords=partsOf.get(child.children[head]);
+      const argumentsOnly=all.filter(w=>!headWords.includes(w)||w.label==='V');
+      add('double',argumentsOnly,r+' · '+cases.join(' + '));
+     }
+   }
+  }
+  partsOf.set(n,all);
+  return all;
+ }
+ collect(tree);
+ const kinds={particle:'particle',subjectGap:'subjectGap',bracket:'bracket',
+  auxGap:'gap',perfectGap:'gap',verbGap:'gap',sharedVerb:'edge',sharedObject:'edge'};
+ for(const link of links){
+  const topic=kinds[link.kind];
+  if(topic&&!(topic==='gap'&&followups.has(link.right)))
+   add(topic,[link.left,link.right,link.before].filter(Boolean),link.evidence,link.pair);
+ }
+ function leaf(r){
+  return r&&leaves.find(n=>{
+   const m=n.span?.match(/^<(\d+):(\d+)>$/);
+   return m&&r.a>=+m[1]&&r.b<=+m[2]&&r.b>r.a;
+  });
+ }
+ for(const d of rels){
+  if(!d.ARG2||!['_zu_a_rel','_allzu_a_rel','_genug_a_rel'].includes(d.name))continue;
+  const judge=leaf(rels.find(r=>r.ARG0===d.ARG2&&(r.pos==='n'||['named_rel','pron_rel'].includes(r.name))));
+  const degree=leaf(d),property=leaf(rels.find(r=>r.ARG0===d.ARG1&&r.pos==='a'));
+  if(judge&&degree&&property)add('judge',leaves.filter(n=>[judge,degree,property].includes(n)),d.name+' · ARG2 = '+d.ARG2);
+ }
+ return {leaves,hits};
+}

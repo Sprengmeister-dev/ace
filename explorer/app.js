@@ -570,7 +570,71 @@ const dependencyColors={
  bracket:['#1258a3','#448ae0','#e4f2ff'],
  fronting:['#006456','#169989','#dcf8f2']
 };
+const literature=$('literature');
+try{if(localStorage.getItem('ace.literature')==='on')literature.setAttribute('aria-pressed','true')}catch{}
+literature.onclick=()=>{
+ const enabled=literature.getAttribute('aria-pressed')!=='true';
+ literature.setAttribute('aria-pressed',String(enabled));
+ try{localStorage.setItem('ace.literature',enabled?'on':'off')}catch{}
+ render();
+};
+function studyLine(panel,row){
+ const {leaves,hits}=studyAnchors(row.tree,meaningOf(row),dependencies(row));
+ const line=document.createElement('div');
+ line.className='study-line';
+ panel.append(line);
+ if(!hits.size){
+  line.textContent=L('Für diese Analyse ist noch keine Literatur zugeordnet.','No references are linked to this reading yet.');
+  return;
+ }
+ const name=h=>L(...studyTopics[h.topic]);
+ const filter=document.createElement('select'),sentence=document.createElement('span');
+ const topics=[...new Set([...hits.values()].flat().map(h=>h.topic))];
+ const title=L('Alle Phänomene','All phenomena');
+ filter.setAttribute('aria-label',L('Literatur nach Phänomen filtern','Filter literature by phenomenon'));
+ filter.add(new Option(title+' ('+topics.length+')',''));
+ const topicName=topic=>name({topic});
+ for(const topic of topics.sort((a,b)=>topicName(a).localeCompare(topicName(b),language)))
+  filter.add(new Option(topicName(topic),topic));
+ filter.hidden=topics.length<2;
+ line.append(filter,sentence);
+ filter.onchange=()=>{
+  sentence.replaceChildren();
+  const controls=new Map();
+  for(const n of leaves){
+   if(sentence.childNodes.length)sentence.append(' ');
+   const entries=hits.get(n)?.filter(h=>!filter.value||h.topic===filter.value);
+   if(!entries?.length){sentence.append(n.word);continue}
+   const b=document.createElement('button');
+   b.type='button';
+   const label=document.createElement('span');
+   label.textContent=n.word;b.append(label);
+   b.title=entries.map(name).join(' · ');
+   b.setAttribute('aria-label',n.word+' · '+b.title);
+   b.setAttribute('aria-haspopup','dialog');
+   controls.set(n,b);
+   const highlight=on=>{
+    for(const h of entries)for(const p of h.parts)controls.get(p).classList.toggle('related',on);
+   };
+   b.onfocus=b.onmouseenter=()=>highlight(true);
+   b.onblur=b.onmouseleave=()=>highlight(false);
+   b.onclick=()=>dialog(L('Literatur','Literature'),entries.map(h=>{
+    const phrase=h.phrase||h.parts.map(p=>p.word).join(' ');
+    return '<section class="study"><b>'+esc(name(h))+'</b> · '+esc(phrase)+
+     '<small>'+esc(h.evidence)+'</small>'+studyTopics[h.topic][2].map(key=>{
+      const [author,title,url,location]=studies[key];
+      const format=url.startsWith('https://doi.org/')?'DOI':url.includes('.pdf')||url.startsWith('https://d-nb.info/')?'PDF':L('Publikation','Publication');
+      return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(title)+' ↗</a>'+
+       '<small>'+esc(author)+' · '+(location?esc(location)+' · ':'')+format+'</small>';
+     }).join('')+'</section>';
+   }).join(''));
+   sentence.append(b);
+  }
+ };
+ filter.onchange();
+}
 function createPane(panel,r,side){
+ if(literature.getAttribute('aria-pressed')==='true')studyLine(panel,r);
  const stage=document.createElement('div');stage.className='stage';stage.tabIndex=0;
  stage.setAttribute('aria-label','Syntaxbaum '+(side?'B':'A')+' – mit Pfeiltasten scrollen');
  panel.append(stage);
@@ -1045,6 +1109,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Gib einen deutschen Satz ein und drücke <b>Enter</b>. ACE läuft auf diesem Mac. Ein neuer Satz ersetzt das aktuelle Ergebnis.</p>
 <p><b>DE / CH</b> · DE sucht „weiß“ und „Straße“ in der üblichen Schreibweise. CH sucht auch bei „weiss“ und „Strasse“ nach den Einträgen mit ß. Die Sprache der Oberfläche bleibt gleich.</p>
 <p><b>Aa</b> · Die Grammatik beachtet beim Start die Groß- und Kleinschreibung. In „Lest das mal!“ ist „mal“ eine Partikel, in „Lest das Mal!“ ein Substantiv. Mit Aa wechselst du den Modus und analysierst den Satz erneut. Die Zeichensetzung bleibt in beiden Modi verbindlich.</p>
+<p><b>Literatur</b> · Wähle im Syntaxbaum „Literatur“ und klicke in der Satzzeile auf eine markierte Stelle. Über „Alle Phänomene“ kannst du die Markierungen auf ein Thema eingrenzen. Die Quellen beschreiben das Phänomen und können andere Analysen vertreten. Erst ein Klick auf den Titel öffnet die externe Publikation oder die Verlagsseite.</p>
 <p><b>Bezüge</b> · Rosa verbindet gemeinsam genutzte Satzteile. Eine gestrichelte orange Linie endet dort, wo ein Verb mitverstanden wird. Violett verbindet die Teile eines trennbaren Verbs wie „sah … ein“. Blau markiert die Verbklammer, etwa „hast … gesagt“. Die gestrichelte grüne Linie führt von einem vorangestellten Ausdruck zu seinem Verb. Zeige auf den Bogen oder tippe ihn an, um die Begründung zu lesen. Der Schalter erscheint bei passenden Analysen.</p>
 <p><b>Syntaxbaum</b> · Mit − und + klappst du Phrasen zu und auf. Ein Klick auf eine Wortform öffnet direkt den Lexikoneintrag dieser Analyse. Ein Klick auf den Knoten zeigt seine Merkmale. „Kompakt“ fasst Regeln mit nur einer Tochter zusammen. Im Merkmalsfenster kannst du jede dieser Regeln einzeln wählen. Die Farbe folgt der Kategorie vor dem Schrägstrich. EPS ist eine leere Verbposition und deshalb violett.</p>
 <p><b>Didaktisch</b> · Wähle im Baummenü „Didaktisch“. In „Der Mann sieht die Frau“ erscheint „sieht die Frau“ als Verbalphrase (VP). Das Subjekt „Der Mann“ steht davor. Der Tooltip zeigt auch die GG-Bezeichnung S/NP-nom-sg. Bei einem vorangestellten Objekt wie in „Den Hund sieht der Mann“ bleibt die Lücke sichtbar.</p>
@@ -1062,6 +1127,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
 <p><b>DE / CH</b> · DE looks up “weiß” and “Straße” as written. CH also looks up the entries with ß when you enter “weiss” and “Strasse”. The interface language stays the same.</p>
 <p><b>Aa</b> · The grammar checks capitalization by default. In “Lest das mal!” the word “mal” is a particle. In “Lest das Mal!” it is a noun. Select Aa to switch modes and analyze the sentence again. Both modes enforce punctuation.</p>
+<p><b>Literature</b> · Enable Literature in the tree view and select a highlighted word in the sentence. Use “All phenomena” to focus on one topic. Papers discuss the phenomenon and may propose different analyses. Select a title to open the paper or publisher’s page.</p>
 <p><b>Links</b> · Pink marks shared material. A dashed orange line ends where a verb is understood. Purple connects the parts of a separable verb such as “sah … ein”. Blue marks a verb bracket such as “hast … gesagt”. A dashed green line connects a fronted expression to its verb. Hover over or tap a link to see the evidence. The toggle appears for readings with links.</p>
 <p><b>Syntax tree</b> · Use − and + to collapse and expand phrases. Select a word to open its lexical entry, or a node to see its features. Compact mode groups rules with a single child. Choose each rule separately in the feature panel. Color follows the category before the slash. EPS is an empty verb position, so it is purple.</p>
 <p><b>Teaching view</b> · Select “Teaching view” in the tree menu. In “Der Mann sieht die Frau”, the words “sieht die Frau” appear as a verb phrase (VP). The subject “Der Mann” comes first. The tooltip also shows the GG label S/NP-nom-sg. A fronted object, as in “Den Hund sieht der Mann”, keeps its gap label.</p>
