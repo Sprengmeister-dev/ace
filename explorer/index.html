@@ -5,7 +5,7 @@
 <header><img src="logo.svg" width="34" alt=""><strong>ACE Explorer</strong><span class="bar"></span><span class="meta">GG 1335 · Deutsch</span><div class="grow"></div>
 <span id="status"><i></i> Lokal</span><div class="languages"></div><button id="help" data-icon="help">Hilfe</button><button id="export" data-icon="download" disabled>Export</button></header>
 <main>
-<form><div class="input"><button type="button" id="examples" data-icon="book">Beispiele <b>⌄</b></button>
+<form><div class="input"><button type="button" id="examples" aria-controls="samples" aria-expanded="false" data-icon="book">Beispiele <b>⌄</b></button>
 <textarea rows="1" maxlength="320" aria-label="Deutscher Satz" spellcheck="false" placeholder="Deutschen Satz eingeben …"></textarea>
 <div id="spelling" class="spelling" role="group" aria-label="Rechtschreibung">
 <button type="button" aria-pressed="false" title="Deutschland · weiß, Straße" aria-label="Deutschland · weiß, Straße">DE</button>
@@ -29,6 +29,7 @@
 <article>
 <nav><div id="views"><button data-view="tree" data-icon="tree" class="active">Syntaxbaum</button><button data-view="school" data-icon="school">Satzglieder</button><button data-view="mrs" data-icon="graph">Semantik</button><button data-view="raw" data-icon="code">Rohdaten</button></div>
 <button id="compare" data-icon="compare" disabled>Vergleichen</button></nav>
+<div id="schoolPrompt" hidden></div>
 <div id="toolbar">
 <select id="mode" aria-label="Baumdarstellung"><option value="compact">Kompakt</option><option value="teaching">Didaktisch</option><option value="full">Alle Regeln</option></select>
 <button id="expand" data-icon="expand" title="Alle Phrasen ausklappen">Alle öffnen</button>

@@ -132,10 +132,10 @@ function syncDiagnostic(){
  const panel=document.querySelector('.diagnostic');
  if(panel)panel.querySelectorAll('button').forEach(b=>b.disabled=input.value.trim()!==result.sentence);
 }
-async function analyze(estimate=false,retryUntil=0){
+async function analyze(estimate=false,retryUntil=0,example=null){
  if(busy||!input.value.trim())return;
  busy=true;for(const button of spellingButtons)button.disabled=true;sentencesOnly.disabled=strictCase.disabled=$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
- $('samples').hidden=true;closeDetail();message();
+ closeSamples();activeExample=null;$('schoolPrompt').hidden=true;$('examples').disabled=true;closeDetail();message();
  $('panels').innerHTML='<div class="empty">ACE analysiert den Satz …</div>';
  if(['preferred','extraction','mass'].includes(readingMode.value))readingMode.value='all';
  preferredMode.remove();extractionMode.remove();massMode.remove();drinkPairs.clear();
@@ -178,6 +178,14 @@ async function analyze(estimate=false,retryUntil=0){
   }
   readingOrder.hidden=!preferredOrder;
   orderReadings();
+  if(example){
+   const selected=exampleRanks(example,availableRanks(),i=>schoolModel(rows[i].tree,meaningOf(rows[i])));
+   if(selected){
+    activeExample=example;
+    comparing=selected.length===2;
+    ranks=[selected[0],selected[1]??-1];
+   }else message(L('Die erwartete Lesart fehlt in dieser Auswahl.','The expected reading is missing from this selection.'));
+  }
   $('filter').hidden=rows.length<7;
   $('filter').firstElementChild.value='';
   readingMode.disabled=$('export').disabled=false;
@@ -207,7 +215,7 @@ async function analyze(estimate=false,retryUntil=0){
  }catch(e){
    $('panels').innerHTML='<div class="empty">'+esc(e instanceof TypeError?'Server nicht erreichbar. Öffne ACE Explorer erneut.':e.message)+'</div>';
    $('count').textContent='–';
- }finally{busy=false;for(const button of spellingButtons)button.disabled=false;sentencesOnly.disabled=strictCase.disabled=$('run').disabled=false;$('run').lastChild.nodeValue='Analysieren';translateUI()}
+ }finally{busy=false;$('examples').disabled=false;for(const button of spellingButtons)button.disabled=false;sentencesOnly.disabled=strictCase.disabled=$('run').disabled=false;$('run').lastChild.nodeValue='Analysieren';translateUI()}
 }
 function preview(n){
  let points=[],links=[],x=0,h=0;
@@ -386,6 +394,7 @@ function render(){
  $('compare').classList.toggle('active',comparing);
  $('compare').setAttribute('aria-pressed',String(comparing));
  $('toolbar').hidden=view!=='tree';
+ renderSchoolPrompt();
  $('panels').replaceChildren();panes=[];
  const choices=comparing?availableRanks().map(i=>'<option value="'+i+'">Analyse '+(i+1)+' · MRS '+rows[i].group+'</option>').join(''):'';
  indices().forEach(side=>{
@@ -396,7 +405,7 @@ function render(){
   }
   const r=rows[ranks[side]];
   if(view==='tree')panes.push(createPane(panel,r,side));
-  else if(view==='school')showSchool(panel,r,side);
+  else if(view==='school')showSchool(panel,r,side,comparing&&activeExample?exampleDifference(activeExample):0);
   else textPanel(panel,r);
  });
  const same=comparing&&rows[ranks[0]].group===rows[ranks[1]].group;
@@ -1249,16 +1258,69 @@ $('mode').onchange=()=>{
  try{localStorage.setItem('ace.treeMode',$('mode').value)}catch{}
  folds.forEach(f=>f.clear());render();
 };
-$('examples').onclick=()=>$('samples').hidden=!$('samples').hidden;
-for(const text of examples){
- const b=document.createElement('button');b.type='button';b.textContent=text;
- b.onclick=()=>{input.value=text;resizeInput();analyze()};$('samples').append(b);
+const lessons=schoolExamples();
+let activeExample=null;
+function closeSamples(){
+ $('samples').hidden=true;
+ $('examples').setAttribute('aria-expanded','false');
 }
+function startLesson(example){
+ if(busy)return;
+ input.value=example.sentence;resizeInput();
+ if(view!=='school')document.querySelector('[data-view="school"]').click();
+ analyze(false,0,example);
+}
+function renderSchoolPrompt(){
+ const box=$('schoolPrompt'),e=activeExample;
+ box.hidden=view!=='school'||!e;
+ if(box.hidden)return;
+ const i=lessons.indexOf(e);
+ const title=document.createElement('strong'),question=document.createElement('span');
+ title.textContent=(i+1)+' / '+lessons.length+' · '+L(e.de,e.en);
+ question.textContent=L(e.question,e.prompt);
+ box.replaceChildren(title,question);
+ for(const step of [-1,1]){
+  const button=document.createElement('button');
+  button.type='button';button.textContent=step<0?'←':'→';
+  button.title=step<0?L('Vorheriges Beispiel','Previous example'):L('Nächstes Beispiel','Next example');
+  button.setAttribute('aria-label',button.title);
+  button.onclick=()=>startLesson(lessons[(i+step+lessons.length)%lessons.length]);
+  box.append(button);
+ }
+}
+function showSamples(school=true){
+ const menu=$('samples');
+ const tabs=document.createElement('div');tabs.className='sample-tabs';
+ const list=document.createElement('div');list.className='sample-list';
+ for(const [label,mode] of [[L('Satzglieder','Constituents'),true],[L('Weitere Beispiele','Other examples'),false]]){
+  const tab=document.createElement('button');tab.type='button';tab.textContent=label;
+  tab.setAttribute('aria-pressed',String(mode===school));
+  tab.onclick=()=>{showSamples(mode);menu.querySelector('[aria-pressed=true]').focus()};
+  tabs.append(tab);
+ }
+ for(const item of school?lessons:examples){
+  const b=document.createElement('button');b.type='button';
+  if(school){
+   const title=document.createElement('strong'),sentence=document.createElement('span');
+   title.textContent=L(item.de,item.en)+(item.targets.length===2?L(' · Vergleich',' · Compare'):'');
+   sentence.textContent=item.sentence;sentence.lang='de';
+   b.append(title,sentence);
+   b.onclick=()=>startLesson(item);
+  }else{
+   b.textContent=item;
+   b.onclick=()=>{input.value=item;resizeInput();analyze()};
+  }
+  list.append(b);
+ }
+ menu.replaceChildren(tabs,list);menu.hidden=false;
+ $('examples').setAttribute('aria-expanded','true');
+}
+$('examples').onclick=()=>$('samples').hidden?showSamples():closeSamples();
 document.addEventListener('click',e=>{
- if(!e.target.closest('#examples,#samples'))$('samples').hidden=true;
+ if(!e.composedPath().includes($('samples'))&&!e.target.closest('#examples'))closeSamples();
  if(!e.composedPath().includes($('drawer'))&&!e.target.closest('.node,.lexeme,dialog,.languages,.school-detail button'))closeDetail();
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDetail();$('samples').hidden=true}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDetail();if(!$('samples').hidden)$('examples').focus();closeSamples()}});
 $('compare').onclick=()=>{comparing=!comparing;folds.forEach(f=>f.clear());render()};
 $('filter').firstElementChild.oninput=renderList;
 $('expand').onclick=()=>{folds.forEach(f=>f.clear());render()};

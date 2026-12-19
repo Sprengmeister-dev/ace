@@ -7,6 +7,18 @@ einbindet, ihre Eigenregel und die lokal verankerten MRS-Prädikate.
 **Merkmale der Phrase** öffnet die Merkmalsstruktur am ursprünglichen
 Baumknoten. Die Nummer der Analyse bleibt erhalten.
 
+## Beispiele direkt ausprobieren
+
+Öffne **Beispiele → Satzglieder**. Die 20 Einträge laden den Satz, die
+passende Analyse und eine Frage für den Unterricht. Mit den Pfeilen neben
+der Frage kannst du vor- und zurückblättern. Bei **Mehrdeutigkeit**,
+**Rollentausch** und **Zustand oder Handlung** öffnen sich zwei Lesarten
+nebeneinander. Der Explorer markiert die Stelle, an der sie sich unterscheiden.
+Die bisherigen Beispielsätze stehen unter **Weitere Beispiele**.
+
+Der Test `node explorer/test_school_examples.cjs` prüft die Auswahl der
+Lesarten mit ACE in beiden Reihenfolgen der Analyseergebnisse.
+
 ## Drei Beispiele für den Unterricht
 
 1. *Den Mann sieht die Frau.* „Den Mann“ steht im Vorfeld und ist

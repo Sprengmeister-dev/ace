@@ -429,7 +429,7 @@ function schoolNote(u){
  if(u.slot==='mod')return L('Die Angabe beschreibt die Umstände des Geschehens genauer.','The modifier specifies the circumstances of the event.');
  return '';
 }
-function showSchool(panel,row,side){
+function showSchool(panel,row,side,focus=0){
  const model=schoolModel(row.tree,meaningOf(row));
  const area=document.createElement('div');area.className='school';panel.append(area);
  const title=role=>L(...schoolRoles[role].slice(0,2));
@@ -471,6 +471,93 @@ function showSchool(panel,row,side){
   detail.querySelector('button').onclick=()=>inspect(side,{node:u.n,chain:[u.n]});
   if(button.matches(':focus')&&detail.getBoundingClientRect().top>area.getBoundingClientRect().bottom-90)detail.scrollIntoView({block:'nearest'});
  };
- buttons[0]?.button.click();
+ (buttons[focus]||buttons[0])?.button.click();
  area.scrollTop=0;
+}
+
+// Select teaching examples by their analysis, never by an ACE rank.
+// Each target describes the main clause followed by any embedded clauses.
+function schoolExamples(){
+ return [
+  ['Satzklammer','Verb bracket','Warum hat Peter das Buch jetzt in die Ecke geworfen?',
+   'Welche Wörter bilden das Prädikat? Wohin fliegt das Buch?','Which words form the predicate? Where does the book go?',
+   'reason verb subject acc time direction verb'],
+  ['Vorfeld','Fronting','Den Mann sieht die Frau.',
+   'Wer sieht wen? Prüfe den Kasus des ersten Satzglieds.','Who sees whom? Check the case of the first phrase.',
+   'acc verb subject'],
+  ['Zwei Objekte','Two objects','Dem Kind gibt der Mann das Buch.',
+   'Wem gibt der Mann etwas? Was gibt er?','Who receives something? What does the man give?',
+   'dat verb subject acc'],
+  ['Mehrdeutigkeit','Ambiguity','Der Mann sieht die Frau mit dem Fernglas.',
+   'Gehört „mit dem Fernglas“ zum Sehen oder zur Frau? Vergleiche A und B.','Does “mit dem Fernglas” describe the seeing or the woman? Compare A and B.',
+   'subject verb acc adverb','subject verb acc'],
+  ['Rollentausch','Swapped roles','Die Mutter sieht die Tochter.',
+   'Wer ist in A das Subjekt, wer in B? Warum passen beide Lesarten?','Who is the subject in A and in B? Why are both readings possible?',
+   'subject verb acc','acc verb subject'],
+  ['Passiv','Passive','Die Frau wird vom Mann gesehen.',
+   'Wer sieht? Wer ist das grammatische Subjekt?','Who sees? Who is the grammatical subject?',
+   'subject verb agent verb'],
+  ['Passiv ohne Subjekt','Subjectless passive','Dem Mann wird geholfen.',
+   'In welchem Fall steht „dem Mann“? Findest du ein Subjekt?','What case is “dem Mann”? Can you find a subject?',
+   'dat verb verb'],
+  ['Formales Subjekt','Formal subject','Es regnet.',
+   'Worauf verweist „es“ hier?','What does “es” refer to here?',
+   'formal verb'],
+  ['Prädikativ','Predicative complement','Peter ist müde.',
+   'Welche Eigenschaft wird Peter zugeschrieben?','Which property is attributed to Peter?',
+   'subject verb pred'],
+  ['Präpositionalobjekt','Prepositional object','Er wartet auf den Bus.',
+   'Worauf wartet er? Welche Präposition gehört zum Verb?','What is he waiting for? Which preposition goes with the verb?',
+   'subject verb prep'],
+  ['Ort und Zeit','Place and time','Heute spielt er im Garten.',
+   'Welche Gruppe antwortet auf „Wann?“, welche auf „Wo?“','Which phrase answers “Wann?” and which answers “Wo?”',
+   'time verb subject location'],
+  ['Objektsatz','Object clause','Ich glaube, dass er morgen kommt.',
+   'Was glaube ich? Suche dann das Subjekt im Nebensatz.','What do I believe? Then find the subject of the subordinate clause.',
+   'subject verb objectClause / intro subject time verb'],
+  ['Subjektsatz','Subject clause','Dass er kommt, freut mich.',
+   'Was freut mich? Welche Funktion hat der ganze Nebensatz?','What pleases me? What is the function of the entire clause?',
+   'subjectClause verb acc / intro subject verb'],
+  ['Relativsatz','Relative clause','Der Mann, der das Buch liest, schläft.',
+   'Welche Wörter gehören zum Subjekt von „schläft“? Wer liest?','Which words form the subject of “schläft”? Who is reading?',
+   'subject verb / subject acc verb'],
+  ['Trennbare Verben','Separable verbs','Peter ruft an und Maria hört zu.',
+   'Welche beiden Verben entstehen, wenn du die Verbzusätze zuordnest?','Which two verbs do you get by matching the particles?',
+   'subject verb particle join subject verb particle'],
+  ['Ellipse','Ellipsis','Ich trinke Bier und du Wein.',
+   'Welches Verb denkst du im zweiten Teil mit? Wie lautet es mit „du“?','Which verb is understood in the second part? How does it inflect with “du”?',
+   'subject verb acc join subject acc'],
+  ['Direkte Rede','Direct speech','Er fragt: „Kommst du?“',
+   'Wer fragt? Suche dann das Subjekt in der zitierten Frage.','Who asks? Then find the subject in the quoted question.',
+   'subject verb speech / punctuation verb subject punctuation'],
+  ['Fragewörter','Question words','Wann, wo und warum schläft er?',
+   'Welche drei Informationen fehlen? Welches Verb teilen sich die Fragen?','Which three details are missing? Which verb do the questions share?',
+   'time location join reason verb subject'],
+  ['Zustand oder Handlung','State or action','Er hat das Fenster geöffnet.',
+   'Beschreibt „geöffnet“ eine Handlung oder den Zustand des Fensters?','Does “geöffnet” express an action or the state of the window?',
+   'subject verb acc verb','subject verb acc secondary'],
+  ['Funktionsverbgefüge','Support verb','Er nimmt Bezug auf den Brief.',
+   'Welches Nomen bildet mit „nimmt“ eine Einheit?','Which noun combines with “nimmt” to express the action?',
+   'subject verb support prep']
+ ].map(([de,en,sentence,question,prompt,...targets])=>({de,en,sentence,question,prompt,targets}));
+}
+
+function exampleRanks(example,options,model){
+ const matches=[];
+ for(const i of options){
+  const key=model(i).map(p=>p.units.map(u=>u.role).join(' ')).join(' / ');
+  const side=example.targets.indexOf(key);
+  if(side>=0&&matches[side]===undefined)matches[side]=i;
+  if(example.targets.every((_,j)=>matches[j]!==undefined))return matches;
+ }
+ return null;
+}
+
+// Start on the point of contrast instead of a shared subject.
+function exampleDifference({targets}){
+ if(targets.length!==2)return 0;
+ const [a,b]=targets.map(t=>t.split(' '));
+ let i=0;
+ while(i<Math.min(a.length,b.length)&&a[i]===b[i])i++;
+ return Math.min(i,Math.min(a.length,b.length)-1);
 }
