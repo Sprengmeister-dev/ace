@@ -32,6 +32,7 @@ PORT = 8765
 IDENTITY = b'ACE Explorer / 1'
 LOCK = threading.Lock()
 STATIC = {'/LICENSE.GG': ('../apple-silicon/LICENSE.GG', 'text/plain'),
+          '/probes.js': ('probes.js', 'text/javascript'),
           '/school.js': ('school.js', 'text/javascript'),
           '/semantics.js': ('semantics.js', 'text/javascript'),
           '/glossary.js': ('glossary.js', 'text/javascript'),
@@ -169,6 +170,9 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
                 for child in node['children']:
                     compact(child)
             compact(proof['tree'])
+    humans = passive.human_entries(BUILD)
+    for row in analyses:
+        row['humanSpans'] = list(passive.human_spans(row['tree'], humans))
     groups = group_readings(analyses)
     order = passive.reading_order(analyses, BUILD)
     preference = preferences.preferences(analyses, BUILD, order) if len(rows) <= LIMIT else None

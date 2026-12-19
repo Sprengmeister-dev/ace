@@ -443,7 +443,7 @@ function showSchool(panel,row,side,focus=0){
    const button=document.createElement('button'),q=schoolQuestion(u);
    button.className='school-unit sc-'+schoolRoles[u.role][3];
    button.innerHTML='<strong>'+esc(u.text)+'</strong><span>'+esc(title(u.role))+'</span>'+(q?'<small lang="de">'+esc(q)+'</small>':'');
-   line.append(button);buttons.push({button,u});
+   line.append(button);buttons.push({button,u,part});
    cards.set(u,button);
   }
   const rows=fieldsEnabled()?fieldRows(part):[];
@@ -463,7 +463,7 @@ function showSchool(panel,row,side,focus=0){
  const detail=document.createElement('div');detail.className='school-detail';
  detail.setAttribute('aria-live','polite');
  area.append(detail);
- for(const {button,u} of buttons)button.onclick=()=>{
+ for(const {button,u,part} of buttons)button.onclick=()=>{
   for(const item of buttons)item.button.setAttribute('aria-pressed',String(item.button===button));
   const attrs=u.attributes.map(x=>{
    const kind=model.find(part=>part.root===x)?.kind||
@@ -476,6 +476,7 @@ function showSchool(panel,row,side,focus=0){
   detail.innerHTML='<h4>'+esc(u.text)+' · '+esc(title(u.role))+'</h4><div>'+esc(schoolForm(u))+'</div><p>'+esc(schoolNote(u))+'</p>'+attrs+
    '<div class="school-words">'+lexical+'</div><details><summary>'+L('Grammatischer Nachweis','Grammar evidence')+'</summary><code>'+esc(evidence)+'</code><button>'+L('Merkmale der Phrase','Phrase features')+'</button></details>';
   detail.querySelector('button').onclick=()=>inspect(side,{node:u.n,chain:[u.n]});
+  showProbes(detail,part,u,meaningOf(row),row.humanSpans);
   if(button.matches(':focus')&&detail.getBoundingClientRect().top>area.getBoundingClientRect().bottom-90)detail.scrollIntoView({block:'nearest'});
  };
  (buttons[focus]||buttons[0])?.button.click();
@@ -486,6 +487,10 @@ function showSchool(panel,row,side,focus=0){
 // Each target describes the main clause followed by any embedded clauses.
 function schoolExamples(){
  return [
+  ['Satzgliedproben','Constituent tests','Der Mann gibt dem Kind das Buch.',
+   'Wähle „dem Kind“. Was bleibt bei der Verschiebeprobe und im Passiv gleich?',
+   'Select “dem Kind”. What stays the same after movement and passivization?',
+   'subject verb dat acc'],
   ['Satzklammer','Verb bracket','Warum hat Peter das Buch jetzt in die Ecke geworfen?',
    'Welche Wörter bilden das Prädikat? Wohin fliegt das Buch?','Which words form the predicate? Where does the book go?',
    'reason verb subject acc time direction verb'],

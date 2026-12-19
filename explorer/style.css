@@ -617,3 +617,19 @@ dialog::backdrop{background:#14213b38;-webkit-backdrop-filter:blur(6px);backdrop
  .school-fields [data-field]>b{width:100px;padding-left:5px;flex:none}
  .school-fields .school-line{min-width:0}
 }
+
+.school-detail .probes{margin:15px 0 12px;padding-top:12px;border-top:1px solid var(--line);color:var(--text)}
+.probe-menu{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.probe-menu button{color:#115aaf;background:#e6f1ff;padding:7px 12px;font-weight:600}
+.probe-menu button.unavailable{color:var(--muted);background:transparent;border-color:var(--line)}
+.probe-menu button:is(:hover:enabled,[aria-pressed=true]){color:white;background:var(--blue)}
+.school-detail .probe-output{border-radius:14px;background:#ffffffc9;border:1px solid var(--line);padding:13px 16px;margin:10px 0}
+.probe-output small{font-weight:600}
+.school-detail .probe-output [lang=de]{font-size:17px;color:var(--text);margin:3px 0 8px;white-space:pre-wrap}
+.probe-output mark{border-radius:5px;padding:1px 3px;color:#264b99;background:#e4eeff}
+.probe-output p,.probes>p{margin:6px 0 0}
+.probe-output strong{margin-right:8px}
+.probe-output .verified{color:#116a51}
+.probe-output .open{color:#914a0d}
+.probe-open{padding:6px 0 0;color:var(--blue);white-space:normal}
+.probe-output .probe-change{display:inline-block;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:600;color:#235a9d;background:#e6f1ff}

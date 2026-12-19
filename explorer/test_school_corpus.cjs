@@ -2,7 +2,7 @@
 // checked on every reading, even if the UI would collapse alternatives.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const app=vm.createContext({});
-for(const name of ['language','glossary','semantics','school'])
+for(const name of ['language','glossary','semantics','school','probes'])
  vm.runInContext(fs.readFileSync(__dirname+'/'+name+'.js','utf8'),app);
 const words=n=>n.word?[n]:n.children.flatMap(words);
 const expected=require('./school_cases.json');
@@ -16,7 +16,8 @@ function check(sentence,row){
  const {tree,mrs}=row;
  checkTree(tree);
  const snapshot=JSON.stringify(row);
- const parts=app.schoolModel(tree,app.readMeaning(mrs,sentence));
+ const meaning=app.readMeaning(mrs,sentence);
+ const parts=app.schoolModel(tree,meaning);
  assert.equal(parts[0].root,tree);
  assert.equal(JSON.stringify(row),snapshot,sentence);
  for(const part of parts){
@@ -35,6 +36,11 @@ function check(sentence,row){
   assert.equal(actual.length,tokens.length,sentence);
   assert.ok(actual.every((x,i)=>tokens[i]===x),sentence);
   for(const u of part.units){
+   for(const plan of Object.values(app.probePlans(part,u,meaning))){
+    assert.ok(plan.sentence.length<=320&&plan.sentence!==sentence,sentence);
+    assert.equal(plan.chunks.filter(x=>x.focus).length,plan.kind==='omit'?0:1,sentence);
+    assert.equal(plan.chunks.map(x=>x.text).join(plan.embedded?'':' '),plan.sentence);
+   }
    const msg=sentence+' / '+u.text+' / '+u.n.rule;
    units++;roles.add(u.role);
    assert.notEqual(u.role,'open',msg);
