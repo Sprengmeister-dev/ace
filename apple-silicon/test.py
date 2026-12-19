@@ -1,4 +1,4 @@
-"""Compare GG (1333) readings and optionally measure warm parsing latency."""
+"""Compare GG (1334) readings and optionally measure warm parsing latency."""
 import argparse
 import os
 from pathlib import Path

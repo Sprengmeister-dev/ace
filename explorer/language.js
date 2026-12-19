@@ -3,12 +3,17 @@ let language='de';
 try{if(localStorage.getItem('ace.language')==='en')language='en'}catch{}
 const L=(de,en)=>language==='en'?en:de;
 const uiStrings=new Map(`ACE Explorer · Deutsche Grammatik|ACE Explorer · German grammar
-GG 1333 · Deutsch|GG 1333 · German
+GG 1334 · Deutsch|GG 1334 · German
 Reihenfolge der Lesarten|Reading order
 Parallelität zuerst|Parallel clauses first
 Zeigt zuerst die Lesart, in der die Satzteile das Nomen und einen Teil des Verbs teilen. Die Nummern bleiben die ACE-Ränge.|Shows the reading with a shared noun and verbal material first. Numbers show the original ACE ranks.
 Nur Sätze|Sentences only
 Nur vollständige Sätze analysieren. Einzelne Wortgruppen und isolierte Nebensätze ausblenden.|Analyze complete sentences only. Exclude standalone phrases and isolated subordinate clauses.
+Plausibilität|Plausibility
+Ohne Extraktionsduplikate|Without extraction duplicates
+Bevorzugte Analysen|Preferred analyses
+Warum diese Auswahl?|Why this selection?
+Bevorzugt passende Rollen und Valenzrahmen. Die Nummern bleiben die ACE-Ränge.|Favors plausible roles and valency frames. Numbers are original ACE ranks.
 Passiv-Ranking|Passive ranking
 ACE-Reihenfolge|ACE order
 Bevorzugt im Passiv eine zugeordnete befragte Person, eine handelnde Person oder einen ausdrücklichen Standort. Die Nummern bleiben die ACE-Ränge.|Favors a passive with an identified addressee, a person as the agent or an explicit viewpoint. Numbers show the original ACE ranks.

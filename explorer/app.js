@@ -45,10 +45,14 @@ let changes=[], changeIndex=-1;
 let result, rows=[], ranks=[0,1], comparing=false, view='tree', panes=[], busy=false, currentDetail=0;
 const readingMode=$('readingMode');
 const readingOrder=$('readingOrder');
+const extractionMode=new Option('Ohne Extraktionsduplikate','extraction');
+const preferredMode=new Option('Bevorzugte Analysen','preferred');
+let preferReduced=true;
 const massMode=new Option('Stoff im Singular','mass');
 let drinkPairs=new Map(),preferMass=true,ordered=[],preferredOrder;
 const groups=new Map();
 try{
+ preferReduced=localStorage.getItem('ace.preferReduced')!=='false';
  preferMass=localStorage.getItem('ace.preferMass')!=='false';
  const saved=localStorage.getItem('ace.readingMode');
  if([...readingMode.options].some(o=>o.value===saved))readingMode.value=saved;
@@ -127,7 +131,8 @@ async function analyze(estimate=false){
  busy=true;for(const button of spellingButtons)button.disabled=true;sentencesOnly.disabled=strictCase.disabled=$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
  $('samples').hidden=true;closeDetail();message();
  $('panels').innerHTML='<div class="empty">ACE analysiert den Satz …</div>';
- massMode.remove();drinkPairs.clear();
+ if(['preferred','extraction','mass'].includes(readingMode.value))readingMode.value='all';
+ preferredMode.remove();extractionMode.remove();massMode.remove();drinkPairs.clear();
  groups.clear();readingMode.disabled=true;readingOrder.hidden=true;
  document.querySelector('.sidehead strong').textContent='Analysen';
  $('list').replaceChildren();$('stats').replaceChildren();$('count').textContent='…';
@@ -151,10 +156,20 @@ async function analyze(estimate=false){
    readingMode.add(massMode);
    if(auto)readingMode.value='mass';
   }
+  if(result.preference&&Object.keys(result.preference.alternatives).length){
+   readingMode.add(preferredMode);
+   const reasons=Object.values(result.preference.reasons);
+   if(reasons.includes('extraction')&&reasons.some(k=>k==='goal'||k==='state'))readingMode.add(extractionMode);
+   if(preferReduced&&readingMode.value==='all')readingMode.value='preferred';
+  }
   const parallel=parallelOrder(rows,result.sentence,result.readingOrder);
   preferredOrder=parallel||result.readingOrder;
   readingOrder.options[0].textContent=parallel?'Parallelität zuerst':'Passiv-Ranking';
   readingOrder.title=parallel?'Zeigt zuerst die Lesart, in der die Satzteile das Nomen und einen Teil des Verbs teilen. Die Nummern bleiben die ACE-Ränge.':'Bevorzugt im Passiv eine zugeordnete befragte Person, eine handelnde Person oder einen ausdrücklichen Standort. Die Nummern bleiben die ACE-Ränge.';
+  if(result.preference&&!parallel){
+   readingOrder.options[0].textContent='Plausibilität';
+   readingOrder.title='Bevorzugt passende Rollen und Valenzrahmen. Die Nummern bleiben die ACE-Ränge.';
+  }
   readingOrder.hidden=!preferredOrder;
   orderReadings();
   $('filter').hidden=rows.length<7;
@@ -166,6 +181,12 @@ async function analyze(estimate=false){
    ['Chart-Kanten',result.edges?counter(result.edges):'–','edge'],
    ['ACE inkl. Start',counter(result.ms)+' ms','time']
   ].map(([k,v,term])=>'<div data-term="'+term+'" tabindex="0">'+k+'<b>'+v+'</b></div>').join('');
+  if(result.preference){
+   const explain=document.createElement('button');
+   explain.id='explainOrder';explain.textContent='Warum diese Auswahl?';
+   explain.onclick=explainPreferences;
+   $('stats').append(explain);
+  }
   if(result.truncated)message('Die ersten 500 Analysen werden angezeigt. Die MRS-Gruppen beziehen sich auf diese Auswahl.');
   if(result.estimates?.length){
    const notice=$('notice');
@@ -217,7 +238,28 @@ readingOrder.onchange=()=>{
  try{localStorage.setItem('ace.readingOrder',readingOrder.value)}catch{}
  orderReadings();applyReadingMode();
 };
+function explainPreferences(){
+ const labels={
+  extraction:L('Gleiche MRS und gleiche Ableitung bis auf die Position des Extraktionsschritts und der leeren Verbposition','Same MRS and derivation up to extraction and the empty verb position'),
+  state:L('Perfekt statt einer weniger naheliegenden Zustandslesart mit haben','Perfect preferred over a less likely object state with haben'),
+  goal:L('Dasselbe Ziel als Richtungskomplement statt als freie Angabe','Same goal expressed as a selected complement rather than an adjunct'),
+  agent:L('Bei vertauschbaren Rollen wird die Person als Handelnde bevorzugt','A human agent is preferred when the roles can be reversed'),
+  number:L('Bei gleicher Zielposition erhält der Singular einen schwachen Vorrang','Singular is a weak preference at the same goal position')
+ };
+ const {steps,alternatives,reasons}=result.preference;
+ const direct=steps||alternatives;
+ const list=Object.entries(labels).map(([key,label])=>{
+  const ids=Object.keys(reasons).filter(i=>reasons[i]===key);
+  if(!ids.length)return '';
+  return '<p>'+label+'<br><b>'+ids.map(i=>direct[i]?i+' → '+direct[i]:i).join(', ')+'</b></p>';
+ }).join('');
+ dialog(L('Auswahl und Reihenfolge','Selection and order'),L(
+  'Die Pfeile verbinden ACE-Ränge mit ihrer bevorzugten Alternative. Nummern ohne Pfeil ändern nur die Reihenfolge. Unter „Alle Analysen“ bleiben alle Bäume zugänglich.',
+  'Arrows link ACE ranks to their preferred alternatives. Numbers without arrows only affect the order. All trees remain available under “All analyses”.')+list);
+}
 function availableRanks(){
+ if(readingMode.value==='extraction')return ordered.filter(i=>result.preference.reasons[i+1]!=='extraction');
+ if(readingMode.value==='preferred')return ordered.filter(i=>!result.preference.alternatives[i+1]);
  if(readingMode.value==='unique')return [...groups.values()].map(g=>g.members[0]);
  return readingMode.value==='grouped'?[...groups.values()].flatMap(g=>g.members):ordered;
 }
@@ -233,6 +275,11 @@ function applyReadingMode(){
  stat.lastChild.textContent=grouped?total:groups.size;
  $('compare').disabled=options.length<2;
  if(options.length<2)comparing=false;
+ if(['extraction','preferred'].includes(readingMode.value)){
+  const links=readingMode.value==='extraction'?result.preference.steps:result.preference.alternatives;
+  ranks=ranks.map(i=>options.includes(i)?i:(links?.[i+1]||0)-1);
+  if(!options.includes(ranks[0]))ranks[0]=options[0];
+ }
  if(!options.includes(ranks[0])&&readingMode.value==='mass')ranks[0]=drinkPairs.get(ranks[0])??options[0];
  if(readingMode.value==='unique'){
   ranks=ranks.map(i=>rows[i]?groups.get(rows[i].group).members[0]:-1);
@@ -250,6 +297,10 @@ function revealRank(side){
  selected?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 readingMode.onchange=()=>{
+ if(preferredMode.parentNode&&['all','preferred'].includes(readingMode.value)){
+  preferReduced=readingMode.value==='preferred';
+  try{localStorage.setItem('ace.preferReduced',String(preferReduced))}catch{}
+ }
  if(drinkPairs.size){
   if(['all','mass'].includes(readingMode.value)){
    preferMass=readingMode.value==='mass';
@@ -257,7 +308,7 @@ readingMode.onchange=()=>{
   }
   orderReadings();
  }
- try{localStorage.setItem('ace.readingMode',readingMode.value==='mass'?'all':readingMode.value)}catch{}
+ try{localStorage.setItem('ace.readingMode',['mass','preferred','extraction'].includes(readingMode.value)?'all':readingMode.value)}catch{}
  applyReadingMode();
 };
 function rankButton(i){
@@ -1121,9 +1172,10 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Semantik</b> · Wähle einen Baustein im Schaubild. Unter „Blick hinter die Kulissen“ siehst du die zugehörigen ACE-Daten. Die farbigen Kennungen verbinden die Einträge. Bei längeren Sätzen verbinden nummerierte Links die Teile. „Alle Beziehungen und ihre Reichweite“ erklärt auch Bezüge ohne eigenes Wort. „Offen“ bedeutet, dass diese Lesart keinen eindeutigen Bezug liefert. „MRS im Detail“ zeigt die technische Darstellung.</p>
 <p><b>Lesarten</b> · „Alle Analysen“ zeigt sämtliche Ableitungen. „Eine je Bedeutung“ zeigt die erste Analyse jeder MRS-Gruppe mit ihrem ursprünglichen Rang. „Gruppiert“ lässt dich die Varianten aufklappen. Beim Vergleich der Strukturen bleiben Variablennummern, Reihenfolge der Relationen und Textpositionen unberücksichtigt. Rollen, Eigenschaften und Bezüge müssen übereinstimmen. Der JSON-Export enthält immer alle geladenen Analysen. Die Nummern entsprechen dem Rang bei ACE. Der ACE-Score gibt keine Wahrscheinlichkeit an.</p>
 <p><b>Stoff im Singular</b> · Bei „Er trinkt Wasser“ zeigt der Explorer bevorzugt den Stoff im Singular. Er blendet eine Pluralvariante nur aus, wenn dieselbe Analyse auch im Singular vorliegt. „Zwei Wasser“ bleibt als Mengenangabe erhalten. „Alle Analysen“ zeigt wieder beide Varianten.</p>
+<p><b>Bevorzugte Analysen</b> · Gleiche Extraktionsvarianten werden zusammengefasst. Bei konkurrierenden Bewegungslesarten erhalten ein passender Richtungsrahmen und das Perfekt den Vorzug. „Warum diese Auswahl?“ zeigt die betroffenen ACE-Ränge. Für den vollständigen Vergleich wähle „Alle Analysen“ und „ACE-Reihenfolge“.</p>
 <p><b>Passiv-Ranking</b> · Bei „von der Frau gesehen“ stehen Lesarten vorn, in denen die Frau diejenige ist, die sieht. Bei „von der Brücke aus“ erhält die zusammengehörige Ortsangabe Vorrang. Über „ACE-Reihenfolge“ siehst du die ursprüngliche Sortierung. Beide Ansichten enthalten dieselben Analysen.</p>
-<p>ACE 0.9.34 · GG (1333) · bis 500 Analysen pro Satz</p>
-<p>GG © DFKI GmbH et al. · Unabhängige Weiterentwicklung von GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · Lizenz und Gewährleistungsausschluss</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1333" target="_blank" rel="noopener noreferrer">Quelltext GG 1333</a></p>`,`
+<p>ACE 0.9.34 · GG (1334) · bis 500 Analysen pro Satz</p>
+<p>GG © DFKI GmbH et al. · Unabhängige Weiterentwicklung von GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · Lizenz und Gewährleistungsausschluss</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1334" target="_blank" rel="noopener noreferrer">Quelltext GG 1334</a></p>`,`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
 <p><b>DE / CH</b> · DE looks up “weiß” and “Straße” as written. CH also looks up the entries with ß when you enter “weiss” and “Strasse”. The interface language stays the same.</p>
 <p><b>Aa</b> · The grammar checks capitalization by default. In “Lest das mal!” the word “mal” is a particle. In “Lest das Mal!” it is a noun. Select Aa to switch modes and analyze the sentence again. Both modes enforce punctuation.</p>
@@ -1139,9 +1191,10 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Semantics</b> · Select a block in the diagram. Open “Behind the scenes” to see the supporting ACE data. Highlighted identifiers link the entries. Follow numbered links between parts of longer sentences. “All relations and their scope” also includes relations without a word of their own. “Unspecified” means that the reading leaves the referent open. “MRS details” shows the technical representation.</p>
 <p><b>Readings</b> · “All analyses” shows every derivation. “One per meaning” shows the first analysis of each MRS group with its original rank. “Grouped” lets you expand each group. Structural comparison ignores variable numbering, relation order and character offsets. Roles, properties and links must match. JSON always includes all loaded analyses. Numbers show the original ACE ranks. The ACE score is not a probability.</p>
 <p><b>Mass noun as singular</b> · For “Er trinkt Wasser” (he drinks water), the Explorer hides a plural variant only if the same analysis exists in the singular. Explicit quantities such as “zwei Wasser” (two waters) remain visible. Choose “All analyses” to see both variants.</p>
+<p><b>Preferred analyses</b> · Equivalent extraction variants are collapsed. Competing motion readings favour a matched goal frame and the perfect. “Why this selection?” lists the affected ACE ranks. Select “All analyses” and “ACE order” to inspect the full output.</p>
 <p><b>Passive ranking</b> · For “von der Frau gesehen” (seen by the woman), readings in which the woman does the seeing come first. For “von der Brücke aus” (from the bridge), the full viewpoint expression takes priority. Choose “ACE order” to restore the original order. Both views contain the same analyses.</p>
-<p>ACE 0.9.34 · GG (1333) · up to 500 analyses per sentence</p>
-<p>GG © DFKI GmbH et al. · Independent continuation of GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · License and warranty disclaimer</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1333" target="_blank" rel="noopener noreferrer">GG 1333 source</a></p>`));
+<p>ACE 0.9.34 · GG (1334) · up to 500 analyses per sentence</p>
+<p>GG © DFKI GmbH et al. · Independent continuation of GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · License and warranty disclaimer</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1334" target="_blank" rel="noopener noreferrer">GG 1334 source</a></p>`));
 function download(name,text,type){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type}));
  link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);

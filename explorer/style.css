@@ -524,3 +524,5 @@ dialog::backdrop{background:#14213b38;-webkit-backdrop-filter:blur(6px);backdrop
 
 .study-line select{max-width:min(215px,100%);margin-right:12px;padding:4px 8px;font-size:12px;border:1px solid #aad5cc;color:#005b50;background-color:white}
 .study-line button:focus-visible{outline:2px solid #006457;outline-offset:1px}
+
+#explainOrder{font-size:12px;padding:5px 0;color:var(--blue);white-space:normal;text-align:left}

@@ -14,11 +14,12 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 if __package__:
-    from . import diagnostics, passive, word_classes
+    from . import diagnostics, passive, preferences, word_classes
     from .mrs_groups import group_readings
 else:
     import diagnostics
     import passive
+    import preferences
     import word_classes
     from mrs_groups import group_readings
 
@@ -156,8 +157,12 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
     if not analyses:
         diagnostic = diagnostics.explain(sentence, proc.stderr, base + options, env,
                                          strict_case, spelling, 45 - (time.monotonic() - start))
-    return dict(dictionary=dictionary_entries(analyses), diagnostic=diagnostic, sentencesOnly=sentences_only, sentence=sentence, strictCase=strict_case, spelling=spelling, analyses=analyses, groups=group_readings(analyses), ms=elapsed,
-                readingOrder=passive.reading_order(analyses, BUILD),
+    groups = group_readings(analyses)
+    order = passive.reading_order(analyses, BUILD)
+    preference = preferences.preferences(analyses, BUILD, order) if len(rows) <= LIMIT else None
+    return dict(dictionary=dictionary_entries(analyses), diagnostic=diagnostic, sentencesOnly=sentences_only, sentence=sentence, strictCase=strict_case, spelling=spelling, analyses=analyses, groups=groups, ms=elapsed,
+                readingOrder=preference['order'] if preference else order,
+                preference=preference,
                 estimates=hints, canEstimate=not analyses and not estimate and word_classes.MODEL.is_file(),
                 truncated=len(rows) > LIMIT, edges=int(stats[1]) if stats else None,
                 ram=int(stats[2]) if stats else None)
