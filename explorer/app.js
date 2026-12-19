@@ -113,6 +113,9 @@ function showDiagnostic(){
          'Check for an unmatched bracket or quotation mark.'),
   article:L('Der Artikel passt möglicherweise in Genus, Zahl oder Fall nicht zum Nomen.',
             'The article may not agree with the noun in gender, number or case.'),
+  pronoun:L('Prüfe den Fall des Pronomens.','Check the case of the pronoun.'),
+  final:L('Prüfe die Stellung des Verbs im Nebensatz.','Check verb placement in the subordinate clause.'),
+  second:L('Prüfe die Stellung des finiten Verbs im Hauptsatz.','Check finite verb placement in the main clause.'),
   verb:L('Prüfe, ob die Verbform zum Subjekt passt.','Check whether the verb agrees with the subject.'),
   join:L('Prüfe das Fugen-s zwischen den Teilen des zusammengesetzten Wortes.',
          'Check the linking s between the parts of the compound.'),
@@ -122,14 +125,27 @@ function showDiagnostic(){
  if(result.sentencesOnly&&kind==='structure')reasons.structure+=L(
   ' Für eine kurze Antwort oder eine einzelne Wortgruppe schalte „Nur Sätze“ aus.',
   ' For a short answer or a phrase, turn off “Sentences only”.');
- const title=L('Keine vollständige Analyse','No complete analysis');
- const variant=suggestion?'<div class="variant"><small>'+L('Mit dieser Variante findet ACE eine Analyse','ACE found a reading for this variant')+'</small><div lang="de">'+esc(suggestion)+'</div></div>':'';
+ const feedback=suggestion?repairFeedback(result.sentence,result.diagnostic,result.diagnosticReading):null;
+ const title=feedback?.title||L('Keine vollständige Analyse','No complete analysis');
+ const reason=feedback?.text||reasons[kind]||reasons.structure;
+ function highlight(text,[a,b]){
+  return esc(text.slice(0,a))+'<mark>'+esc(text.slice(a,b))+'</mark>'+esc(text.slice(b));
+ }
+ let variant='';
+ if(feedback){
+  variant='<div class="variant"><small>'+L('Deine Eingabe','Your input')+'</small><div lang="de">'+highlight(result.sentence,feedback.original)+'</div>'+
+   '<small>'+L('Eine von ACE geprüfte Variante','One alternative verified by ACE')+'</small><div lang="de">'+highlight(suggestion,feedback.variant)+'</div></div>';
+ }else if(word){
+  const start=result.sentence.indexOf(word);
+  if(start>=0)variant='<div class="variant"><div lang="de">'+highlight(result.sentence,[start,start+word.length])+'</div></div>';
+ }
  const accept=suggestion?'<button type="button" id="tryVariant" class="primary">'+L('Variante analysieren','Analyze variant')+'</button>':'';
  const retry=result.canEstimate?'<button type="button" id="estimate" class="'+(suggestion?'':'primary')+'">'+L('Mit Wortartschätzung versuchen','Retry with estimated word classes')+'</button>':'';
- $('panels').innerHTML='<div class="diagnostic"><div role="status"><h2>'+title+'</h2><p>'+esc(reasons[kind]||reasons.structure)+'</p>'+variant+'</div><div class="choices">'+accept+retry+'</div></div>';
+ $('panels').innerHTML='<div class="diagnostic"><div role="status"><h2>'+title+'</h2><p>'+esc(reason)+'</p>'+variant+'</div><div class="choices">'+accept+retry+'</div></div>';
  if(suggestion)$('tryVariant').onclick=()=>{
   if(input.value.trim()!==result.sentence)return;
-  input.value=suggestion;resizeInput();analyze();
+  const original=result.sentence;
+  input.value=suggestion;resizeInput();analyze(false,0,null,{original,title,reason});
  };
  if(result.canEstimate)$('estimate').onclick=()=>analyze(input.value.trim()===result.sentence);
  syncDiagnostic();
@@ -138,7 +154,7 @@ function syncDiagnostic(){
  const panel=document.querySelector('.diagnostic');
  if(panel)panel.querySelectorAll('button').forEach(b=>b.disabled=input.value.trim()!==result.sentence);
 }
-async function analyze(estimate=false,retryUntil=0,example=null){
+async function analyze(estimate=false,retryUntil=0,example=null,repair=null){
  if(busy||!input.value.trim())return;
  busy=true;for(const button of spellingButtons)button.disabled=true;sentencesOnly.disabled=strictCase.disabled=$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
  closeSamples();activeExample=null;$('schoolPrompt').hidden=true;$('examples').disabled=true;closeDetail();message();
@@ -215,6 +231,13 @@ async function analyze(estimate=false,retryUntil=0,example=null){
    const summary=document.createElement('summary');
    summary.textContent='Zweiter Versuch · Geschätzte Wortarten und ergänzte Wörter anzeigen';
    details.append(summary,result.estimates.map(h=>h.expansion?h.word+' → '+h.expansion:h.word+' ('+h.tag+')').join(' · '));
+   notice.append(details);
+  }
+  if(repair){
+   const notice=$('notice'),details=document.createElement('details');
+   notice.hidden=false;
+   details.innerHTML='<summary>'+esc(repair.title)+' · '+L('Änderung erklären','Explain change')+'</summary>'+
+    '<span lang="de">'+esc(repair.original)+'</span> → <span lang="de">'+esc(result.sentence)+'</span><br>'+esc(repair.reason);
    notice.append(details);
   }
   applyReadingMode();

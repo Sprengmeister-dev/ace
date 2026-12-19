@@ -699,3 +699,107 @@ function treeFieldMap(fields,nodes){
  });
  return {members,mixed};
 }
+
+// Explain one ACE-licensed repair. All syntactic claims refer to the
+// candidate reading, never to a fabricated parse of the rejected input.
+function repairFeedback(sentence,{kind,suggestion},reading){
+ const tokens=s=>Array.from(s.matchAll(/[\p{L}\p{M}\d]+|[^\s]/gu));
+ const a=tokens(sentence),b=tokens(suggestion);
+ let i=0,j=a.length,k=b.length;
+ while(i<j&&i<k&&a[i][0]===b[i][0])i++;
+ while(j>i&&k>i&&a[j-1][0]===b[k-1][0]){j--;k--}
+ const before=a.slice(i,j).join(' '),after=b.slice(i,k).join(' ');
+ const clean=s=>s.replace(/[.,!?]+$/u,'');
+ const titles={
+  conjunction:['das oder dass?','das or dass?'],
+  article:['Form des Artikels','Article form'],pronoun:['Kasus des Pronomens','Pronoun case'],
+  verb:['Subjekt und Verbform','Subject and verb'],participle:['Partizip II','Past participle'],
+  final:['Verbstellung im Nebensatz','Verb position in the subordinate clause'],
+  second:['Verbstellung im Hauptsatz','Verb position in the main clause'],
+  comma:['Kommasetzung','Comma placement'],case:['Groß- und Kleinschreibung','Capitalization'],
+  caseEnd:['Satzanfang und Satzende','Sentence boundaries'],end:['Satzzeichen','Final punctuation'],
+  join:['Fugen-s','Linking s'],spelling:['Schreibweise','Spelling']
+ };
+ const title=L(...(titles[kind]||['Mögliche Änderung','Possible change']));
+ const ranges=(s,words,stop)=>{
+  const start=words[i]?.index??s.length;
+  return [start,stop===i?start:words[stop-1].index+words[stop-1][0].length];
+ };
+ const original=ranges(sentence,a,j),variant=ranges(suggestion,b,k);
+ const detail={title,original,variant};
+ const explain=text=>({...detail,text});
+ if(kind==='conjunction')return explain(L('Hier leitet „dass“ einen Nebensatz ein. Es lässt sich an dieser Stelle nicht durch „dieses“ oder „welches“ ersetzen.','Here “dass” introduces a subordinate clause. You cannot replace it with “dieses” or “welches”.'));
+ if(kind==='comma'){
+  const next=b[k]?.[0];
+  if(after===','&&next)return explain(L('Vor „'+next+'“ trennt ein Komma die beiden Satzteile.','A comma before “'+next+'” separates the two parts.'));
+  if(before===',')return explain(L('Hier lässt sich der Satz ohne das Komma analysieren.','The sentence parses without this comma.'));
+ }
+ if(kind==='end')return explain(L('Ergänze am Satzende „'+after+'“.','Add “'+after+'” at the end.'));
+ if(kind==='participle')return explain(L('Für die Perfektform brauchst du hier das Partizip II „'+after+'“ statt des Infinitivs „'+before+'“.','Use the past participle “'+after+'” in place of the infinitive “'+before+'” for the perfect.'));
+ if(!reading||!['article','pronoun','verb','final','second'].includes(kind))return detail;
+ const meaning=readMeaning(reading.mrs,suggestion);
+ const parts=schoolModel(reading.tree,meaning);
+ const offset=[...suggestion.slice(0,variant[0])].length;
+ const end=[...suggestion.slice(0,variant[1])].length;
+ function covers(n){
+  const span=n.span?.match(/^<(\d+):(\d+)>$/);
+  return span?+span[1]<end&&+span[2]>offset:n.children.some(covers);
+ }
+ for(const part of parts.reverse()){
+  const u=part.units.find(x=>covers(x.n));
+  if(!u)continue;
+  const row=fieldRows(part).find(r=>r.group.includes(u));
+  const group=row.group;
+  const verb=group.find(x=>x.role==='verb'&&covers(x.n));
+  if(kind==='final'&&verb&&row.type==='final'&&group[0].role==='intro')
+   return explain(L('Im Nebensatz mit „'+group[0].text+'“ steht „'+clean(verb.text)+'“ in der rechten Satzklammer.','In the clause introduced by “'+group[0].text+'”, “'+clean(verb.text)+'” belongs in the right bracket.'));
+  if(kind==='second'&&verb&&row.type==='v2'&&row.fields.left.includes(verb)){
+   const pre=row.fields.pre.map(x=>x.text).join(' ');
+   return explain(L('„'+pre+'“ besetzt das Vorfeld. Direkt danach folgt das finite Verb „'+clean(verb.text)+'“.','“'+pre+'” fills the prefield. The finite verb “'+clean(verb.text)+'” follows immediately.'));
+  }
+  if(kind==='verb'&&verb){
+   const subjects=group.filter(x=>['subject','formal'].includes(x.role));
+   if(subjects.length!==1)continue;
+   const sub=subjects[0],name=clean(sub.text);
+   const number=sub.n.label.match(/-(sg|pl)\b/)?.[1];
+   const form=number==='pl'?L('Plural','plural'):number==='sg'?L('Singular','singular'):'';
+   const desc=form?' ('+form+')':'';
+   return explain(L('Zum Subjekt „'+name+'“'+desc+' passt hier „'+after+'“ statt „'+before+'“. Subjekt und finites Verb stimmen in Person und Zahl überein.',
+    'The subject “'+name+'”'+desc+' takes “'+after+'” here instead of “'+before+'”. Subject and finite verb agree in person and number.'));
+  }
+  if(kind==='article'||kind==='pronoun'){
+   function noun(n){
+    if(!covers(n))return;
+    return n.children.map(noun).find(Boolean)||(/^NP-(nom|acc|dat|gen)\b/.test(n.label)?n:null);
+   }
+   const np=noun(u.n);
+   if(!np)continue;
+   const kase=np.label.split('-')[1];
+   const [de,en]=({nom:['Nominativ','nominative'],dat:['Dativ','dative'],acc:['Akkusativ','accusative'],gen:['Genitiv','genitive']})[kase];
+   const role=schoolRoles[u.role],text=clean(u.text);
+   // Link the changed determiner to its own noun, even when other
+   // nouns occur inside the phrase. Do not infer gender from spelling.
+   const det=u.rels.find(r=>r.pos==='q'&&r.a===offset&&r.b===end);
+   const head=det&&u.rels.find(r=>r.pos==='n'&&r.ARG0===det.ARG0);
+   const props=head&&meaning.props.get(head.ARG0);
+   const gender=props?.match(/\bGEND: ([mfn])\b/)?.[1];
+   if(gender&&/\bNUM: sg\b/.test(props)&&kase==='nom'&&u.role==='subject'){
+    const [genderDE,genderEN]=({m:['maskulin','masculine'],f:['feminin','feminine'],n:['neutral','neuter']})[gender];
+    return explain(L('„'+clean(head.word)+'“ ist '+genderDE+'. Als Subjekt steht „'+text+'“ im Nominativ Singular. Dazu passt der Artikel „'+after+'“ statt „'+before+'“.',
+     '“'+clean(head.word)+'” is '+genderEN+'. The subject “'+text+'” is nominative singular, so the article is “'+after+'” instead of “'+before+'”.'));
+   }
+   const direct=np===u.n||kind==='pronoun'&&u.n.label.split('-')[1]===kase&&text===after;
+   const cue=direct&&['acc','dat','gen','subject'].includes(u.role)?schoolQuestion(u):'';
+   const probe=cue?L(' Frageprobe „',' Question “')+cue+L('“','”'):'';
+   if(direct&&['subject','acc','dat','gen'].includes(u.role)){
+    const predicate=group.filter(x=>x.role==='verb').map(x=>clean(x.text)).join(' … ');
+    const link=predicate&&u.role!=='subject'?' zu „'+predicate+'“':'';
+    return explain(L('„'+text+'“ ist in dieser Lesart das '+role[0]+link+'. Im '+de+' passt hier „'+after+'“ statt „'+before+'“.'+probe,
+     '“'+text+'” is the '+role[1].toLowerCase()+' in this reading. The '+en+' form here is “'+after+'” instead of “'+before+'”.'+probe));
+   }
+   return explain(L('In „'+text+'“ steht die Nominalgruppe im '+de+'. Hier passt „'+after+'“ statt „'+before+'“.'+probe,
+    'In this reading “'+text+'” ('+role[1]+') takes the '+en+'. Use “'+after+'” instead of “'+before+'”.'+probe));
+  }
+ }
+ return detail;
+}

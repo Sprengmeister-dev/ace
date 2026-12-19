@@ -149,21 +149,30 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
                 parents[name] = list(dict.fromkeys(types))
         return dict(udf=udf, avms=avms, parents=parents)
     rows = [s for s in proc.stdout.splitlines() if s.startswith('[ LTOP:')]
-    analyses = []
-    for line in rows[:LIMIT]:
+    def reading(line, source):
         rest, labels = line.rsplit('\t', 1)
         mrs, udf = re.split(r'\s+;\s+(?=\(\d+ )', rest, maxsplit=1)
-        analyses.append(dict(mrs=mrs,
-                             tree=tree(sexpr(udf), sexpr(labels), sentence), udf=udf))
+        return dict(mrs=mrs, tree=tree(sexpr(udf), sexpr(labels), source), udf=udf)
+
+    analyses = [reading(line, sentence) for line in rows[:LIMIT]]
     stats = re.search(r'added (\d+) / \d+ edges.*RAM:\s*(\d+)k', proc.stderr)
-    diagnostic = None
+    diagnostic = proof = None
     if not analyses:
+        evidence = []
         diagnostic = diagnostics.explain(sentence, proc.stderr, base + options, env,
-                                         strict_case, spelling, 45 - (time.monotonic() - start))
+                                         strict_case, spelling, 45 - (time.monotonic() - start), evidence)
+        if evidence:
+            proof = reading(evidence[0], diagnostic['suggestion'])
+            del proof['udf']
+            def compact(node):
+                node.pop('avm', None)
+                for child in node['children']:
+                    compact(child)
+            compact(proof['tree'])
     groups = group_readings(analyses)
     order = passive.reading_order(analyses, BUILD)
     preference = preferences.preferences(analyses, BUILD, order) if len(rows) <= LIMIT else None
-    return dict(dictionary=dictionary_entries(analyses), diagnostic=diagnostic, sentencesOnly=sentences_only, sentence=sentence, strictCase=strict_case, spelling=spelling, analyses=analyses, groups=groups, ms=elapsed,
+    return dict(dictionary=dictionary_entries(analyses), diagnostic=diagnostic, diagnosticReading=proof, sentencesOnly=sentences_only, sentence=sentence, strictCase=strict_case, spelling=spelling, analyses=analyses, groups=groups, ms=elapsed,
                 readingOrder=preference['order'] if preference else order,
                 preference=preference,
                 estimates=hints, canEstimate=not analyses and not estimate and word_classes.MODEL.is_file(),
