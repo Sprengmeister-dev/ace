@@ -3,7 +3,7 @@ let language='de';
 try{if(localStorage.getItem('ace.language')==='en')language='en'}catch{}
 const L=(de,en)=>language==='en'?en:de;
 const uiStrings=new Map(`ACE Explorer · Deutsche Grammatik|ACE Explorer · German grammar
-GG 1328 · Deutsch|GG 1328 · German
+GG 1329 · Deutsch|GG 1329 · German
 Reihenfolge der Lesarten|Reading order
 Parallelität zuerst|Parallel clauses first
 Zeigt zuerst die Lesart, in der die Satzteile das Nomen und einen Teil des Verbs teilen. Die Nummern bleiben die ACE-Ränge.|Shows the reading with a shared noun and verbal material first. Numbers show the original ACE ranks.

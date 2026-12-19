@@ -1,0 +1,818 @@
+GG 1329 | 30 | Proper names, Roman numerals and predication with bleiben
+Modified by Nicolai Kilian on 2026-12-19.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index 1046c0a..d18de5b 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1328)")
++(defparameter *grammar-version* "GG (1329)")
+diff --git a/ace/config.generate.tdl b/ace/config.generate.tdl
+index a7b710c..28fca45 100644
+--- a/ace/config.generate.tdl
++++ b/ace/config.generate.tdl
+@@ -1,4 +1,4 @@
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ maxent-model              := "../tgrp.g.mem".
+ generation-fixup-rules  :=  ../generation.mtr .
+@@ -6,7 +6,7 @@ generation-fixup-rules  :=  ../generation.mtr .
+ 
+ mrs-deleted-roles := 
+      CFROM CTO VTYPE ORD DAY TITLE MONTH DIM NAMED VREF VALUE PSORT PCASE YEAR  
+-   --MOTION-RESULT
++   --MOTION-RESULT --NAME-SOURCE
+ ;; starting here, mrs deleted roles left over from old ACE config file
+   WLINK PARAMS.
+ 
+diff --git a/ace/config.parse.tdl b/ace/config.parse.tdl
+index e2988df..c9d18ce 100644
+--- a/ace/config.parse.tdl
++++ b/ace/config.parse.tdl
+@@ -1,4 +1,4 @@
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ maxent-model              := "../tgrp.mem".
+ :include "./config.tdl".
+@@ -6,7 +6,7 @@ maxent-model              := "../tgrp.mem".
+ mrs-deleted-roles := 
+    CFROM CTO VTYPE ORD DAY TITLE MONTH DIM NAMED VREF VALUE PSORT PCASE YEAR  
+    --RELI --RELH --OIND
+-   --MOTION-RESULT
++   --MOTION-RESULT --NAME-SOURCE
+ ;; starting here, mrs deleted roles left over from old ACE config file
+   WLINK PARAMS.
+ 
+diff --git a/gen-lex-pet.tdl b/gen-lex-pet.tdl
+index 0f20f8a..df5d895 100644
+--- a/gen-lex-pet.tdl
++++ b/gen-lex-pet.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
++;;; Modified by Nicolai Kilian 2026-12-19 (LGPLLR).
+ 
+ ;;; Authors: 
+ ;;; 2002-2009 Berthold Crysmann
+@@ -265,6 +265,16 @@ generic_scomp_part_izu_verb := np-scomp-nerg-particle-verb-le &
+ 
+ ;;; Generics filtered by NE class
+ 
++generic_initialism := unmarked-name-form-le &
++ [ MORPH.LIST.FIRST.STEM < "_generic_initialism_" >,
++   SYNSEM.LKEYS [ KEYTAG #name, KEYAGR c-s-g ],
++   TOKENS.+LIST < [ +TRAIT generic_trait, +CARG #name, +CLASS initialism_ne ] > ].
++
++generic_surname := unmarked-name-form-le &
++ [ MORPH.LIST.FIRST.STEM < "_generic_surname_" >,
++   SYNSEM [ --FREE-NAME -, LKEYS [ KEYTAG #name, KEYAGR c-s-g, KEYSORT human ] ],
++   TOKENS.+LIST < [ +TRAIT generic_trait, +CARG #name, +CLASS surname_ne ] > ].
++
+ generic_name := proper-noun-form-le &
+  [ MORPH.LIST.FIRST.STEM < "_generic_proper_ne_" >,
+    SYNSEM.LKEYS.KEYTAG #carg,
+diff --git a/le-types.tdl b/le-types.tdl
+index d868468..95dd948 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -232,6 +232,14 @@ local-intersect-adv-le := basic-intersect-adv-le &
+ intersect-adv-le := local-intersect-adv-le &
+    [ SYNSEM [ --DASS-CUE #cue, LOC.CAT.HEAD.MOD.--DASS-CUE #cue ] ].
+ 
++;;; Intellectual ability as a trait or as an evaluation of conduct.
++;;; A mere state of staying supplies neither an independent activity
++;;; to evaluate nor a stage for a free ability predicate.
++cognitive-adv-le := intersect-adv-le &
++  [ SYNSEM.LOC [ CAT.--SEC-HOST #host,
++                 CONT.HOOK.XARG #host & [ --STATE.--COGNITIVE-ADJ + ] ] ].
++cognitive-prd-le := adj-prd-le & [ SYNSEM.LOC.CAT.--SEC-HOST.--STATE.--COGNITIVE-ADJ + ].
++
+ intersect-adv-abbrev-le := basic-intersect-adv-le &
+ 			   dotted_sign.
+ 
+@@ -586,7 +594,13 @@ basic-proper-noun-le := proper-noun-lex &
+ proper-noun-le := basic-proper-noun-le &
+ 		  [ poss-aff - ].
+  
++;;; A surface guess carries no evidence for a possessive suffix.
++unmarked-name-form-le := basic-proper-noun-le & dotted_sign &
++ [ POSS-AFF -, SYNSEM.LOC.CONT.KEY.--NAME-SOURCE generic_trait ].
++
+ proper-noun-form-le := basic-proper-noun-le &
++ [ SYNSEM.LOC.CONT.KEY.--NAME-SOURCE #source,
++   TOKENS.+LIST.FIRST.+TRAIT #source ] &
+ 		       dotted_sign &
+ 		       [poss-aff + ].		     
+ 			
+@@ -904,6 +918,9 @@ intrans-nerg-particle-separat-verb-le :=
+ 						   subj <[loc.cont.hook.index #ref]>],
+ 					      cont.key.arg1 #ref]]].
+ 
++stative-stay-le := intrans-erg-verb-le &
++  [ SYNSEM.LOC.CONT.HOOK.INDEX.--STATE.--COGNITIVE-ADJ - ].
++
+ intrans-erg-verb-le :=
+ 		      intrans-erg-verb-lex &
+ 		      verb-reg-subj-lex &
+diff --git a/lex-rules.tdl b/lex-rules.tdl
+index ffa50c6..947a3cb 100644
+--- a/lex-rules.tdl
++++ b/lex-rules.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -133,6 +133,10 @@ unpers-passiv-lrule :=
+ 
+ 
+ prd-secondary-predication-lrule :=
++    ;;; Transfer the adjective's host selection only on the free reading.
++    ;;; XARG survives degree modification. Keep frame participles independent.
++    [ SYNSEM.LOC [ CAT.--SEC-HOST #host, CONT.HOOK.XARG #host ],
++      ARGS.FIRST.SYNSEM.LOC.CAT.--SEC-HOST #host ] &
+     ;;; A depictive needs a referential controller, unlike impersonal es.
+     [ ARGS.FIRST.SYNSEM.LOC.CAT.HEAD
+         [ --DEPICTIVE +, SUBJ < ref-noun-synsem > ] ] &
+diff --git a/lexicon.tdl b/lexicon.tdl
+index a13cca9..d3375bb 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -67007,7 +67007,7 @@ bleiben-scomp := scomp-np-erg-verb-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-bleiben_cop-var := intrans-erg-verb-le &
++bleiben_cop-var := stative-stay-le &
+  [ MORPH.LIST.FIRST.STEM < "bleib" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYFORM vform,
+@@ -68377,6 +68377,12 @@ bmw-finanzschef-n := count-noun-le &
+                     MCLASS nclass-5 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;;; The company and its products have different agreement patterns.
++bmw-company-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "BMW" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "BMW" ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ bmw-ne := proper-noun-name-le &
+  [ MORPH.LIST.FIRST.STEM < "BMW" >,
+    SYNSEM.LKEYS [ KEYAGR c-p-g,
+@@ -79739,10 +79745,10 @@ cebeef-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ cebit-nd := proper-noun-name-le &
+- [ MORPH.LIST.FIRST.STEM < "cebit" >,
++ [ MORPH.LIST.FIRST.STEM < "CeBIT" >,
+    SYNSEM.LKEYS [ KEYAGR c-s-f,
+                     KEYSORT meet_ngloc_poly,
+-                    KEYTAG "cebit" ],
++                    KEYTAG "CeBIT" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ cebit-stand-n := count-noun-le &
+@@ -81965,10 +81971,10 @@ christian-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ christiane-ne := proper-noun-name-le &
+- [ MORPH.LIST.FIRST.STEM < "christiane" >,
++ [ MORPH.LIST.FIRST.STEM < "Christiane" >,
+    SYNSEM.LKEYS [ KEYAGR c-s-f,
+                     KEYSORT human,
+-                    KEYTAG "christiane" ],
++                    KEYTAG "Christiane" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ christiania-ne := proper-noun-le &
+@@ -96338,7 +96344,7 @@ donosti-nn := proper-noun-le &
+                     KEYTAG "donosti" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-doof-isect := intersect-adv-le &
++doof-isect := cognitive-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "doof" >,
+    SYNSEM.LKEYS [ KEYREL "_doof_a_rel",
+                     MCLASS aclass ],
+@@ -96351,7 +96357,7 @@ doof-isect-att := adj-non-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-doof-isect-prd := adj-prd-le &
++doof-isect-prd := cognitive-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "doof" >,
+    SYNSEM.LKEYS [ KEYREL "_doof_a_rel",
+                     KEYSORT anything,
+@@ -100806,7 +100812,7 @@ dumisani-ne := proper-noun-name-le &
+                     KEYTAG "Dumisani" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-dumm-isect := intersect-adv-le &
++dumm-isect := cognitive-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "dumm" >,
+    SYNSEM.LKEYS [ KEYREL "_dumm_a_rel",
+                     MCLASS aclass ],
+@@ -100819,7 +100825,7 @@ dumm-isect-att := adj-non-prd-le &
+                     MCLASS aclass_+u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-dumm-isect-prd := adj-prd-le &
++dumm-isect-prd := cognitive-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "dumm" >,
+    SYNSEM.LKEYS [ KEYREL "_dumm_a_rel",
+                     KEYSORT anything,
+@@ -128477,6 +128483,21 @@ euro-land-n := count-noun-le &
+                     MCLASS nclass-4_+u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++usd-code := currency-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "USD" >,
++   SYNSEM.LKEYS [ KEYAGR c-n-m, KEYREL dollar_rel, KEYSORT thing, MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++chf-code := currency-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "CHF" >,
++   SYNSEM.LKEYS [ KEYAGR c-n-m, KEYREL franc_rel, KEYSORT thing, MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++eur-code := currency-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "EUR" >,
++   SYNSEM.LKEYS [ KEYAGR c-n-m, KEYREL euro_rel, KEYSORT thing, MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ euro-n := currency-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Euro" >,
+    SYNSEM.LKEYS [ KEYAGR c-n-m,
+@@ -166801,7 +166822,7 @@ geschehnis-n := count-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-gescheit-isect := intersect-adv-le &
++gescheit-isect := cognitive-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "gescheit" >,
+    SYNSEM.LKEYS [ KEYREL "_gescheit_a_rel",
+                     MCLASS aclass ],
+@@ -166814,7 +166835,7 @@ gescheit-isect-att := adj-non-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-gescheit-isect-prd := adj-prd-le &
++gescheit-isect-prd := cognitive-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "gescheit" >,
+    SYNSEM.LKEYS [ KEYREL "_gescheit_a_rel",
+                     KEYSORT anything,
+@@ -204315,10 +204336,10 @@ ibm-geschaeftseinheit-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ibm-nd := proper-noun-name-le &
+- [ MORPH.LIST.FIRST.STEM < "ibm" >,
++ [ MORPH.LIST.FIRST.STEM < "IBM" >,
+    SYNSEM.LKEYS [ KEYAGR c-s-m,
+                     KEYSORT ilcp_instr_poly,
+-                    KEYTAG "ibm" ],
++                    KEYTAG "IBM" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ibmler-n := count-noun-le &
+@@ -204803,9 +204824,9 @@ idyllisch-adv := intersect-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ifa-ne := proper-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Ifa" >,
++ [ MORPH.LIST.FIRST.STEM < "IFA" >,
+    SYNSEM.LKEYS [ KEYAGR c-s-g,
+-                    KEYTAG "Ifa" ],
++                    KEYTAG "IFA" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ife-ne := proper-noun-le &
+@@ -211016,7 +211037,7 @@ intelligent-isect-att := adj-non-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-intelligent-isect-prd := adj-prd-le &
++intelligent-isect-prd := cognitive-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "intelligent" >,
+    SYNSEM.LKEYS [ KEYREL "_intelligent_a_rel",
+                     KEYSORT anything,
+@@ -230947,7 +230968,7 @@ kluft-n := count-noun-le &
+                     MCLASS nclass-7_+u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-klug-isect := intersect-adv-le &
++klug-isect := cognitive-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "klug" >,
+    SYNSEM.LKEYS [ KEYREL "_klug_a_rel",
+                     MCLASS aclass_+u ],
+@@ -230960,7 +230981,7 @@ klug-isect-att := adj-non-prd-le &
+                     MCLASS aclass_+u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-klug-isect-prd := adj-prd-le &
++klug-isect-prd := cognitive-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "klug" >,
+    SYNSEM.LKEYS [ KEYREL "_klug_a_rel",
+                     KEYSORT anything,
+@@ -277158,10 +277179,10 @@ micronas-ne := proper-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ microsoft-nd := proper-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "microsoft" >,
++ [ MORPH.LIST.FIRST.STEM < "Microsoft" >,
+    SYNSEM.LKEYS [ KEYAGR c-s-n,
+                     KEYSORT inst_human_poly,
+-                    KEYTAG "microsoft" ],
++                    KEYTAG "Microsoft" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ microsystems-ne := proper-noun-le &
+@@ -282854,9 +282875,9 @@ mobil_box-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ mobilcom-ne := proper-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Mobilcom" >,
++ [ MORPH.LIST.FIRST.STEM < "MobilCom" >,
+    SYNSEM.LKEYS [ KEYAGR c-s-g,
+-                    KEYTAG "Mobilcom" ],
++                    KEYTAG "MobilCom" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ mobildrucker-n := count-noun-le &
+@@ -362720,7 +362741,7 @@ schlaraffenland-n := count-noun-le &
+                     MCLASS nclass-4_+u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-schlau-isect := intersect-adv-le &
++schlau-isect := cognitive-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "schlau" >,
+    SYNSEM.LKEYS [ KEYREL "_schlau_a_rel",
+                     MCLASS aclass ],
+@@ -362733,7 +362754,7 @@ schlau-isect-att := adj-non-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-schlau-isect-prd := adj-prd-le &
++schlau-isect-prd := cognitive-prd-le &
+  [ MORPH.LIST.FIRST.STEM < "schlau" >,
+    SYNSEM.LKEYS [ KEYREL "_schlau_a_rel",
+                     KEYSORT anything,
+@@ -380961,12 +380982,12 @@ smolinna-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ sms-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Sms" >,
+-   SYNSEM.LKEYS [ --SUBJOPT +,
++ [ MORPH.LIST.FIRST.STEM < "SMS" >,
++   SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_sms_n_rel",
+                     KEYSORT anything,
+-                    MCLASS nclass-2_-u ],
++                    MCLASS nclass-8_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ sms-speicher-n := count-noun-le &
+@@ -472853,7 +472874,7 @@ wanzen-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ wap-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Wap" >,
++ [ MORPH.LIST.FIRST.STEM < "WAP" >,
+    SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-s-n,
+                     KEYREL "_wap_n_rel",
+diff --git a/lfr.tdl b/lfr.tdl
+index 4b96b77..888024d 100644
+--- a/lfr.tdl
++++ b/lfr.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: tdl; Coding: utf-8; indent-tabs-mode: nil; -*-
+-;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
++;;; Modified by Nicolai Kilian 2026-12-19 (LGPLLR).
+ ;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+@@ -189,6 +189,8 @@ lowercase-native-name_lfr := lexical_filtering_rule &
+ ;; blocking for acronyms like |EDS|, given the native name |Ed|.
+ ;;
+ 
++;;; ACE @ expresses containment. Require mutual coverage here and
++;;; below so that one known part cannot suppress an entire surname.
+ proper_ne+name_lfr := lexical_filtering_rule &
+ [ +CONTEXT < [ TOKENS.+LIST < [ +TRAIT native_trait  ]>,
+                SYNSEM [ LOC [ CAT.HEAD ref-noun-head,
+@@ -197,7 +199,7 @@ proper_ne+name_lfr := lexical_filtering_rule &
+   +INPUT < [ TOKENS.+LIST < [ +TRAIT generic_trait  ]>,
+              SYNSEM [ LOC.CONT.KEY.PRED named_rel ] ] >,
+   +OUTPUT  < >,
+-  +POSITION "I1@C1" ].
++  +POSITION "I1@C1, C1@I1" ].
+ 
+ ;;
+ ;; mass nouns (both native and generic) also suppress generic names, even 
+@@ -212,7 +214,7 @@ mass_noun+name_lfr := lexical_filtering_rule &
+   +INPUT < [ TOKENS.+LIST < [ +TRAIT generic_trait  ]>,
+              SYNSEM [ LOC.CONT.KEY.PRED named_rel ] ] >,
+   +OUTPUT  < >,
+-  +POSITION "I1@C1" ].
++  +POSITION "I1@C1, C1@I1" ].
+ 
+ 
+ ;; 
+@@ -229,7 +231,7 @@ currency+name_lfr := lexical_filtering_rule &
+   +INPUT < [ TOKENS.+LIST < [ +TRAIT generic_trait  ]>,
+              SYNSEM [ LOC.CONT.KEY.PRED named_rel ] ] >,
+   +OUTPUT  < >,
+-  +POSITION "I1@C1" ].
++  +POSITION "I1@C1, C1@I1" ].
+ 
+ ;; 
+ ;; discard generic names (even NE ones) for |I|, a pronoun that is standardly
+@@ -346,8 +348,10 @@ nlic_particle_verb_lfr :=
+ ;;
+ 
+ 
++;;; In a character class ?-_ is a range containing A-Z. The hyphen
++;;; belongs to the left constituent of a compound, not to this filter.
+ generic_right_punct_lfr := lexical_filtering_rule &
+-                           [ +INPUT < [ ORTH.FORM ^.+[])}”",;!?-_]$,
++                           [ +INPUT < [ ORTH.FORM ^.+[])}”",;!?_]$,
+                                         TOKENS.+LIST < [ +TRAIT generic_trait  ]>,
+                                         SIGNPUNCT.RPUNCT no_punct  ] >,
+                              +OUTPUT < > ].
+@@ -553,3 +557,23 @@ strict_case_allcaps_lfr := case_filter &
+ strict_case_hyphen_noun_lfr := lower_case_filter &
+ [ +INPUT < [ SYNSEM common-noun-synsem-sem &
+     [ LKEYS.MCLASS nclass-hyphen, LOC.CAT.HEAD noun-head ] ] > ].
++
++;;; Prefer a lexically attested form of address in front of a personal
++;;; name. Retain the homonymous family name in other positions.
++address_before_name_lfr := lexical_filtering_rule &
++ [ +CONTEXT < title-noun-lex-sign &
++               [ SYNSEM [ LKEYS.KEYREL ^_[[:alpha:]]+_n_rel$,
++                          LOC.CONT.KEY anrede_form_rel ] ],
++              [ SYNSEM.LOC.CONT.KEY named_ep & [ ARG0.SORT human, CARG ^[[:upper:]].*$ ] ] >,
++   +INPUT < [ SYNSEM.LOC.CONT.KEY named_ep & [ CARG ^[[:upper:]][[:lower:]]+$ ],
++               TOKENS.+LIST < [ +TRAIT native_trait ] > ] >,
++   +OUTPUT < >, +POSITION "I1@C1, C1@I1, I1<C2" ].
++
++address_before_title_lfr := lexical_filtering_rule &
++ [ +CONTEXT < title-noun-lex-sign &
++               [ SYNSEM [ LKEYS.KEYREL ^_[[:alpha:]]+_n_rel$,
++                          LOC.CONT.KEY anrede_form_rel ] ],
++              [ SYNSEM.LKEYS.KEYREL ^_doktor_a_rel$ ] >,
++   +INPUT < [ SYNSEM.LOC.CONT.KEY named_ep & [ CARG ^[[:upper:]][[:lower:]]+$ ],
++               TOKENS.+LIST < [ +TRAIT native_trait ] > ] >,
++   +OUTPUT < >, +POSITION "I1@C1, C1@I1, I1<C2" ].
+diff --git a/mrsbasic.tdl b/mrsbasic.tdl
+index c048751..d2193dc 100644
+--- a/mrsbasic.tdl
++++ b/mrsbasic.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -58,7 +58,7 @@ secondary-state := *avm* &
+     [ --STATE-HOLDER individual,
+       --STATE-REQ bool,
+       --STATE-OK bool,
+-      --COP-REQ bool, --COP-OK bool ].
++      --COP-REQ bool, --COP-OK bool, --COGNITIVE-ADJ bool ].
+ 
+ ;;; Manner of motion alone supplies no state for a copular host.
+ motion-activity-state := secondary-state & [ --COP-OK - ].
+@@ -454,8 +454,8 @@ carg-type := *carg-type* & [CARG *top*].
+ 
+ carg-rel := carg-type & non_abstr_nom_rel.
+ 
+-named_ep := carg-rel & 
+-	     [PRED named_rel].
++named_ep := carg-rel &
++             [ PRED named_rel, --NAME-SOURCE token_trait ].
+ 
+ 
+ 
+diff --git a/rule-types.tdl b/rule-types.tdl
+index fd1b5bf..ea87418 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -642,16 +642,22 @@ empty-det-rule-type :=
+ 
+ 
+ 
+-n-mod-gen-np-rule-type :=
+-			 self-less-rule-type &
+-			 inher-anc-binary &
+-			 head-first-rule      &
+-			 head-mrs-constr-binary-rule    &
+-			 inher-nonloc2 & 
+-			 no-commapair-binary-rule-type &
+-			 [non-head-dtr [key-arg +,
+-					synsem.lper +]].
+-
++noun-genitive-attachment :=
++  self-less-rule-type & inher-anc-binary & head-first-rule &
++  head-mrs-constr-binary-rule & inher-nonloc2 & no-commapair-binary-rule-type &
++  [ SYNSEM noun-synsem &
++      [ LOC [ CAT [ SPR #spr, SUBCAT #sc, VCOMP <> ], COORD - ],
++        LEX -, PHRASE + ],
++    C-CONT [ RELS <! poss-rel & [ LBL #hand, ARG0 event,
++                                  ARG1 #possd, ARG2 #possr ] !>,
++             HCONS <! !> ],
++    ARGS < [ SYNSEM noun-synsem &
++              [ LOC [ CAT [ SPR #spr & < synsem >, SUBCAT #sc, VCOMP <> ],
++                      CONT.HOOK [ LTOP #hand, INDEX #possd ] ],
++                PHRASE - ] ],
++           [ POSS-AFF +, KEY-ARG +,
++             SYNSEM complete-comp-noun-synsem &
++              [ LOC [ CONT.HOOK.INDEX #possr, UNIAGR g-n-g ], LEX - ] ] > ].
+ 
+ np-to-det-rule-type :=
+ 		      unheaded-unary-rule & 
+diff --git a/schemata.tdl b/schemata.tdl
+index 250d0be..4062c25 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -35,6 +35,7 @@ np-nbar := np-n1-head-rule-type.
+ 
+ ;;; Retain the determiner's syncretism before syntactic case resolution.
+ det-nbar := det-n1-head-rule-type &
++ [ ARGS.REST.FIRST.SYNSEM.--FREE-NAME + ] &
+  [ SYNSEM.--CASE-CUE #cue, ARGS.FIRST.SYNSEM.--CASE-CUE #cue ].
+ 
+ empty-noun-modifier-rule :=
+@@ -110,7 +111,7 @@ rel-clause-proj :=
+ 
+ 
+ empty-det-proper-noun :=
+-  [ SYNSEM.--NAME-MOD #p, ARGS.FIRST.SYNSEM.PHRASE #p ] &
++  [ SYNSEM.--NAME-MOD #p, ARGS.FIRST.SYNSEM [ PHRASE #p, --FREE-NAME + ] ] &
+ 			empty-det-rule-type &
+ 			[poss-aff #poss-aff, 
+ 			 c-cont.rels <! [PRED "udef_q_rel"] !>, 
+@@ -153,51 +154,12 @@ empty-det-pl :=
+ 
+ 
+ 
+-n-mod-gen-np :=
+-  n-mod-gen-np-rule-type &
++n-mod-gen-np := noun-genitive-attachment &
++ [ NON-HEAD-DTR.SYNSEM.LPER + ].
+ 
+-  [
+-    synsem noun-synsem & [ 
+-             loc [ cat [ spr    #spr,
+-                         subcat #sc,
+-                         vcomp  <>
+-                       ],
+-                   coord -
+-                 ],
+-             lex -,
+-             phrase +
+-           ],
+-    C-CONT [ RELS <! poss-rel &
+-		   [ LBL #hand,
+-			ARG0 event,
+-                        ARG1 #possd,
+-                        ARG2 #possr ] !>,
+-             HCONS <! !> ],
+-  ARGS <
+-         [
+-           synsem noun-synsem & [ 
+-                    loc [ cat [ spr    #spr & < synsem >,
+-                                subcat #sc,
+-                                vcomp  <>
+-                              ],
+-                          CONT [ hook [ltop #hand,
+-				       INDEX #possd] ]
+-                        ],
+-                    phrase -
+-                   ]
+-         ],
+-         [ poss-aff +,
+-           synsem complete-comp-noun-synsem & 
+-                  [ loc [ 
+-                          CONT [ hook [INDEX #possr] ],
+-                          uniagr g-n-g
+-                        ],
+-                    lex    -
+-                  ],
+-           key-arg +
+-         ]
+-       >
+-  ].
++n-mod-gen-name := noun-genitive-attachment &
++ [ NON-HEAD-DTR.SYNSEM [ LPER -, PHRASE -,
++     LOC [ UNIAGR g-s-g, CONT.KEY named_ep & [ --NAME-SOURCE native_trait ] ] ] ].
+ 
+ ;; Irans Außenminister
+ np-to-det := np-to-det-rule-type.
+@@ -732,7 +694,7 @@ v1-fin-lrule-no-rb := v1-fin-lrule-no-rb & [ SYNSEM.--DASS-CUE - ].
+ v1-fin-lrule-rb := v1-fin-lrule-rb.
+ 
+ 
+-;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
++;;; Modified by Nicolai Kilian 2026-12-19 (LGPLLR).
+ judge-zu := judge-pre-degree-rule & [ NON-HEAD-DTR.SYNSEM.LOC.CONT.KEY.PRED "_zu_a_rel" ].
+ judge-allzu := judge-pre-degree-rule & [ NON-HEAD-DTR.SYNSEM.LOC.CONT.KEY.PRED "_allzu_a_rel" ].
+ judge-genug := judge-post-degree-rule &
+diff --git a/supplement.tdl b/supplement.tdl
+index 9f63ca6..1a6b3f4 100644
+--- a/supplement.tdl
++++ b/supplement.tdl
+@@ -407,6 +407,12 @@ supp-e-v-count-noun-form := count-noun-form-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ;;; The uninflected honorific group can modify a personal name.
++supp-herr-dr := adj-non-prd-unflex-le &
++ [ MORPH.LIST.FIRST.STEM < "Herr", "Dr." >,
++   SYNSEM [ LOC.CAT.HEAD.MOD.LOC [ CONT.KEY.PRED named_rel, UNIAGR c-s-m ],
++            LKEYS [ KEYREL "_doktor_a_rel", KEYSORT human ] ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ supp-frau-dr := adj-non-prd-unflex-le &
+  [ MORPH.LIST.FIRST.STEM < "Frau", "Dr." >,
+    SYNSEM [ LOC.CAT.HEAD.MOD.LOC [ CONT.KEY.PRED named_rel, UNIAGR c-s-f ],
+@@ -757,3 +763,20 @@ supp-wieder-kehren := intrans-erg-particle-verb-le &
+                    --VCOMPKEY "_wieder_x_sel_rel", KEYREL "_wieder+kehren_v_n-sein_rel",
+                    KEYSORT situation, MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
++
++;;; A lexical organization is distinct from a common word or preposition
++;;; with the same letters. Preserve the contrast even at sentence onset.
++bund-organization-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "BUND" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-m, KEYSORT institution, KEYTAG "BUND" ],
++   TOKENS.+LIST < [ +TRAIT native_trait, +CLASS.+CASE capitalized+upper ] > ].
++
++via-company-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "VIA" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-g, KEYSORT institution, KEYTAG "VIA" ],
++   TOKENS.+LIST < [ +TRAIT native_trait, +CLASS.+CASE capitalized+upper ] > ].
++
++sap-company-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "SAP" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-g, KEYSORT institution, KEYTAG "SAP" ],
++   TOKENS.+LIST *native-trait-list* ].
+diff --git a/tmr/ne1.tdl b/tmr/ne1.tdl
+index 3ae3cb0..434361b 100644
+--- a/tmr/ne1.tdl
++++ b/tmr/ne1.tdl
+@@ -46,6 +46,18 @@ version_or_year_range_tmr := ne_tmt &
+ [ +INPUT < [ +FORM ^(?:(?:19|20)[0-9]{2}/(?:19|20)[0-9]{2}|[0-9]+\.[xX])$ ] >,
+   +OUTPUT < [ +CLASS proper_ne ] > ].
+ 
++;;; Before ordinary compound splitting, add a parallel double surname
++;;; only in the context of a potential personal name or title. The
++;;; lexical daughter cannot license an independent bare NP.
++double_surname_tmr := token_mapping_rule &
++[ +CONTEXT < [ +FORM ^[[:upper:]][[:lower:]]+\.?$ ],
++             [ +FORM ^([[:upper:]][[:lower:]]+-[[:upper:]][[:lower:]]+)$,
++               +CLASS non_ne, +ID #id, +FROM #f, +TO #t, +PRED #p ] >,
++  +OUTPUT < [ +FORM "${C2:+FORM:1}", +TRAIT generic_trait, +CLASS surname_ne,
++              +ID #id, +FROM #f, +TO #t, +PRED #p,
++              +CARG "${C2:+FORM:1}", +TNT null_tnt, +STAG null_tnt ] >,
++  +POSITION "C1<C2, O1@C2" ].
++
+ ;;; Domains and e-mail addresses.
+ domain_ne_tmr := ne_tmt &
+ [ +INPUT < [ +FORM ^[[:alnum:]]([[:alnum:]-]*[[:alnum:]])?(\.[[:alnum:]]([[:alnum:]-]*[[:alnum:]])?)*\.(de|ch|at|com|org|net|edu|info|eu)$ ] >,
+diff --git a/tmr/ne2.tdl b/tmr/ne2.tdl
+index 9f93493..c3426a9 100644
+--- a/tmr/ne2.tdl
++++ b/tmr/ne2.tdl
+@@ -59,8 +59,33 @@ card_or_year_ne_tmr := ne_tmt &
+ [ +INPUT < [ +FORM ^[12]?[0-9]{2}[0-9]?$ ] >,
+   +OUTPUT < [ +CLASS card_or_year_ne ] > ].
+ 
++;;; Convert only in a numbering context, before generic names are added.
++roman_label_tmr := roman-card-tmt &
++[ +CONTEXT < [ +FORM ^(Kapitel|Abschnitt|Band|Teil|Buch|Artikel|Anhang|Anlage|Tafel|Tabelle|Abbildung|Stufe|Klasse|Phase|Kategorie|Gruppe|Typ|Grad|Rang|Platz|Akt|Szene|Satz|Seite|Nummer|Schwierigkeitsgrad)$ ] >,
++  +POSITION "C1<I1, O1@I1" ].
++
++roman_between_left_tmr := roman-card-tmt &
++[ +CONTEXT < [ +FORM ^[Zz]wischen$ ], [ +FORM ^und$ ],
++             [ +FORM ^(?=[MDCLXVI])M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$ ] >,
++  +POSITION "C1<I1<C2<C3, O1@I1" ].
++
++roman_until_left_tmr := roman-card-tmt &
++[ +CONTEXT < [ +FORM ^bis$ ], [ +FORM ^(?=[MDCLXVI])M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$ ] >,
++  +POSITION "I1<C1<C2, O1@I1" ].
++
++;;; A token prior to case classification may still have an underspecified
++;;; class. Require the actual left-hand environment for each right endpoint.
++roman_until_right_tmr := roman-card-tmt &
++[ +CONTEXT < [ +FORM ^(?=[MDCLXVI])M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$ ], [ +FORM ^bis$ ] >,
++  +POSITION "C1<C2<I1, O1@I1" ].
++
++roman_coord_right_tmr := roman-card-tmt &
++[ +CONTEXT < [ +FORM ^([Zz]wischen|Kapitel|Abschnitt|Band|Teil|Buch|Artikel|Anhang|Anlage|Tafel|Tabelle|Abbildung|Stufe|Klasse|Phase|Kategorie|Gruppe|Typ|Grad|Rang|Platz|Akt|Szene|Satz|Seite|Nummer|Schwierigkeitsgrad)$ ],
++             [ +FORM ^(?=[MDCLXVI])M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$ ], [ +FORM ^und$ ] >,
++  +POSITION "C1<C2<C3<I1, O1@I1" ].
++
+ ;;
+-;; any sequence of digits, with optional sign and optional decimal comma 
++;; any sequence of digits, with optional sign and optional decimal comma
+ ;;; (German).
+ ;;
+ ;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
+diff --git a/tmr/punctuation.tdl b/tmr/punctuation.tdl
+index cb3dc5c..d220001 100644
+--- a/tmr/punctuation.tdl
++++ b/tmr/punctuation.tdl
+@@ -214,8 +214,15 @@ suffix_markup_tmr := two_one_initial_form_tmt &
+ ;; even though that means knowledge about the ERG lexicon is applied at token
+ ;; mapping already.                                            (23-jan-09; oe)
+ ;;
++;;; Uninflected initialisms default to singular. Keep ordinary native
++;;; lookup alongside them for lexical priority in the chart filters.
++initialism_name_tmr := add_ne_tmt &
++[ +CONTEXT < [ +FORM ^[[:upper:]][[:upper:]]+[[:punct:]]*$,
++               +CLASS alphabetic & [ +CASE capitalized+upper ] ] >,
++  +OUTPUT < [ +CLASS initialism_ne ] > ].
++
+ capitalized_name_tmr := add_ne_tmt &
+-[ +CONTEXT < [ +CLASS alphanumeric & [ +INITIAL -, +CASE capitalized ] ] >,
++[ +CONTEXT < [ +FORM ^(?![[:upper:]][[:upper:]]+[[:punct:]]*\z).+$, +CLASS alphanumeric & [ +INITIAL -, +CASE capitalized ] ] >,
+   +OUTPUT < [ +CLASS proper_ne ] > ].   
+ 
+ mixed_name_tmr := add_ne_tmt &
+@@ -223,7 +230,7 @@ mixed_name_tmr := add_ne_tmt &
+   +OUTPUT < [ +CLASS proper_ne ] > ].   
+ 
+ upper_name_tmr := add_ne_tmt &
+-[ +CONTEXT < [ +FORM ^..+$,
++[ +CONTEXT < [ +FORM ^(?![[:upper:]][[:upper:]]+[[:punct:]]*\z)..+$,
+ 	       +CLASS alphanumeric & [ +INITIAL +, 
+                                        +CASE capitalized+upper ] ] >,
+   +OUTPUT < [ +CLASS proper_ne ] > ].   
+diff --git a/tmt.tdl b/tmt.tdl
+index df7391b..3fa610e 100644
+--- a/tmt.tdl
++++ b/tmt.tdl
+@@ -94,10 +94,12 @@ non_string := string.
+ token_class := *sort*.
+ no_class := token_class.
+ named_entity := token_class.
+-;;; Modified by Nicolai Kilian 2026-12-15 (LGPLLR).
++;;; Modified by Nicolai Kilian 2026-12-19 (LGPLLR).
+ technical_prefix := named_entity.
+ clock_reading := named_entity.
+ proper_ne := named_entity.
++initialism_ne := named_entity.
++surname_ne := named_entity.
+ file_ne := proper_ne.
+ url_ne := proper_ne.
+ email_ne := proper_ne.
+@@ -353,7 +355,7 @@ known_word_filter := lexical_filtering_rule &
+ [ +CONTEXT < [ LR.LR_INFLECTED +, ORTH.CLASS alphabetic,
+                TOKENS.+LIST < [ +TRAIT native_trait ] > ] >,
+   +INPUT < [ TOKENS.+LIST < [ +TRAIT generic_trait ] > ] >,
+-  +OUTPUT < >, +POSITION "I1@C1" ].
++  +OUTPUT < >, +POSITION "I1@C1, C1@I1" ].
+ 
+ ;; Swiss lookup alternatives retain their surface token properties.
+ ;; Only direct dictionary lookup may feed the legacy old spelling rules.
+@@ -368,3 +370,14 @@ swiss_variant_tmt := token_mapping_rule &
+               +ID #id, +FROM #from, +TO #to, +CARG #carg,
+               +PRED #p, +TNT #tnt, +STAG #stag, +MAL #mal ] >,
+   +POSITION "O1@C1" ].
++
++context-card-tmt := token_mapping_rule & mal_mapping_rule &
++[ +INPUT < [ +FORM #form, +CLASS non_ne, +PRED #pred, +CARG #carg,
++              +ID #id, +FROM #from, +TO #to ] >,
++  +OUTPUT < [ +FORM #form, +TRAIT generic_trait, +CLASS card_ne,
++              +PRED #pred, +CARG #carg, +TNT null_tnt, +STAG null_tnt,
++              +ID #id, +FROM #from, +TO #to ] > ].
++
++;;; Canonical, nonempty Roman numerals 1..3999, including subtractive forms.
++roman-card-tmt := context-card-tmt &
++ [ +INPUT < [ +FORM ^(?=[MDCLXVI])M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$ ] > ].
+diff --git a/types.tdl b/types.tdl
+index bf9a031..b3312eb 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -697,7 +697,7 @@ post-head-modifier-head :=
+ 
+ noun-synsem :=  
+   non-inf-verb-synsem &
+-  [ 
++  [ --FREE-NAME bool,
+   loc case-png-agr-local & [ cat [ head  noun-head,
+ 				   vcomp <>
+             ]
