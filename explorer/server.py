@@ -6,7 +6,9 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import subprocess
+import sys
 import threading
 import time
 import urllib.request
@@ -168,6 +170,69 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
                 ram=int(stats[2]) if stats else None)
 
 
+# The health body is also used by existing macOS launchers.
+INSTANCE = os.urandom(16).hex()
+
+
+def installation():
+    """Watch runtime files only. Never read the large grammar into memory."""
+    files = {p for p in HERE.glob('*.py') if not p.name.startswith('test_')}
+    files.update(HERE / name for name, _ in STATIC.values())
+    files.update(BUILD / name for name in (
+        'ace', 'gg.dat', 'gg-human.json', 'stts.json',
+        'wiktionary-senses.tsv', 'gg/wiktionary-senses.tsv'))
+    stamps = {}
+    for path in files:
+        try:
+            info = path.stat()
+        except OSError:
+            continue
+        stamps[path] = (info.st_ino, info.st_size, info.st_mtime_ns)
+    return stamps
+
+
+class ExplorerServer(ThreadingHTTPServer):
+    # server_close joins active handlers before replacing the interpreter.
+    daemon_threads = False
+
+    def get_request(self):
+        client, addr = super().get_request()
+        client.settimeout(5)  # Bound idle browser preconnections during a restart.
+        return client, addr
+
+
+def serve(server):
+    server.timeout = 1
+    server.last = time.monotonic()
+    current = pending = installation()
+    check = time.monotonic() + 1
+    while time.monotonic() - server.last < 1800:
+        server.handle_request()
+        now = time.monotonic()
+        if now < check:
+            continue
+        check = now + 1
+        snapshot = installation()
+        if snapshot != pending:
+            pending = snapshot
+            continue
+        if snapshot == current or LOCK.locked():
+            continue
+        # Skip incomplete builds and catch broken imports before giving up
+        # the working server. A further file change triggers another check.
+        command = [sys.executable, str(HERE / 'server.py')]
+        if subprocess.run(command + ['--check']).returncode:
+            current = snapshot
+            continue
+        if installation() != snapshot:
+            continue
+        # Keep the port bound across exec, including while handlers drain.
+        listener = os.dup(server.fileno())
+        server.server_close()
+        os.set_inheritable(listener, True)
+        os.execv(sys.executable, command + ['--listener', str(listener)])
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -181,6 +246,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('Content-Encoding', 'gzip')
         self.send_header('Content-Type', kind+'; charset=utf-8')
         self.send_header('Content-Length', str(len(data)))
+        self.send_header('X-Explorer-Instance', INSTANCE)
         self.send_header('Cache-Control', 'no-store')
         self.send_header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
         self.send_header('X-Content-Type-Options', 'nosniff')
@@ -188,7 +254,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def allowed(self):
-        host = f'127.0.0.1:{self.server.server_port}'
+        host = f'127.0.0.1:{self.server.server_address[1]}'
         return self.headers.get('Host') == host and self.headers.get('Origin', 'http://'+host) == 'http://'+host
 
     def do_GET(self):
@@ -200,7 +266,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.path not in STATIC:
             return self.send_error(404)
         name, kind = STATIC[self.path]
-        self.reply((HERE / name).read_bytes(), kind)
+        data = (HERE / name).read_bytes()
+        if self.path == '/':
+            data = data.replace(b'__EXPLORER_INSTANCE__', INSTANCE.encode(), 1)
+        self.reply(data, kind)
 
     def do_POST(self):
         if not self.allowed() or self.path != '/parse' or self.headers.get_content_type() != 'application/json':
@@ -246,25 +315,34 @@ def main():
     options = argparse.ArgumentParser()
     options.add_argument('--open', action='store_true')
     options.add_argument('--port', type=int, default=PORT)
+    options.add_argument('--check', action='store_true', help=argparse.SUPPRESS)
+    options.add_argument('--listener', type=int, help=argparse.SUPPRESS)
     args = options.parse_args()
+    if not all((BUILD / name).is_file() for name in ('ace', 'gg.dat')):
+        raise SystemExit('Missing build/ace or build/gg.dat')
+    if args.check:
+        return
+    if args.listener is not None:
+        with socket.socket(fileno=args.listener) as listener:
+            listener.set_inheritable(False)
+            with ExplorerServer(listener.getsockname(), Handler, bind_and_activate=False) as server:
+                server.socket.close()
+                server.socket = listener
+                serve(server)
+        return
     url = f'http://127.0.0.1:{args.port}/'
     try:
-        server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
+        server = ExplorerServer(('127.0.0.1', args.port), Handler)
     except OSError:
         if args.open and urllib.request.urlopen(url+'health', timeout=3).read(100) == IDENTITY:
             webbrowser.open(url)
             return
         raise
-    if not all((BUILD / name).is_file() for name in ('ace', 'gg.dat')):
-        raise SystemExit('Missing build/ace or build/gg.dat')
-    print(url, flush=True)
+    print(f"http://127.0.0.1:{server.server_port}/", flush=True)
     if args.open:
         threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
-    server.timeout = 10
-    server.last = time.monotonic()
     with server:
-        while time.monotonic() - server.last < 1800:
-            server.handle_request()
+        serve(server)
 
 
 if __name__ == '__main__':

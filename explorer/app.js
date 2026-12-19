@@ -73,8 +73,13 @@ function structure(r){
  }
  return r.signatures;
 }
-async function api(payload){
+async function api(payload,retryUntil=0){
  const r=await fetch('/parse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ // Several tabs can restore their results at once after an update.
+ if(r.status===409&&Date.now()<retryUntil){
+  await new Promise(resolve=>setTimeout(resolve,500+Math.random()*500));
+  return api(payload,retryUntil);
+ }
  const data=await r.json();
  if(!r.ok)throw Error(data.error||'Anfrage fehlgeschlagen.');
  return data;
@@ -126,7 +131,7 @@ function syncDiagnostic(){
  const panel=document.querySelector('.diagnostic');
  if(panel)panel.querySelectorAll('button').forEach(b=>b.disabled=input.value.trim()!==result.sentence);
 }
-async function analyze(estimate=false){
+async function analyze(estimate=false,retryUntil=0){
  if(busy||!input.value.trim())return;
  busy=true;for(const button of spellingButtons)button.disabled=true;sentencesOnly.disabled=strictCase.disabled=$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
  $('samples').hidden=true;closeDetail();message();
@@ -142,7 +147,7 @@ async function analyze(estimate=false){
  panes=[];features.clear();rows=[];result=null;
  comparing=false;$('compare').classList.remove('active');
  try{
-  result=await api({sentence:input.value.trim(),estimate,spelling,sentencesOnly:sentencesOnly.getAttribute('aria-checked')==='true',strictCase:strictCase.getAttribute('aria-pressed')!=='false'});rows=result.analyses;
+  result=await api({sentence:input.value.trim(),estimate,spelling,sentencesOnly:sentencesOnly.getAttribute('aria-checked')==='true',strictCase:strictCase.getAttribute('aria-pressed')!=='false'},retryUntil);rows=result.analyses;
   registerDictionary(result.dictionary);
   $('count').textContent=rows.length+(result.truncated?'+':'');
   if(!rows.length){
@@ -1288,11 +1293,40 @@ input.onpaste=e=>{
 };
 window.onresize=()=>{resizeInput();fit(false)};
 new ResizeObserver(()=>fit(false)).observe($('panels'));
-setInterval(async()=>{
+const instance=document.documentElement.dataset.instance;
+let checking=false;
+async function heartbeat(){
+ if(checking)return;
+ checking=true;
  let live=false;
- try{live=await (await fetch('/health')).text()==='ACE Explorer / 1'}catch{}
+ try{
+  const response=await fetch('/health',{cache:'no-store'});
+  live=await response.text()==='ACE Explorer / 1';
+  const active=response.headers.get('X-Explorer-Instance');
+  if(live&&active&&instance&&active!==instance&&!busy){
+   // Keep the draft local to this tab. Never put sentence text in the URL.
+   try{
+    sessionStorage.setItem('ace.restart',JSON.stringify({
+     text:input.value,strict:strictCase.getAttribute('aria-pressed'),
+     estimate:!!result?.estimates?.length,submitted:input.value.trim()===result?.sentence
+    }));
+   }catch{if(input.value)return}
+   location.reload();
+   return;
+  }
+ }catch{}finally{checking=false}
  $('status').classList.toggle('off',!live);
  $('status').lastChild.nodeValue=live?L(' Lokal',' Local'):' Offline';
-},60000);
+}
+setInterval(heartbeat,5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)heartbeat()});
 initLanguage();initDefinitions();
-input.value=examples[0];resizeInput();analyze();
+let restored;
+try{
+ restored=JSON.parse(sessionStorage.getItem('ace.restart'));
+ sessionStorage.removeItem('ace.restart');
+}catch{}
+input.value=restored?.text??examples[0];
+if(restored?.strict)strictCase.setAttribute('aria-pressed',restored.strict);
+resizeInput();
+if(!restored||restored.submitted)analyze(!!restored?.estimate,restored?Date.now()+45000:0);
