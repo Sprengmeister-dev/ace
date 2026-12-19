@@ -192,4 +192,15 @@ fields(51,'||Kommt|Peter?||');
 fields(52,'|Gelesen|hat|er das Buch.||');
 fields(53,'|Er|hat||gesagt,|dass er kommt.');
 fields(54,'|Er|komme.|||');
+// Same leaves, different clause scopes. A folded constituent gets a
+// field only if the entire span belongs to it.
+const [matrix,embedded]=results[53][0];
+const projection=[matrix.root,embedded.root,...words(matrix.root)].map(node=>({node,folded:!node.word}));
+const project=p=>app.treeFieldMap(app.fieldRows(p)[0].fields,projection);
+const outer=project(matrix),inner=project(embedded);
+assert.ok(outer.mixed.has(0)&&inner.mixed.has(0)&&inner.mixed.has(1));
+assert.equal(outer.members.get(1),'post');
+assert.deepEqual([...outer.members.values()],['post','pre','left','right','post','post','post']);
+assert.deepEqual([...inner.members.values()],['left','middle','right']);
+assert.equal(inner.members.has(2),false);
 console.log('Passed',samples.length,'school examples across',count,'derivations.');

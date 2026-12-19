@@ -20,7 +20,14 @@ function check(sentence,row){
  assert.equal(parts[0].root,tree);
  assert.equal(JSON.stringify(row),snapshot,sentence);
  for(const part of parts){
-  const partition=Array.from(app.fieldRows(part)).flatMap(({fields,group})=>
+  const fieldRows=Array.from(app.fieldRows(part));
+  for(const {fields} of fieldRows){
+   if(!fields)continue;
+   const leaves=Object.values(fields).flat().flatMap(u=>words(u.n));
+   const {members}=app.treeFieldMap(fields,leaves.map(node=>({node})));
+   assert.equal(members.size,leaves.length,sentence);
+  }
+  const partition=fieldRows.flatMap(({fields,group})=>
    fields?Object.values(fields).flat():Array.from(group));
   assert.equal(partition.length,part.units.length,sentence);
   assert.ok(partition.every((u,i)=>u===part.units[i]),sentence);

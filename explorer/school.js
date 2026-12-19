@@ -673,51 +673,29 @@ function schoolFieldRow({fields,type,group},cards){
  return row;
 }
 
-function fieldBand(rows,targets,reveal){
- const box=document.createElement('div');box.className='field-band';
- const head=document.createElement('div'),strip=document.createElement('div');
- head.className='field-head';strip.className='field-strip';box.append(head,strip);
- const select=document.createElement('select');
- select.setAttribute('aria-label',L('Teilsatz auswählen','Select clause'));
- if(rows.length>1){
-  rows.forEach(({part,group},i)=>{
-   const name=part.depth?L(...schoolRoles[part.kind].slice(0,2)):L('Hauptsatz','Main clause');
-   select.add(new Option((i+1)+' · '+name+' — '+group.map(u=>u.text).join(' '),i));
-  });
-  head.append(select);
+// A field covers whole visible captions. A folded phrase that crosses a
+// boundary cannot stand for either of the two fields.
+function treeFieldMap(fields,nodes){
+ const owners=new Map();
+ function index(n,key){
+  if(n.word)owners.set(n,key);
+  n.children.forEach(c=>index(c,key));
  }
- const info=document.createElement('strong');head.append(info);
- let pinned;
- function mark(active){
-  for(const [el,leaves] of targets)el.classList.toggle('field-hit',!!active&&leaves.some(n=>active.words.has(n)));
-  for(const el of strip.children)if(!el.disabled)el.setAttribute('aria-pressed',String(el===pinned));
- }
- function show({fields,type}){
-  pinned=null;mark();strip.replaceChildren();strip.hidden=!fields;
-  info.textContent=fields?L(...fieldTypes[type]):L('Keine eindeutige Feldergliederung','No clear field structure');
-  if(!fields)return;
-  for(const [key,label] of Object.entries(fieldNames)){
-   const units=fields[key];
-   if(!units&&['before','outside'].includes(key))continue;
-   const b=document.createElement('button');b.dataset.field=key;
-   b.innerHTML='<span>'+esc(L(...label))+'</span><b lang="de">'+(units?esc(units.map(u=>u.text).join(' ')):'–')+'</b>';
-   b.title=L(...label);
-   b.disabled=!units;strip.append(b);
-   if(!units)continue;
-   b.words=new Set();
-   for(const u of units)visit(u.n,n=>{if(n.word)b.words.add(n)});
-   b.setAttribute('aria-pressed','false');
-   b.onmouseenter=b.onfocus=()=>mark(b);
-   b.onmouseleave=b.onblur=()=>mark(pinned);
-   b.onclick=()=>{
-    pinned=pinned===b?null:b;mark(pinned);
-    if(pinned){
-     const hits=[...targets.keys()].filter(el=>el.classList.contains('field-hit'));
-     reveal(hits);
-    }
-   };
+ for(const [key,units] of Object.entries(fields))
+  for(const u of units)index(u.n,key);
+ const members=new Map(),mixed=new Set(),cache=new Map(),boundary=Symbol();
+ function classify(n){
+  if(n.word)return owners.get(n);
+  if(!cache.has(n)){
+   const keys=new Set(n.children.map(classify));
+   cache.set(n,keys.size===1?keys.values().next().value:boundary);
   }
+  return cache.get(n);
  }
- select.onchange=()=>show(rows[select.selectedIndex]);
- show(rows[0]);return box;
+ nodes.forEach((t,i)=>{
+  const key=classify(t.node);
+  if(key===boundary&&t.folded)mixed.add(i);
+  else if(key&&key!==boundary)members.set(i,key);
+ });
+ return {members,mixed};
 }

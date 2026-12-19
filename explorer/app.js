@@ -575,7 +575,7 @@ linkToggle.onclick=()=>{
 
 // Route under the actual captions. Project each hidden word onto its
 // folded constituent and suppress links internal to that constituent.
-function dependencyLayer(links,nodes,baseline,width){
+function dependencyLayer(links,nodes,baseline,width,fieldBottom=0){
  if(!links.length)return {svg:'',height:0};
  const anchors=new Map(),ends=new Map(),arcs=[];
  for(const t of nodes)if(t.caption){
@@ -594,7 +594,7 @@ function dependencyLayer(links,nodes,baseline,width){
   }
  }
  if(!arcs.length)return {svg:'',height:0};
- const bottom=t=>baseline+lineHeight*(t.lines.length-1);
+ const bottom=t=>fieldBottom||baseline+lineHeight*(t.lines.length-1);
  const base=Math.max(...nodes.filter(t=>t.caption).map(bottom))+41;
  // Inner arcs take the closest lane. Disjoint spans reuse it.
  const lanes=[];
@@ -706,6 +706,90 @@ function studyLine(panel,row){
  };
  filter.onchange();
 }
+const fieldSelection=new WeakMap();
+function treeFields(panel,row,geo,stage){
+ const {nodes,baseline,width}=geo;
+ const clauses=schoolModel(row.tree,meaningOf(row)).flatMap(part=>fieldRows(part).map(c=>({...c,part})));
+ const head=document.createElement('div');head.className='field-head';panel.insertBefore(head,stage);
+ const info=document.createElement('strong'),note=document.createElement('span');
+ const select=document.createElement('select');
+ select.setAttribute('aria-label',L('Teilsatz auswählen','Select clause'));
+ if(clauses.length>1){
+  clauses.forEach(({part,group},i)=>{
+   const label=part.depth?L(...schoolRoles[part.kind].slice(0,2)):L('Hauptsatz','Main clause');
+   select.add(new Option((i+1)+' · '+label+' — '+group.map(u=>u.text).join(' '),i));
+  });
+  select.selectedIndex=fieldSelection.get(row)||0;
+  head.append(select);
+ }
+ head.append(info,note);
+ const captions=nodes.map(({x,textWidth,caption,whole},i)=>({x,textWidth,caption,whole,i})).filter(t=>t.caption);
+ const bottom=geo.height-32;
+ const colors={pre:['#235a9d','#e6f1ff'],middle:['#10685e','#dff6f0'],left:['#6741a5','#efe9fc']};
+ colors.post=colors.pre;colors.right=colors.left;
+ const height=clauses.some(c=>c.fields)&&!captions.some(t=>t.whole)?30:0;
+ function bind(svg){
+  const layer=svg.querySelector('.tree-fields');
+  const branches=Array.from(svg.querySelectorAll('[data-n],[data-caption],[data-edge]'));
+  let pinned;
+  function show(){
+   const {fields,type}=clauses[Math.max(0,select.selectedIndex)];
+   pinned=null;layer.replaceChildren();
+   branches.forEach(el=>el.classList.remove('field-hit'));
+   info.textContent=fields?L(...fieldTypes[type]):L('Keine eindeutige Feldergliederung','No clear field structure');
+   note.textContent='';
+   if(!fields)return;
+   const {members,mixed}=treeFieldMap(fields,nodes);
+   const empty=['pre','left','middle','right','post'].filter(k=>!fields[k]).map(k=>L(...fieldNames[k]));
+   if(empty.length)note.textContent=L('Unbesetzt · ','Empty · ')+empty.join(', ');
+   if(mixed.size)note.textContent=L('Für Feldgrenzen die Phrase aufklappen','Expand the phrase to see field boundaries');
+   if(!height)return;
+   const runs=[];
+   // Bisect free space between text edges, even for unequal word lengths.
+   let x=3;
+   captions.forEach((t,i)=>{
+    const key=members.get(t.i),next=captions[i+1];
+    const end=next?(t.x+t.textWidth/2+next.x-next.textWidth/2)/2:width-3;
+    if(key){
+     if(runs.at(-1)?.end===x&&runs.at(-1).key===key)runs.at(-1).end=end;
+     else runs.push({key,x,end});
+    }
+    x=end;
+   });
+   layer.innerHTML=runs.map(({key,x,end})=>{
+    const [ink,wash]=colors[key]||['#495773','#edf0f5'];
+    const label=L(...fieldNames[key]),w=end-x-6,mid=(x+end)/2;
+    const size=Math.min(15,14*(w-6)/textWidth(label));
+    return `<g data-field="${key}" role="button" tabindex="0" aria-pressed="false" aria-label="${esc(label)}">
+     <rect x="${x+3}" y="${baseline-25}" width="${w}" height="${bottom-baseline+67}" rx="12" fill="${wash}" stroke="${ink}" stroke-opacity=".3"/>
+     <path d="M${x+11} ${bottom+14}H${end-11}" stroke="${ink}" stroke-opacity=".25"/>
+     <text x="${mid}" y="${bottom+33}" fill="${ink}" style="font:650 ${size}px system-ui,sans-serif">${esc(label)}</text>
+    </g>`;
+   }).join('');
+   function highlight(key){
+    for(const el of branches){
+     const i=+(el.dataset.n??el.dataset.caption??el.dataset.edge);
+     el.classList.toggle('field-hit',!!key&&members.get(i)===key);
+    }
+    for(const g of layer.children){
+     g.classList.toggle('active',g.dataset.field===key);
+     g.setAttribute('aria-pressed',String(g.dataset.field===pinned));
+    }
+   }
+   for(const g of layer.children){
+    const key=g.dataset.field;
+    g.onmouseenter=g.onfocus=()=>highlight(key);
+    g.onmouseleave=g.onblur=()=>highlight(pinned);
+    g.onclick=e=>{
+     e.stopPropagation();pinned=pinned===key?null:key;highlight(pinned);
+    };
+   }
+  }
+  select.onchange=()=>{fieldSelection.set(row,select.selectedIndex);show()};
+  show();
+ }
+ return {height,bind};
+}
 function createPane(panel,r,side){
  if(literature.getAttribute('aria-pressed')==='true')studyLine(panel,r);
  const stage=document.createElement('div');stage.className='stage';stage.tabIndex=0;
@@ -714,13 +798,15 @@ function createPane(panel,r,side){
  const links=linkToggle.getAttribute('aria-pressed')==='true'?dependencies(r):[];
  const geo=layout(wrapTree(r.tree,side),Math.max(150,(stage.clientWidth||900)-64),links.length);
  const {nodes,edges,width,baseline}=geo;
- const layer=dependencyLayer(links,nodes,baseline,width);
- const height=geo.height+layer.height;
+ const fields=fieldsEnabled()?treeFields(panel,r,geo,stage):null;
+ const layer=dependencyLayer(links,nodes,baseline,width,fields?.height?geo.height+fields.height-32:0);
+ const height=geo.height+layer.height+(fields?.height||0);
+ const positions=new Map(nodes.map((t,i)=>[t,i]));
  function link(a,b){
    const middle=a.y+Math.min(48,(b.y-a.y)*.6), color=comparing&&b.delta?(side?'#e9974c':'#7b82ed'):'#acbad1';
-   return '<path d="M'+a.x+' '+(a.y+15)+' C'+a.x+' '+middle+' '+b.x+' '+middle+' '+b.x+' '+(b.y-15)+'" stroke="'+color+'" stroke-width="2" fill="none"/>';
+   return '<path data-edge="'+positions.get(b)+'" d="M'+a.x+' '+(a.y+15)+' C'+a.x+' '+middle+' '+b.x+' '+middle+' '+b.x+' '+(b.y-15)+'" stroke="'+color+'" stroke-width="2" fill="none"/>';
  }
- const content=edges.map(([a,b])=>link(a,b)).join('')+nodes.map((t,i)=>{
+ const content=edges.map(([a,b])=>link(a,b)).join('')+(fields?'<g class="tree-fields"></g>':'')+nodes.map((t,i)=>{
    const {x,y,w,delta,title,display,node,chain}=t;
    const [,fg,bg,line]=!comparing?palette[treeCategory(display||node.label)]:!delta?palette.X:side?palette.P:palette.S;
    const changed=chain.filter(n=>comparing&&!structure(rows[ranks[1-side]]).has(signature(n)));
@@ -749,22 +835,8 @@ function createPane(panel,r,side){
  const drawing=leaf.whole?'<g>'+content+'</g>':content+layer.svg;
  stage.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" text-anchor="middle"><g>'+drawing+'</g></svg>';
  const svg=stage.firstChild;
- if(fieldsEnabled()){
-  const targets=new Map();
-  for(const el of svg.querySelectorAll('[data-caption]')){
-   const leaves=[];
-   visit(nodes[+el.dataset.caption].node,n=>{if(n.word)leaves.push(n)});
-   targets.set(el,leaves);
-  }
-  const clauses=schoolModel(r.tree,meaningOf(r)).flatMap(part=>fieldRows(part).map(row=>({...row,part})));
-  panel.insertBefore(fieldBand(clauses,targets,hits=>{
-   if(!hits.length)return;
-   const box=stage.getBoundingClientRect(),a=hits[0].getBoundingClientRect(),b=hits.at(-1).getBoundingClientRect();
-   if(a.left<box.left||b.right>box.right)stage.scrollLeft+=((a.left+b.right)-(box.left+box.right))/2;
-   if(a.top<box.top||a.bottom>box.bottom-15)stage.scrollTop+=a.bottom-box.bottom+55;
-  }),stage);
- }
- const pane={stage,svg,width,height,nodes,linked:!!layer.height,scale:1,x:0,y:0};
+ fields?.bind(svg);
+ const pane={stage,svg,width,height,nodes,linked:!!layer.height||!!fields?.height,scale:1,x:0,y:0};
  if(leaf.whole){
   pane.reflow=sentenceLayout(pane,leaf);
   pane.reflow();
@@ -904,7 +976,7 @@ function fit(entire=true){
  if(!panes.length)return;
  const scale=Math.min(1.4,...panes.map(p=>Math.min((p.stage.clientWidth-34)/p.width,(p.stage.clientHeight-46)/p.height)));
  // Leave long trees scrollable. Make room for the links beneath a medium tree.
- const floor=panes.some(p=>p.linked)?Math.max(.76,Math.min(.9,...panes.map(p=>(p.stage.clientHeight-44)/p.height))):.9;
+ const floor=panes.some(p=>p.linked)?Math.max(fieldsEnabled() ? .62 : .76,Math.min(.9,...panes.map(p=>(p.stage.clientHeight-44)/p.height))):.9;
  panes.forEach(p=>{
   p.scale=Math.max(entire ? .02 : floor,scale);
   p.x=entire?(p.stage.clientWidth-p.width*p.scale)/2:16;
@@ -1197,7 +1269,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Gib einen deutschen Satz ein und drücke <b>Enter</b>. ACE läuft auf diesem Mac. Ein neuer Satz ersetzt das aktuelle Ergebnis.</p>
 <p><b>DE / CH</b> · DE sucht „weiß“ und „Straße“ in der üblichen Schreibweise. CH sucht auch bei „weiss“ und „Strasse“ nach den Einträgen mit ß. Die Sprache der Oberfläche bleibt gleich.</p>
 <p><b>Aa</b> · Die Grammatik beachtet beim Start die Groß- und Kleinschreibung. In „Lest das mal!“ ist „mal“ eine Partikel, in „Lest das Mal!“ ein Substantiv. Mit Aa wechselst du den Modus und analysierst den Satz erneut. Die Zeichensetzung bleibt in beiden Modi verbindlich.</p>
-<p><b>Feldermodell</b> · In Syntaxbaum und Satzgliedern zuschaltbar. Wähle ein Feld, um die Wörter hervorzuheben. Gestrichelte Felder bleiben leer. Im Baum kannst du zwischen Teilsätzen wechseln. Im <a href="https://grammis.ids-mannheim.de/terminologie/362" target="_blank" rel="noopener">uniformen Modell</a> stehen auch einleitende W- und Relativgruppen im Verbletztsatz in der linken Klammer.</p>
+<p><b>Feldermodell</b> · In Syntaxbaum und Satzgliedern zuschaltbar. Wähle im Baum den Feldnamen unter den Wörtern, um die zugehörigen Äste hervorzuheben. Gestrichelte Felder bleiben leer. Im Baum kannst du zwischen Teilsätzen wechseln. Im <a href="https://grammis.ids-mannheim.de/terminologie/362" target="_blank" rel="noopener">uniformen Modell</a> stehen auch einleitende W- und Relativgruppen im Verbletztsatz in der linken Klammer.</p>
 <p><b>Satzglieder</b> · Wähle einen Satzteil für Wortarten, Gruppenform und Funktion. Die Fragen dienen als Orientierung. Unter „Grammatischer Nachweis“ findest du die zugrunde liegende Regel und die Merkmale der Phrase. Vergleiche beide Lesarten von „Der Mann sieht die Frau mit dem Fernglas.“</p>
 <p><b>Literatur</b> · Wähle im Syntaxbaum „Literatur“ und klicke in der Satzzeile auf eine markierte Stelle. Über „Alle Phänomene“ kannst du die Markierungen auf ein Thema eingrenzen. Die Quellen beschreiben das Phänomen und können andere Analysen vertreten. Erst ein Klick auf den Titel öffnet die externe Publikation oder die Verlagsseite.</p>
 <p><b>Bezüge</b> · Rosa verbindet gemeinsam genutzte Satzteile. Eine gestrichelte orange Linie endet dort, wo ein Verb mitverstanden wird. Violett verbindet die Teile eines trennbaren Verbs wie „sah … ein“. Blau markiert die Verbklammer, etwa „hast … gesagt“. Die gestrichelte grüne Linie führt von einem vorangestellten Ausdruck zu seinem Verb. Zeige auf den Bogen oder tippe ihn an, um die Begründung zu lesen. Der Schalter erscheint bei passenden Analysen.</p>
@@ -1218,7 +1290,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
 <p><b>DE / CH</b> · DE looks up “weiß” and “Straße” as written. CH also looks up the entries with ß when you enter “weiss” and “Strasse”. The interface language stays the same.</p>
 <p><b>Aa</b> · The grammar checks capitalization by default. In “Lest das mal!” the word “mal” is a particle. In “Lest das Mal!” it is a noun. Select Aa to switch modes and analyze the sentence again. Both modes enforce punctuation.</p>
-<p><b>Field model</b> · Available in the syntax tree and constituent views. Select a field to highlight its words. Dashed fields are empty. Use the tree’s clause selector to explore embedded clauses. In the uniform model, initial relative and interrogative phrases in verb-final clauses occupy the left bracket.</p>
+<p><b>Field model</b> · Available in the syntax tree and constituent views. Select a field name under the words in the tree to highlight its branches. Dashed fields are empty. Use the tree’s clause selector to explore embedded clauses. In the uniform model, initial relative and interrogative phrases in verb-final clauses occupy the left bracket.</p>
 <p><b>Constituents</b> · Choose a phrase to see word classes, phrase form and function. The German questions are clues. Open “Grammar evidence” to inspect the rule and phrase features. Compare the two readings of “Der Mann sieht die Frau mit dem Fernglas.”</p>
 <p><b>Literature</b> · Enable Literature in the tree view and select a highlighted word in the sentence. Use “All phenomena” to focus on one topic. Papers discuss the phenomenon and may propose different analyses. Select a title to open the paper or publisher’s page.</p>
 <p><b>Links</b> · Pink marks shared material. A dashed orange line ends where a verb is understood. Purple connects the parts of a separable verb such as “sah … ein”. Blue marks a verb bracket such as “hast … gesagt”. A dashed green line connects a fronted expression to its verb. Hover over or tap a link to see the evidence. The toggle appears for readings with links.</p>
@@ -1249,6 +1321,9 @@ $('export').onclick=()=>{
    const svg=p.svg.cloneNode(true);svg.removeAttribute('style');svg.firstChild.removeAttribute('transform');
    svg.setAttribute('viewBox','0 0 '+p.width+' '+p.height);svg.setAttribute('width',p.width);svg.setAttribute('height',p.height);
    svg.querySelectorAll('.fold').forEach(el=>el.remove());
+   svg.querySelectorAll('.tree-fields [data-field]').forEach(el=>{
+    for(const attr of ['tabindex','aria-pressed','role'])el.removeAttribute(attr);
+   });
    svg.querySelectorAll('.dependency').forEach(el=>{
     const title=document.createElementNS(svg.namespaceURI,'title');
     title.textContent=semanticHint(el).join(' · ');
