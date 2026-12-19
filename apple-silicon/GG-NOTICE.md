@@ -1,11 +1,11 @@
 # German grammar GG
 
 Copyright DFKI GmbH and the respective contributors. Individual notices in
-the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1327)
+the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1328)
 identify the authors and rights holders. The original grammar was developed
 at DFKI and the University of Bonn. This is an independent adaptation.
 
-The twenty-eight grammar patches in this directory contain portions of GG. They
+The twenty-nine grammar patches in this directory contain portions of GG. They
 and the grammar are distributed under the **Lesser General Public License
 for Linguistic Resources (LGPLLR)** without warranty. A complete copy,
 including the disclaimer of warranty, is in [LICENSE.GG](LICENSE.GG).
@@ -17,7 +17,7 @@ Each patch records its provenance and each affected grammar file carries
 a dated notice. Apply the full series to a clean
 [GG 1311 source tree](https://github.com/Sprengmeister-dev/gg/tree/gg-1311)
 in the order shown in the [build instructions](../README.md#alternative-build-from-gg-1311).
-GG 1327 contains all 28 patches. Start with patch 28 for GG 1326, 27 for GG 1325, 26 for GG 1324, 25 for GG 1323, 23 for GG 1322, 22 for GG 1321, 21 for GG 1320, 19 for GG 1319, 18 for GG 1318, 17 for GG 1317 and 16 for GG 1316. Continue through patch 28 and refresh the three dictionary files.
+GG 1328 contains all 29 patches. Start with patch 29 for GG 1327, 28 for GG 1326, 27 for GG 1325, 26 for GG 1324, 25 for GG 1323, 23 for GG 1322, 22 for GG 1321, 21 for GG 1320, 19 for GG 1319, 18 for GG 1318, 17 for GG 1317 and 16 for GG 1316. Continue through patch 29 and refresh the three dictionary files.
 
 | Patch | Change |
 | --- | --- |
@@ -49,9 +49,10 @@ GG 1327 contains all 28 patches. Start with patch 28 for GG 1326, 27 for GG 1325
 | [26](gg-wiktionary.patch) | Dictionary types, morphology and configuration |
 | [27](gg-lexical-coverage.patch) | Lexical coverage, morphology, technical forms and degree modification |
 | [28](gg-lexical-residual.patch) | Lexical coverage, numeric compounds and particle-verb argument order |
+| [29](gg-bare-singular.patch) | Bare singulars, role predicates and irregular comparative morphology |
 
 The Explorer reads the user-supplied grammar through ACE. Rebuild the
 image and the optional human-sense index to substitute a compatible
 modified grammar. No frozen grammar image is included in this repository.
 
-Patches 26 and 27 require the three [Wiktionary-derived files](https://github.com/Sprengmeister-dev/gg/blob/gg-1327/docs/wiktionary.md) from GG 1327 (CC BY-SA 4.0). See the build instructions in the README.
+Patches 26 and 27 require the three [Wiktionary-derived files](https://github.com/Sprengmeister-dev/gg/blob/gg-1328/docs/wiktionary.md) from GG 1328 (CC BY-SA 4.0). See the build instructions in the README.

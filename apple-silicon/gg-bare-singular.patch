@@ -1,0 +1,538 @@
+GG 1328 | 29 | Bare singulars and modification of role predicates
+Modified by Nicolai Kilian on 2026-12-19.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index 39ba8fe..1046c0a 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1327)")
++(defparameter *grammar-version* "GG (1328)")
+diff --git a/ax-pos-e-irregs.tab b/ax-pos-e-irregs.tab
+index b0d1809..2170a07 100644
+--- a/ax-pos-e-irregs.tab
++++ b/ax-pos-e-irregs.tab
+@@ -1,4 +1,5 @@
+ "
++besser ax-comp gut
+ vordere ax-null-e vorder
+ müde ax-null-e müd
+ weise ax-null-e weis
+diff --git a/le-types.tdl b/le-types.tdl
+index 21d2b7e..d868468 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -3049,7 +3049,14 @@ count-noun-le :=
+ ;;; Determiners and structural cases do not activate this link.
+ role-noun-le := count-noun-le &
+  [ SYNSEM.LOC.CAT.HEAD [ CAS #case,
+-     --ROLE [ --ROLE-CASE #case, --ROLE-ONLY +, --ROLE-SG sg, --ROLE-PL pl ] ] ].
++     --ROLE [ --ROLE-CASE #case, --ROLE-ONLY +, --ROLE-SG sg, --ROLE-PL pl,
++              --ROLE-MOD #bare, --ROLE-BARE #bare ] ] ].
++
++;;; Evaluative modification patterns with class predication (Geist 2019).
++;;; The two ports are shared only by roles. A determiner and bare plurals
++;;; never require --ROLE-BARE +, and ordinary zero singulars stay independent.
++evaluative-att-le := adj-non-prd-le &
++ [ SYNSEM.LOC.CAT.HEAD.MOD.LOC.CAT.HEAD.--ROLE.--ROLE-MOD - ].
+ 
+ generic-count-noun-le := 
+ 		 std-count-noun-lex &
+diff --git a/lexicon.tdl b/lexicon.tdl
+index bfc2745..a13cca9 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -8456,7 +8456,7 @@ aera-n := count-noun-le &
+ 
+ aerger-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Ärger" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-s-m,
+                     KEYREL "_ärger_n_rel",
+                     KEYSORT anything,
+@@ -16914,7 +16914,7 @@ anerkennen-s-i-var := np-scomp-nerg-particle-verb-le &
+ 
+ anerkennung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Anerkennung" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_anerkennung_n_rel",
+                     KEYSORT ment_communicat_poly,
+@@ -32232,7 +32232,7 @@ aufmerksam-isect := intersect-adv-le &
+ 
+ aufmerksamkeit-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Aufmerksamkeit" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_aufmerksamkeit_n_rel",
+                     KEYSORT property,
+@@ -32526,7 +32526,7 @@ aufregend-isect-prd := adj-prd-le &
+ 
+ aufregung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Aufregung" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_aufregung_n_rel",
+                     KEYSORT mental_sit,
+@@ -35745,9 +35745,9 @@ ausgangsposition-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-ausgangspunkt-n := count-noun-le &
++ausgangspunkt-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Ausgangspunkt" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_ausgangspunkt_n_rel",
+                     KEYSORT abstr_ngloc_poly,
+@@ -47678,7 +47678,7 @@ beachtlich-adv := intersect-adv-le &
+ 
+ beachtung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Beachtung" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_beachtung_n_rel",
+                     KEYSORT ment_act_poly,
+@@ -54862,7 +54862,7 @@ beratschlagen_refl-f-v1 := intrans-refl-verb-le &
+ 
+ beratung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Beratung" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_beratung_n_rel",
+                     KEYSORT situation,
+@@ -118456,7 +118456,7 @@ entspannt-isect-prd := adj-prd-le &
+ 
+ entspannung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Entspannung" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_entspannung_n_rel",
+                     KEYSORT abstract,
+@@ -121798,7 +121798,7 @@ erholsam-adj-prd := adj-prd-le &
+ 
+ erholung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Erholung" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_erholung_n_rel",
+                     KEYSORT abstract,
+@@ -131078,7 +131078,7 @@ exzellent-isect := intersect-adv-le &
+                     MCLASS aclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-exzellent-isect-att := adj-non-prd-le &
++exzellent-isect-att := evaluative-att-le &
+  [ MORPH.LIST.FIRST.STEM < "exzellent" >,
+    SYNSEM.LKEYS [ KEYREL "_exzellent_a_rel",
+                     KEYSORT anything,
+@@ -134360,7 +134360,7 @@ fantastisch-isect := intersect-adv-le &
+                     MCLASS aclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-fantastisch-isect-att := adj-non-prd-le &
++fantastisch-isect-att := evaluative-att-le &
+  [ MORPH.LIST.FIRST.STEM < "fantastisch" >,
+    SYNSEM.LKEYS [ KEYREL "_fantastisch_a_rel",
+                     MCLASS aclass_-u ],
+@@ -149263,7 +149263,7 @@ freihandelszone-n := count-noun-le &
+ 
+ freiheit-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Freiheit" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_freiheit_n_rel",
+                     KEYSORT property,
+@@ -150373,7 +150373,7 @@ freud-ne := proper-noun-name-le &
+ 
+ freude-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Freude" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_freude_n_rel",
+                     KEYSORT property,
+@@ -156988,9 +156988,9 @@ gasse-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-gast-n := count-noun-le &
++gast-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Gast" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_gast_n_rel",
+                     KEYSORT human,
+@@ -158654,7 +158654,7 @@ gedraengt-adv := intersect-adv-le &
+ 
+ geduld-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Geduld" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-s-f,
+                     KEYREL "_geduld_n_rel",
+                     KEYSORT property,
+@@ -177271,7 +177271,7 @@ grossartig-isect := intersect-adv-le &
+                     MCLASS aclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-grossartig-isect-att := adj-non-prd-le &
++grossartig-isect-att := evaluative-att-le &
+  [ MORPH.LIST.FIRST.STEM < "großartig" >,
+    SYNSEM.LKEYS [ KEYREL "_großartig_a_rel",
+                     KEYSORT anything,
+@@ -180820,7 +180820,7 @@ gut-adja := intersect-adv-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-gut-att := adj-non-prd-le &
++gut-att := evaluative-att-le &
+  [ MORPH.LIST.FIRST.STEM < "gut" >,
+    SYNSEM.LKEYS [ KEYREL "_gut_a_rel",
+                     KEYSORT anything,
+@@ -194116,7 +194116,7 @@ hervorragend-adjd := intersect-adv-le &
+                     MCLASS aclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-hervorragend-adjd-att := adj-non-prd-le &
++hervorragend-adjd-att := evaluative-att-le &
+  [ MORPH.LIST.FIRST.STEM < "hervorragend" >,
+    SYNSEM.LKEYS [ KEYREL "_hervorragend_a_rel",
+                     KEYSORT anything,
+@@ -195384,7 +195384,7 @@ hildesheim-ne := proper-noun-name-le &
+ 
+ hilfe-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Hilfe" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_hilfe_n_rel",
+                     KEYSORT anything,
+@@ -199230,7 +199230,7 @@ hochwaldkrankenhaus-ne := proper-noun-name-le &
+ 
+ hochwasser-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Hochwasser" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-n,
+                     KEYREL "_hochwasser_n_rel",
+                     KEYSORT situation,
+@@ -200045,7 +200045,7 @@ hoffner-ne := proper-noun-name-le &
+ 
+ hoffnung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Hoffnung" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_hoffnung_n_rel",
+                     KEYSORT property,
+@@ -228857,7 +228857,7 @@ klargehen-i-v1 := intrans-nerg-particle-verb-le &
+ 
+ klarheit-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Klarheit" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_klarheit_n_rel",
+                     KEYSORT abstract,
+@@ -243562,7 +243562,7 @@ kritierium-n := count-noun-le &
+ 
+ kritik-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Kritik" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_kritik_n_rel",
+                     KEYSORT mental_sit,
+@@ -245798,13 +245798,25 @@ kunckel-ne := proper-noun-le &
+                     KEYTAG "Kunckel" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-kunde-n := count-noun-le &
++;;; Weak masculine nouns distinguish a nominative singular from a
++;;; syncretic oblique singular / plural. Only the former can express
++;;; a singular role. Keep the latter in the ordinary count paradigm.
++kunde-n := role-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Kunde" >,
++   SYNSEM.LKEYS [ --SUBJOPT +,
++                    KEYAGR c-n-m,
++                    KEYREL "_kunde_n_rel",
++                    KEYSORT human,
++                    MCLASS nclass-6 & [ UNIAGR n-s-m ] ],
++   TOKENS.+LIST *native-trait-list* ].
++
++kunde-oblique-pl-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Kunde" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+                     KEYREL "_kunde_n_rel",
+                     KEYSORT human,
+-                    MCLASS nclass-6 ],
++                    MCLASS nclass-6 & [ UNIAGR gda-n-m+c-p-m ] ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ kunde-nachricht-n := count-noun-le &
+@@ -246075,9 +246087,9 @@ kundig-isect-prd := adj-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-kundin-n := count-noun-le &
++kundin-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Kundin" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_kundin_n_rel",
+                     KEYSORT human,
+@@ -246095,7 +246107,7 @@ kundmachung-n := count-noun-le &
+ 
+ kundschaft-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Kundschaft" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-s-f,
+                     KEYREL "_kundschaft_n_rel",
+                     KEYSORT human,
+@@ -280052,7 +280064,7 @@ miscke-ne := proper-noun-name-le &
+                     KEYTAG "miscke" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-miserabel-adj-att := adj-non-prd-le &
++miserabel-adj-att := evaluative-att-le &
+  [ MORPH.LIST.FIRST.STEM < "miserabel" >,
+    SYNSEM.LKEYS [ KEYREL "_miserabel_a_rel",
+                     KEYSORT anything,
+@@ -280856,9 +280868,9 @@ mitgestaltung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-mitglied-n := count-noun-le &
++mitglied-n := role-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Mitglied" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-n,
+                     KEYREL "_mitglied_n_rel",
+                     KEYSORT human,
+@@ -281930,7 +281942,7 @@ mittellinie-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-mittelmaessig-isect-att := adj-non-prd-le &
++mittelmaessig-isect-att := evaluative-att-le &
+  [ MORPH.LIST.FIRST.STEM < "mittelmäßig" >,
+    SYNSEM.LKEYS [ KEYREL "_mittelmäßig_a_rel",
+                     KEYSORT anything,
+@@ -288326,7 +288338,7 @@ musée-ne := proper-noun-le &
+ 
+ mut-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Mut" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-s-m,
+                     KEYREL "_mut_n_rel",
+                     KEYSORT property,
+@@ -317355,7 +317367,7 @@ pflaume-n := count-noun-le &
+ 
+ pflege-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Pflege" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_pflege_n_rel",
+                     KEYSORT situation,
+@@ -344328,7 +344340,7 @@ religioesitaet-n := count-noun-le &
+ 
+ religion-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Religion" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_religion_n_rel",
+                     KEYSORT abstract,
+@@ -352194,7 +352206,7 @@ ruecksendung-n := count-noun-le &
+ 
+ ruecksicht-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Rücksicht" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_rücksicht_n_rel",
+                     KEYSORT prop_sit_poly,
+@@ -362767,7 +362779,7 @@ schlecht-adv := intersect-adv-le &
+                     MCLASS aclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-schlecht-att := adj-non-prd-le &
++schlecht-att := evaluative-att-le &
+  [ MORPH.LIST.FIRST.STEM < "schlecht" >,
+    SYNSEM.LKEYS [ KEYREL "_schlecht_a_rel",
+                     KEYSORT anything,
+@@ -376818,7 +376830,7 @@ sichergehen-i-v1 := intrans-nerg-particle-verb-le &
+ 
+ sicherheit-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Sicherheit" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_sicherheit_n_rel",
+                     KEYSORT property,
+@@ -386258,7 +386270,7 @@ sparvorteil-n := count-noun-le &
+ 
+ spass-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Spaß" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_spass_n_rel",
+                     KEYSORT property,
+@@ -401497,7 +401509,7 @@ strepponi-ne := proper-noun-le &
+ 
+ stress-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Stress" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_stress_n_rel",
+                     KEYSORT property,
+@@ -417336,7 +417348,7 @@ toll_sadx-adjd := intersect-adv-le &
+                     MCLASS aclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-toll_sadx-adjd-att := adj-non-prd-le &
++toll_sadx-adjd-att := evaluative-att-le &
+  [ MORPH.LIST.FIRST.STEM < "toll" >,
+    SYNSEM.LKEYS [ KEYREL "_toll_a_rel",
+                     KEYSORT anything,
+@@ -437460,7 +437472,7 @@ unrichtigkeit-n := count-noun-le &
+ 
+ unruhe-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Unruhe" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_unruhe_n_rel",
+                     KEYSORT abstr_sit_poly,
+@@ -438650,7 +438662,7 @@ unterhaltszahlung-n := count-noun-le &
+ 
+ unterhaltung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Unterhaltung" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_unterhaltung_n_rel",
+                     KEYSORT communicat_sit,
+@@ -457213,7 +457225,7 @@ verstaendlichkeit-n := count-noun-le &
+ 
+ verstaendnis-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Verständnis" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-n,
+                     KEYREL "_verständnis_n_rel",
+                     KEYSORT property,
+@@ -460378,7 +460390,7 @@ verwirrt-isect-prd := adj-prd-le &
+ 
+ verwirrung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Verwirrung" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_verwirrung_n_rel",
+                     KEYSORT mental_sit,
+@@ -465181,6 +465193,27 @@ vor-appr-prd := prd-prep-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;;; Institutional and medium readings only. No bare object license
++;;; for the count noun Gericht (which also denotes a dish).
++vor-gericht-pav := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "vor", "Gericht" >,
++   SYNSEM.LKEYS [ KEYREL "_vor-gericht_a_rel",
++                  MCLASS pclass ],
++   TOKENS.+LIST *native-trait-list* ].
++
++vor-gericht-prd := setting-pred-le &
++ [ MORPH.LIST.FIRST.STEM < "vor", "Gericht" >,
++   SYNSEM.LKEYS [ KEYREL "_vor-gericht_a_rel",
++                  KEYSORT anything,
++                  MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++ueber-funk-pav := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "über", "Funk" >,
++   SYNSEM.LKEYS [ KEYREL "_über-funk_a_rel",
++                  MCLASS pclass ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ vor-ort-pav := intersect-adv-le &
+  [ MORPH.LIST.FIRST.STEM < "vor", "Ort" >,
+    SYNSEM.LKEYS [ KEYREL "_vor-ort_a_rel",
+@@ -501034,7 +501067,7 @@ zustimmend-isect-att := adj-non-prd-le &
+ 
+ zustimmung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Zustimmung" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_zustimmung_n_rel",
+                     KEYSORT communicat_sit,
+diff --git a/schemata.tdl b/schemata.tdl
+index 2fdb62d..250d0be 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -130,7 +130,8 @@ empty-det-proper-noun :=
+ empty-det-sg :=
+   [ SYNSEM.LOC.--ROLE-PN #pn, RESTR-COLL.EMBEDDED-ONLY #only,
+     ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.--ROLE
+-        [ --ROLE-CASE lex-nom, --ROLE-ONLY #only, --ROLE-SG #pn ] ] &
++        [ --ROLE-CASE lex-nom, --ROLE-ONLY #only, --ROLE-SG #pn,
++          --ROLE-BARE + ] ] &
+   [ SYNSEM.LOC.--BARE-SG-GENDER #gender,
+     ARGS.FIRST.SYNSEM.LOC.--ADJ-N-GENDER #gender ] &
+ 	       empty-det-rule-type &
+diff --git a/types.tdl b/types.tdl
+index 7f4996e..bf9a031 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+ 
+ ;;; Authors: 
+@@ -624,7 +624,8 @@ noun-or-prd-adj-head := head.
+ ;;; Empty determiners inspect these ports. Only a role lexeme
+ ;;; connects them to grammatical case and predicate number.
+ role-selection := *avm* &
+- [ --ROLE-CASE case, --ROLE-ONLY bool, --ROLE-SG pn, --ROLE-PL pn ].
++ [ --ROLE-CASE case, --ROLE-ONLY bool,
++   --ROLE-MOD bool, --ROLE-BARE bool, --ROLE-SG pn, --ROLE-PL pn ].
+ noun-head := [ --NP-EDGE +, --ROLE *top* ] &
+   noun-or-prep-head &
+   cas-type          &
