@@ -211,10 +211,23 @@ class ExplorerServer(ThreadingHTTPServer):
         return client, addr
 
 
+def start_maintenance():
+    # Separate process so compression cannot delay requests or inherit the
+    # listener during a hot restart. The worker serializes concurrent runs.
+    if (BUILD / '.gg-auto-clean').is_file():
+        try:
+            return subprocess.Popen([sys.executable, str(HERE / 'build_cleanup.py'), '--apply'],
+                                    stdin=subprocess.DEVNULL, close_fds=True)
+        except OSError as exc:
+            print('GG cleanup skipped:', exc, file=sys.stderr)
+
+
 def serve(server):
     server.timeout = 1
     server.last = time.monotonic()
     current = pending = installation()
+    worker = start_maintenance()
+    revisit = time.monotonic() + 3600
     check = time.monotonic() + 1
     while time.monotonic() - server.last < 1800:
         server.handle_request()
@@ -222,6 +235,11 @@ def serve(server):
         if now < check:
             continue
         check = now + 1
+        if worker is not None and worker.poll() is not None:
+            worker = None
+        if worker is None and now >= revisit:
+            worker = start_maintenance()
+            revisit = now + 3600
         snapshot = installation()
         if snapshot != pending:
             pending = snapshot
