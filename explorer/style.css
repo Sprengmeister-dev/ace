@@ -526,3 +526,36 @@ dialog::backdrop{background:#14213b38;-webkit-backdrop-filter:blur(6px);backdrop
 .study-line button:focus-visible{outline:2px solid #006457;outline-offset:1px}
 
 #explainOrder{font-size:12px;padding:5px 0;color:var(--blue);white-space:normal;text-align:left}
+
+/* Each colour is paired with a printed function, including in comparison. */
+.school{flex:1;min-height:0;overflow:auto;padding:clamp(12px,2vw,30px);container-type:inline-size}
+.school section{margin-bottom:20px}
+.school h3,.school h4{font-size:17px;margin:0 0 12px;line-height:1.35}
+.school section+section{border-top:1px solid var(--line);padding-top:16px}
+.school-line{display:flex;flex-wrap:wrap;gap:7px}
+.sc-blue{--ink:#1452af;--tint:#e3f0ff}
+.sc-red{--ink:#ac2638;--tint:#ffe6e9}
+.sc-orange{--ink:#994104;--tint:#ffebd5}
+.sc-green{--ink:#14613b;--tint:#dff6e8}
+.sc-teal{--ink:#006369;--tint:#d9f4f4}
+.sc-purple{--ink:#6633a5;--tint:#f1e9ff}
+.sc-gold{--ink:#785400;--tint:#fff3c7}
+.sc-pink{--ink:#9d2965;--tint:#ffe8f5}
+.sc-grey{--ink:#445570;--tint:#edf1f7}
+.school button.school-unit{display:flex;align-items:flex-start;justify-content:flex-start;flex-direction:column;gap:5px;white-space:normal;text-align:left;max-width:100%;overflow-wrap:anywhere;color:var(--ink);background:var(--tint);border:1px solid transparent;border-top:3px solid var(--ink);border-radius:10px;padding:12px;box-shadow:none}
+.school-unit strong{font-size:19px;line-height:1.3}
+.school-unit span{font-size:13px;font-weight:600}
+.school-unit small{font-size:12px;font-weight:400}
+.school button.school-unit:is([aria-pressed=true],:hover){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--tint)}
+.school-link{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);margin:12px 0}
+.school-link span{border:solid currentColor;border-width:0 1.5px 1.5px;border-radius:0 0 6px 6px;padding:0 12px 4px;overflow-wrap:anywhere}
+.school-detail{padding:18px;background:#ffffffb0;border:1px solid var(--line);border-radius:16px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.school-detail h4{margin-bottom:3px}
+.school-detail div{color:var(--muted)}
+.school-detail summary{color:var(--blue);cursor:pointer;font-weight:600}
+.school-detail code{display:block;margin:10px 0;font-size:12px}
+@media(min-width:801px) and (max-width:1170px){#views button{font-size:13px;padding:0 8px}#views button svg{display:none}nav{padding:0 7px}}
+@media(max-width:460px){#views button{padding:0 7px}#compare{padding:0 6px}#compare svg{display:none}}
+.school-words{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px}
+.school-words span{font-size:13px;border-radius:6px;padding:4px 8px;background:#edf3fa}
+.school-words b{color:var(--text);margin-right:4px}

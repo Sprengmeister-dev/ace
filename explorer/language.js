@@ -33,6 +33,7 @@ ACE analysiert den Satz …|ACE is analyzing the sentence …
 Analysen|Analyses
 Rang oder Regel suchen|Search by rank or rule
 Rang oder Regel …|Rank or rule …
+Satzglieder|Constituents
 Syntaxbaum|Syntax tree
 Semantik|Semantics
 Rohdaten|Raw data
@@ -184,7 +185,7 @@ function initLanguage(){
     try{localStorage.setItem('ace.language',code)}catch{}
     apply();
     if(document.querySelector('.diagnostic'))showDiagnostic();
-    else if(view==='mrs'||document.querySelector('.study-line'))render();
+    else if(view==='school'||view==='mrs'||document.querySelector('.study-line'))render();
    };
    container.append(b);
   }

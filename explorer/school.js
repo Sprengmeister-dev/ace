@@ -1,0 +1,476 @@
+'use strict';
+// School functions are a projection of ONE derivation. Keep the original
+// node, licensing rule and anchored relations for the feature inspector.
+const schoolRoles={
+ subject:['Subjekt','Subject','Wer oder was?','blue'],
+ reflexive:['Reflexivteil des Verbs','Inherent reflexive','','red'],
+ formal:['Formales Subjekt','Formal subject','', 'blue'],
+ filler:['Platzhalter','Placeholder','','grey'],
+ verb:['Prädikat','Predicate','','red'],
+ particle:['Prädikat · Verbzusatz','Predicate · particle','','red'],
+ acc:['Akkusativobjekt','Accusative object','Wen oder was?','green'],
+ dat:['Dativobjekt','Dative object','Wem?','teal'],
+ gen:['Genitivobjekt','Genitive object','Wessen?','teal'],
+ judge:['Bewertungsdativ','Dative of judgement','Für wen?','teal'],
+ prep:['Präpositionalobjekt','Prepositional object','','green'],
+ direction:['Direktivkomplement','Directional complement','Wohin?','gold'],
+ agent:['Agens im Passiv','Passive agent','Von wem oder was?','teal'],
+ pred:['Prädikativ','Predicative complement','Wie oder was?','pink'],
+ secondary:['Sekundäres Prädikativ','Secondary predicate','In welchem Zustand?','pink'],
+ time:['Temporaladverbiale','Time adverbial','Wann?','orange'],
+ location:['Lokaladverbiale','Place adverbial','Wo?','gold'],
+ goal:['Richtungsangabe','Direction adverbial','Wohin?','gold'],
+ source:['Herkunftsangabe','Source adverbial','Woher?','gold'],
+ reason:['Kausaladverbiale','Reason adverbial','Warum?','purple'],
+ manner:['Modaladverbiale','Manner adverbial','Wie?','purple'],
+ adverb:['Adverbiale','Adverbial','','purple'],
+ neg:['Negation','Negation','','grey'],
+ join:['Verknüpfung','Coordinator','','grey'],
+ intro:['Einleitewort','Subordinator','','grey'],
+ subjectClause:['Subjektsatz','Subject clause','Wer oder was?','blue'],
+ objectClause:['Objektsatz','Object clause','Was?','green'],
+ modifierClause:['Adverbialsatz','Adverbial clause','','purple'],
+ causeClause:['Kausalsatz','Causal clause','Warum?','purple'],
+ temporalClause:['Temporalsatz','Temporal clause','Wann?','orange'],
+ relative:['Relativsatz','Relative clause','','purple'],
+ infinitive:['Infinitivgruppe','Infinitive clause','','green'],
+ attribute:['Attribut','Attribute','Welcher, welche, welches?','grey'],
+ fragment:['Satzfragment','Fragment','','grey'],
+ attribution:['Quellenangabe','Attribution','Wer sagt das?','teal'],
+ duration:['Dauer','Duration','Wie lange?','orange'],
+ viewpoint:['Ausgangspunkt','Viewpoint','Von wo aus?','gold'],
+ role:['Rollenangabe','Role','Als was?','purple'],
+ apposition:['Apposition','Apposition','','grey'],
+ genAttribute:['Genitivattribut','Genitive attribute','Wessen?','grey'],
+ comparisonClause:['Vergleichssatz','Comparative clause','','purple'],
+ discourse:['Abtönungspartikel','Modal particle','','grey'],
+ correlate:['Korrelat','Correlate','','grey'],
+ tag:['Rückfrage','Question tag','','purple'],
+ interjection:['Interjektion','Interjection','','grey'],
+ punctuation:['Satzzeichen','Punctuation','','grey'],
+ speech:['Direkte Rede','Direct speech','','green'],
+ supplement:['Einschub','Parenthesis','','grey'],
+ topic:['Linksversetzung','Left dislocation','','purple'],
+ degree:['Gradangabe','Degree modifier','Wie sehr?','purple'],
+ condition:['Bedingung','Condition','Unter welcher Bedingung?','purple'],
+ concession:['Einräumung','Concession','Trotz welchen Umstands?','purple'],
+ purpose:['Zweckangabe','Purpose','Wozu?','purple'],
+ means:['Mittel','Means','Womit?','purple'],
+ state:['Zustandsangabe','State','In welchem Zustand?','purple'],
+ scale:['Gradkomplement','Scale complement','Woran?','teal'],
+ result:['Resultative Ergänzung','Result complement','Mit welchem Ergebnis?','gold'],
+ placeComplement:['Lokalkomplement','Place complement','Wo?','gold'],
+ support:['Nominalteil des Funktionsverbgefüges','Nominal part of a support verb construction','','green'],
+ comparison:['Vergleichsgruppe','Standard of comparison','Im Vergleich wozu?','purple'],
+ consecutiveClause:['Konsekutivsatz','Result clause','Mit welcher Folge?','purple'],
+ concessiveClause:['Konzessivsatz','Concessive clause','Trotz welchen Umstands?','purple'],
+ purposeClause:['Finalsatz','Purpose clause','Wozu?','purple'],
+ open:['Funktion offen','Function unresolved','','grey']
+};
+const schoolGoals={
+ werfen:['auf','in'],stellen:['auf','in','vor','unter'],setzen:['an','auf','unter'],
+ stecken:['in'],stürzen:['in'],legen:['auf','in'],bringen:['in','auf','zu','nach']
+};
+function schoolModel(tree,m){
+ const children=new Map(),leaves=new Map(),anchored=new Map(),sections=[];
+ function index(n){
+  const nodes=[n,...n.children.flatMap(index)];
+  children.set(n,nodes);
+  const tokens=nodes.filter(x=>x.word);
+  leaves.set(n,tokens);
+  if(n.word){
+   const [,a,b]=n.span?.match(/<(\d+):(\d+)>/)||[];
+   anchored.set(n,m.rels.filter(r=>r.a>=+a&&r.b<=+b&&r.b>r.a));
+  }
+  return nodes;
+ }
+ index(tree);
+ const relations=n=>leaves.get(n).flatMap(x=>anchored.get(x));
+ // Compound and contraction analyses may map multiple leaves to one token.
+ function text(n){
+  const tokens=leaves.get(n),from=tokens[0]?.span?.match(/^<(\d+):/),to=tokens.at(-1)?.span?.match(/:(\d+)>$/);
+  if(from&&to&&+to[1]<=m.chars.length)return m.chars.slice(+from[1],+to[1]).join('');
+  return tokens.map(x=>x.word).join(' ');
+ }
+ const has=(n,re)=>children.get(n).some(x=>re.test(x.rule));
+ const links=treeDependencies(tree,m);
+ const isClause=n=>/^(CP|RC|W-C)($|-)/.test(n.label.split('/')[0]);
+ const isNP=n=>/^NP($|-)/.test(n.label);
+ const isPP=n=>/^PP($|-)/.test(n.label);
+ const isVerb=n=>/^(V|EPS|VP)$/.test(n.label.split('/')[0]);
+ // A fronted phrase gets its function from its gap, not its position.
+ function gap(n){
+  if(/^(subj|comp|isect|scop)-slash-intro/.test(n.rule))return n;
+  if(/^(filler-h|rel-clause|int-clause|wh-.*h)$/.test(n.rule))return;
+  for(const c of n.children){
+   if(isNP(c)||isPP(c))continue;
+   const found=gap(c);
+   if(found)return found;
+  }
+ }
+ function classify(n,slot,rels){
+  const label=n.label.split('/')[0],nodes=children.get(n);
+  const word=text(n).toLowerCase().replace(/[.,?!]+$/,'');
+  if(n.rule==='aus-pp-prep'||(label==='?'&&has(n,/^aus-pp-prep$/)))return 'viewpoint';
+  if(label==='DUMMY'&&/attribution-marker$|^so-parenth$/.test(n.rule))return 'intro';
+  if(label==='Q-TAG')return 'tag';
+  if(label==='AD-ADJ')return 'degree';
+  if(label==='DUMMY'&&/^(quote|dash|colon|punct|endash|list-colon|report-colon)/.test(n.rule))return 'punctuation';
+  if(/^(direct-(speech|question)|colon-(statement|question))$/.test(n.rule))return 'speech';
+  if(label==='RC')return 'relative';
+  if(label.startsWith('CP')||label==='W-C'||label==='S'){
+   if(slot==='subj')return 'subjectClause';
+   if(label==='CP-MOD'||slot==='mod'){
+    if(has(n,/^weil/)&&/^weil\b/.test(word))return 'causeClause';
+    if(/^(obwohl|obgleich|wenngleich)\b/.test(word))return 'concessiveClause';
+    if(/^damit\b/.test(word))return 'purposeClause';
+    if(/^(sodass|so dass)\b/.test(word))return 'consecutiveClause';
+    return /^als\b/.test(word)?'temporalClause':'modifierClause';
+   }
+   return slot==='comp'?'objectClause':'open';
+  }
+  if(label==='DUMMY')return 'filler';
+  if(slot==='subj'){
+   if(/^es-expl/.test(leaves.get(n)[0].rule)&&leaves.get(n).length===1)return 'formal';
+   return 'subject';
+  }
+  if(label==='VP'&&slot==='comp'&&has(n,/^inf-zu/))return 'infinitive';
+  if(isNP(n)){
+   if(/^es-expl/.test(leaves.get(n)[0].rule)&&leaves.get(n).length===1)return 'correlate';
+   if(/^support-/.test(n.rule))return 'support';
+   if(has(n,/-refl$/)&&!rels.some(r=>r.pos==='n'))return 'reflexive';
+   if(label==='NP-A-V-Mod'||slot==='mod')return rels.some(r=>/^(tag|woche|monat|jahr|stunde|minute|sekunde)$/.test(r.lemma))?'time':'adverb';
+   if(label.startsWith('NP-nom'))return slot==='comp'?'pred':'subject';
+   if(label.startsWith('NP-dat')&&rels.some(r=>r.ARG0&&m.rels.some(q=>q.name==='_zu_a_rel'&&q.ARG2===r.ARG0)))return 'judge';
+   return ({acc:'acc',dat:'dat',gen:'gen'})[label.split('-')[1]]||'open';
+  }
+  if(isPP(n)){
+   const p=rels.find(r=>r.pos==='p');
+   if(p?.lemma==='seit')return 'time';
+   if(has(n,/^als-contr-mod/))return 'role';
+   if(rels.some(r=>/^clock_time/.test(r.name)&&r.ARG0===p?.ARG2))return 'time';
+   if(has(n,/^(clocktime|time)-v-mod/))return 'time';
+   if(p?.lemma==='als'&&p.frame==='sel')return 'comparison';
+   if(nodes.some(x=>x.label==='P-PRD'))return 'pred';
+   if(p?.frame==='sel'){
+    const verbs=m.rels.filter(v=>v.pos==='v'&&[v.ARG1,v.ARG2,v.ARG3,v.ARG4].some(x=>x&&(x===p.ARG2||x===p.ARG0)));
+    if(p.lemma==='von'&&verbs.some(v=>v.ARG1===p.ARG2&&m.rels.some(q=>q.name==='parg_d_rel'&&q.ARG1===v.ARG0)))return 'agent';
+    if(verbs.some(v=>/-scale-/.test(v.frame)))return 'scale';
+    if(verbs.some(v=>/-(pressure|auf-freien-fuß)-/.test(v.frame)))return 'result';
+    if(verbs.some(v=>v.lemma==='kommen'&&p.lemma==='aus'))return 'source';
+    if(verbs.some(v=>/^(fahren|gehen|laufen|reisen|fliegen|ein\+treten)$/.test(v.lemma)&&['nach','in','zu'].includes(p.lemma)))return 'direction';
+    if(verbs.some(v=>/-ground-/.test(v.frame)))return 'direction';
+    if(verbs.some(v=>/^(stehen|liegen|sitzen|wohnen)$/.test(v.lemma)&&/^(auf|unter|in|vor|hinter|an|neben|zwischen|bei)$/.test(p.lemma)))return 'placeComplement';
+    if(verbs.some(v=>v.ARG3===p.ARG2&&v.frame.startsWith('n-a-')&&schoolGoals[v.lemma]?.includes(p.lemma)))return 'direction';
+    return verbs.length?'prep':'open';
+   }
+   if(rels.some(r=>['dofw_rel','time_rel','mofy_rel'].includes(r.name)&&r.ARG0===p?.ARG2))return 'time';
+   const frames={origin:'source',means:'means',manner:'manner',state:'state',condition:'condition',basis:'adverb',request:'adverb'};
+   if(frames[p?.frame])return frames[p.frame];
+   if(p?.lemma==='trotz')return 'concession';
+   if(p?.frame==='dir')return 'goal';
+   if(p?.frame==='loc')return 'location';
+   if(p?.lemma==='wegen')return 'reason';
+   return slot==='mod'?'adverb':'open';
+  }
+  if(/^(AP|ADJ)-PRD/.test(label)){
+   const result=m.rels.some(v=>v.pos==='v'&&v.frame.startsWith('result-')&&
+    rels.some(r=>r.pos==='a'&&r.LBL===(m.scope.get(v.ARG2)||v.ARG2)));
+   return result?'result':'pred';
+  }
+  if(label==='ADV'||slot==='mod'){
+   if(has(n,/^mal_padv-/))return 'discourse';
+   if(/^wie lange$/.test(word))return 'duration';
+   if(/^wie oft$/.test(word))return 'time';
+   if(has(n,/secondary-predication/))return 'secondary';
+   if(rels.some(r=>r.name==='_neg_a_rel')||word==='nicht')return 'neg';
+   if(rels.some(r=>r.name==='_cause_a_rel'))return 'reason';
+   if(rels.some(r=>r.name==='_goal_a_rel'))return 'goal';
+   if(rels.some(r=>r.name==='_source_a_rel'))return 'source';
+   if(rels.some(r=>r.name==='time_rel'||/^(jetzt|gestern|heute|morgen|damals|bald|später|früher|immer|oft|nie|manchmal|heuer|nachher|neulich|vorhin|überübermorgen|heutzutage|übermorgen|vorgestern|sofort|zuerst|danach)$/.test(r.lemma))||has(n,/tadv|^wann-/))return 'time';
+   if(rels.some(r=>r.name==='place_rel'||/^(hier|da|dort|draussen|draußen|oben|unten|anderswo|innen|daheim|nebenan|drüben|auswärts)$/.test(r.lemma))||has(n,/^wo[-_]/))return 'location';
+   if(has(n,/^wie-/)||rels.some(r=>/^(langsam|schnell|gern|gerne|vorsichtig|leise|laut)$/.test(r.lemma)))return 'manner';
+   return 'adverb';
+  }
+  if(label==='PART')return 'particle';
+  if(label==='COORD')return 'join';
+  if(label==='C'||n.rule==='zu-inf-comp')return 'intro';
+  if(isVerb(n))return 'verb';
+  return 'open';
+ }
+ function section(root,kind,depth){
+  const units=[],part={root,kind,depth,units,links:[]};
+  sections.push(part);
+  function add(n,slot,proof,forced){
+   if(/^(rc-)?left-dislocation-rule$/.test(n.rule)&&n.children.length===2){
+    add(n.children[0],'',n,'topic');add(n.children[1],slot,proof);return;
+   }
+   // The individual questions of a series modify one event. A single
+   // label for the whole coordination would discard all but one dimension.
+   if(/^(wh-series|wh-adv-pp|wh-pp-adv)$/.test(n.rule)||
+      (n.rule==='coord'&&n.label==='ADV'&&has(n,/whq|wann-|wo_dra|wie-/))){
+    const split=x=>{
+     if(/^(wh-series|wh-adv-pp|wh-pp-adv|wh-tail-.*|coord|coord-comp-non-v)$/.test(x.rule))
+      x.children.forEach(split);
+     else if(x.label==='COORD')add(x,'',n,'join');
+     else add(x,'mod',proof);
+    };
+    split(n);return;
+   }
+   const rels=relations(n);
+   let role=forced||classify(n,slot,rels);
+   const previous=units.at(-1);
+   if(role==='temporalClause'&&previous?.rels.some(r=>m.rels.some(q=>q.name==='comp_rel'&&q.ARG1===r.ARG0)))role='comparisonClause';
+   if(role==='modifierClause'&&has(n,/^dass-mod/)&&units.some(u=>u.rels.some(r=>r.lemma==='so')))role='consecutiveClause';
+   const unit={n,role,slot,proof,rels,text:text(n),attributes:[]};
+   // A local comparative standard belongs inside the degree phrase.
+   for(const x of children.get(n)){
+    if(x.rule==='comparative-standard'&&x.children[1])unit.attributes.push(x.children[1]);
+   }
+   units.push(unit);
+   if(n!==root&&n.children.length&&(role==='supplement'||isClause(n)||role==='infinitive'||/Clause$/.test(role))){
+    section(n,role,depth+1);
+   }else if(isNP(n)||isPP(n)){
+    function embedded(x,parent){
+     if(x.rule==='quoted-title'){
+      unit.attributes.push(x);section(x,'apposition',depth+1);return;
+     }
+     if(parent&&/^(v1-parenthesis|v1-paren|medial-parenthetical-clause|parenthetical-clause|dash-parenthesis)/.test(parent.rule)&&parent.children[1]===x){
+      unit.attributes.push(x);section(x,'supplement',depth+1);return;
+     }
+     if(parent&&parent.children[1]===x&&/^(enge-apposition|lockere-apposition-rule1|title-apposition|n-mod-gen-)/.test(parent.rule)){
+      unit.attributes.push(x);
+     }
+     if(isClause(x)){
+      section(x,x.label.startsWith('RC')?'relative':'attribute',depth+1);
+      unit.attributes.push(x);
+     }else{
+      if((isPP(x)||/^AP-ATT/.test(x.label))&&x!==n&&!unit.attributes.some(y=>children.get(y).includes(x)))unit.attributes.push(x);
+      x.children.forEach(c=>embedded(c,x));
+     }
+    }
+    embedded(n);
+   }
+  }
+  function walk(n){
+   const [a,b]=n.children;
+   if(!a){add(n,'',n);return}
+   if(/^wh-tail-/.test(n.rule)&&b){add(a,'',n,'join');add(b,'mod',n);return}
+   if(n.rule==='nominal-attribution'&&b){add(a,'',n,'intro');add(b,'',n,'attribution');return}
+   if(n.rule==='colon-adjective-list'){
+    walk(a);add(b,'',n,'punctuation');add(n.children[2],'',n,'supplement');return;
+   }
+   if(n!==root&&(isClause(n)||isNP(n)||isPP(n)||/^(ADV|PART|AP-PRD|ADJ-PRD)$/.test(n.label))){
+    add(n,'',n);return;
+   }
+   if(n.children.length===2&&/^(rc-)?left-dislocation-rule/.test(n.rule)){
+    add(a,'',n,'topic');walk(b);return;
+   }
+   if(b&&/^interjection-rule/.test(n.rule)){add(a,'',n,'interjection');walk(b);return}
+   if(n.children.length===2&&/^(?:v1-parenthesis|medial-parenthetical-clause|parenthetical-clause|dash-parenthesis)/.test(n.rule)){
+    walk(a);add(b,'',n,'supplement');return;
+   }
+   if(/^(filler-h|imp-filler-h|imp-object(-pl)?-h|wh-.*h|rel-clause|int-clause)$/.test(n.rule)&&b){
+    const rule=gap(b);
+    const slot=rule?.rule.startsWith('subj')?'subj':rule?.rule.startsWith('comp')?'comp':rule?'mod':'';
+    if(isVerb(a))walk(a);
+    else add(a,slot,rule||n);
+    walk(b);return;
+   }
+   if(n.rule==='comp-s'&&b){add(a,'',n,'intro');walk(b);return}
+   // UCOMPS are inherited complements. Attachment after the verbal
+   // bracket and placement of a correlate do not reverse head direction.
+   const rule=n.rule.replace(/^imp-/,'').replace('h-extra-','h-')
+    .replace(/-(extraposed|corr)$/,'').replace('ucomp','comp').replace('adjunct','isect');
+   const pair=rule.match(/^(?:h-(subj|comp|isect|scop)|(subj|comp|isect|scop)-h|v-(scop))$/);
+   if(pair&&n.children.length===2){
+    const slot=pair[1]||pair[2]||pair[3];
+    const dep=pair[2]?a:b;
+    const apply=()=>add(dep,['subj','comp'].includes(slot)?slot:'mod',n);
+    if(dep===a){apply();walk(b)}else{walk(a);apply()}
+    return;
+   }
+   if(n.rule==='inf-zu'){add(n,'',n,'verb');return}
+   if(isVerb(n)&&isVerb(a)&&leaves.get(n).length===1&&!/^(eps-|.*slash-intro)/.test(n.rule)){add(n,'',n,'verb');return}
+   for(const c of n.children)walk(c);
+  }
+  if(depth===0&&/^(NP|PP|AP|N|ADV|ADJ)(-|$)/.test(root.label))add(root,'',root,'fragment');
+  else walk(root);
+  for(const link of links){
+   const locate=x=>units.find(u=>leaves.get(u.n).includes(x));
+   const first=locate(link.left),last=locate(link.right);
+   if(!first||!last||first===last)continue;
+   if(link.kind!=='fronting'&&(isClause(first.n)||isClause(last.n)))continue;
+   if(link.kind==='fronting'&&!isClause(last.n))continue;
+   if(['bracket','particle'].includes(link.kind)&&
+      !(first.role==='verb'&&['verb','particle'].includes(last.role)))continue;
+   let pair=link.pair;
+   if(link.kind==='bracket'){
+    // Include the entire final cluster, e.g. „gesehen worden sein“.
+    const end=units.indexOf(last);
+    let i=end;
+    while(i>units.indexOf(first)+1&&units[i-1].role==='verb')i--;
+    pair=first.text+' … '+units.slice(i,end+1).map(u=>u.text).join(' ').replace(/[.,?!]+$/,'');
+   }
+   part.links.push({first,last,link:{...link,pair}});
+  }
+  // Simple coordinated predicates can have a shared subject even though
+  // there is no deleted verb. Require both a syntactic and an MRS link.
+  const subjects=units.filter(u=>u.role==='subject');
+  if(subjects.length===1&&units.some(u=>u.role==='join')&&has(root,/^coord$/)){
+   const first=subjects[0];
+   const verbs=units.filter(u=>u.role==='verb').flatMap(u=>u.rels.filter(r=>r.pos==='v').map(v=>({u,v})));
+   for(const c of relations(root).filter(r=>r['L-INDEX']&&r['R-INDEX'])){
+    const left=verbs.find(x=>x.v.ARG0===c['L-INDEX']),right=verbs.find(x=>x.v.ARG0===c['R-INDEX']);
+    if(!left||!right||left.v.ARG1!==right.v.ARG1||!first.rels.some(r=>r.ARG0===left.v.ARG1))continue;
+    part.links.push({first,last:right.u,link:{kind:'subjectGap',label:'Gemeinsames Subjekt',
+     pair:first.text+' → '+left.u.text+' / '+right.u.text.replace(/[.,?!]+$/,'')}});
+   }
+  }
+ }
+ section(tree,'main',0);
+ return sections;
+}
+
+// Only lexical leaves are word classes. A whole NP can be one pronoun.
+function schoolWords(n){
+ if(!n.word)return n.children.flatMap(schoolWords);
+ const label=n.label.split('/')[0];
+ let type;
+ if(label==='DUMMY'&&/^(quote|dash|colon|punct|endash|list-colon|report-colon)/.test(n.rule))type=L('Satzzeichen','Punctuation');
+ else if(n.rule==='aus-pp-prep')type=L('Postposition','Postposition');
+ else if(/attribution-marker$|^so-parenth$/.test(n.rule))type=L('Einleitewort','Subordinator');
+ else if(/_ti-n$/.test(n.rule))type=L('Nomen','Noun');
+ else if(label==='AD-NP')type=L('Partikel','Particle');
+ else if(label==='Q-TAG')type=L('Frageanhang','Question tag');
+ else if(label==='AD-ADJ')type=L('Gradpartikel','Degree particle');
+ else if(label==='PP'&&/pav/.test(n.rule))type=L('Pronominaladverb','Pronominal adverb');
+ else if(n.rule==='zu-inf-comp')type=L('Infinitivpartikel','Infinitive marker');
+ else if(/-apprart/.test(n.rule))type=L('Präposition + Artikel','Preposition + article');
+ else if(/^P($|-)/.test(label))type=L('Präposition','Preposition');
+ else if(/^(V|EPS|VP)$/.test(label))type=L('Verb','Verb');
+ else if(/^NP/.test(label)&&/-(pis|refl|qp|relp|qnp|expl|np|rp)/.test(n.rule))type=L('Pronomen','Pronoun');
+ else if(/^(AP|ADJ)-/.test(label))type=L('Adjektiv','Adjective');
+ else if(label==='ADV')type=/ptk/.test(n.rule)?L('Partikel','Particle'):L('Adverb','Adverb');
+ else type=({N:L('Nomen','Noun'),D:L('Begleiter','Determiner'),C:L('Subjunktion','Subordinator'),
+  COORD:L('Konjunktion','Conjunction'),PART:L('Verbpartikel','Verb particle')})[label];
+ return [{word:n.word,span:n.span,type:type||L('offen','unresolved')}];
+}
+function schoolForm(u){
+ const label=u.n.label.split('/')[0];
+ const kase={nom:'Nominativ',acc:'Akkusativ',dat:'Dativ',gen:'Genitiv'}[label.split('-')[1]];
+ if(u.role==='intro')return L('Einleitewort','Clause introducer');
+ if(u.role==='join')return L('Bindewort','Coordinator');
+ if(u.role==='infinitive')return L('Infinitivgruppe','Infinitive phrase');
+ if(u.role==='supplement'&&['?','V'].includes(label))return L('Parenthese','Parenthesis');
+ if(u.role==='viewpoint')return L('Zirkumpositionalgruppe','Circumpositional phrase');
+ if(u.role==='speech')return L('Zitierter Satz','Quoted clause');
+ if(u.role==='punctuation')return L('Interpunktion','Punctuation');
+ if(u.role==='filler')return L('Vorfeld-es','Prefield es');
+ if(u.role==='tag')return L('Frageanhang','Tag question');
+ if(u.n.rule==='rel-clause-proj')return L('Freier Relativsatz','Free relative clause');
+ if(label.startsWith('NP'))return L('Nominalgruppe','Noun phrase')+(kase?' · '+L(kase,({Nominativ:'nominative',Akkusativ:'accusative',Dativ:'dative',Genitiv:'genitive'})[kase]):'');
+ if(label.startsWith('PP'))return L('Präpositionalgruppe','Prepositional phrase');
+ if(/^(AP|ADJ)/.test(label))return L('Adjektivgruppe','Adjective phrase');
+ if(/^(CP|RC|S$)/.test(label))return L('Teilsatz','Clause');
+ if(u.role==='verb')return L('Verbform','Verb form');
+ if(u.role==='particle')return L('Verbpartikel','Verb particle');
+ if(label==='ADV')return L('Adverbialgruppe','Adverbial phrase');
+ return label;
+}
+function schoolQuestion(u){
+ const p=u.rels.find(r=>r.pos==='p')?.lemma?.replace('ue','ü');
+ if(u.role==='pred'&&(u.n.label.startsWith('PP')||u.rels.some(r=>r.name==='unspec_loc_rel')))return 'Wo?';
+ if(u.role==='time'&&u.n.label==='NP-A-V-Mod')return 'Wie lange?';
+ if(u.role==='time'&&u.rels.some(r=>r.pos==='p'&&r.lemma==='seit'))return 'Seit wann?';
+ if(u.role==='time'&&u.n.rule==='wh-boundary')return u.text.replace(/[.,?!]+$/,'')+'?';
+ if(u.role==='prep'&&p)return ({auf:'Worauf?',an:'Woran?',für:'Wofür?',über:'Worüber?',nach:'Wonach?',mit:'Mit wem oder womit?',von:'Von wem oder wovon?',zu:'Zu wem oder wozu?'})[p]||'';
+ if(u.role==='adverb'&&p==='mit')return 'Mit wem oder womit?';
+ if(u.role==='time'&&/^wie oft/i.test(u.text))return 'Wie oft?';
+ if(u.role==='time'&&u.rels.some(r=>/^(oft|immer|nie|manchmal)$/.test(r.lemma)))return 'Wie oft?';
+ return schoolRoles[u.role][2];
+}
+function schoolNote(u){
+ const notes={
+  topic:['Die vorangestellte Gruppe wird im folgenden Satz durch ein Pronomen wieder aufgenommen.','A pronoun in the following clause resumes this phrase.'],
+  supplement:['Dieser Einschub ergänzt die Aussage. Die umgebende Satzstruktur bleibt erhalten.','The parenthesis adds information within the surrounding clause.'],
+  speech:['Der wiedergegebene Satz hat eine eigene innere Gliederung.','The reported sentence has its own internal structure.'],
+  relative:['Der Relativsatz beschreibt einen Bezugsausdruck näher.','The relative clause modifies an antecedent.'],
+  role:['Die als-Gruppe bezeichnet die Rolle, in der jemand tätig ist.','The als phrase describes the capacity in which someone acts.'],
+  neg:['Die Verneinung kann sich auf den Satz oder nur auf einen Teil davon beziehen.','Negation may have scope over the clause or just one part.'],
+  discourse:['Die Partikel verändert den Ton der Äusserung, zum Beispiel bei einer Aufforderung.','The particle affects the tone of the utterance, for example in a request.'],
+  join:['Dieses Wort verbindet gleichrangige Wörter, Gruppen oder Sätze.','This word links coordinated words, phrases or clauses.'],
+  intro:['Dieses Wort leitet den folgenden Ausdruck ein.','This word introduces the following expression.'],
+  tag:['Hier wird um eine Bestätigung der vorangehenden Aussage gebeten.','The tag asks for confirmation.'],
+  filler:['Dieses „es“ füllt das Vorfeld. Ein anderes Satzglied kann an seine Stelle treten.','This es fills the prefield and can be replaced by another constituent.'],
+  support:['Das Nomen trägt zusammen mit dem Verb die Aussage. Beide bilden ein Funktionsverbgefüge.','The noun and the support verb jointly express the predicate.'],
+  result:['Die Gruppe beschreibt das Ergebnis des Vorgangs.','The phrase describes the outcome of the event.'],
+  state:['Die Gruppe nennt den Zustand, unter dem das Geschehen stattfindet.','This phrase specifies a state accompanying the event.'],
+  correlate:['Dieses Wort verweist auf eine Ergänzung, die als Satz ausgedrückt wird.','This word anticipates a clausal complement.'],
+  viewpoint:['Die beiden Teile „von“ und „aus“ umschliessen die Angabe des Ausgangspunkts.','The two parts von and aus enclose the starting point.'],
+  placeComplement:['Die Ortsangabe ergänzt in dieser Lesart das Verb.','The location completes the verb in this reading.'],
+  subject:['Das Subjekt bestimmt normalerweise Person und Zahl des finiten Verbs. Im Passiv kann es die betroffene Person oder Sache bezeichnen.','The subject usually determines agreement. In the passive it can denote the affected participant.'],
+  reflexive:['Das Reflexivpronomen gehört in dieser Lesart zum Verb. Es bezeichnet keinen zusätzlichen Beteiligten.','The reflexive belongs to the verb and introduces no additional participant.'],
+  formal:['„Es“ besetzt die Subjektstelle, ohne eine Person oder Sache zu bezeichnen.','“Es” fills the subject position without referring to a participant.'],
+  verb:['Die Verbformen bilden den verbalen Kern des Satzes. Zusammengehörige Teile können getrennt stehen.','Verb forms make up the verbal core. Related parts can be separated.'],
+  particle:['Der abgetrennte Zusatz gehört zum Verb.','The separated particle belongs to the verb.'],
+  agent:['Die von-Gruppe nennt im Passiv den Urheber des Geschehens.','The von phrase identifies the agent in the passive.'],
+  direction:['Das Verb bindet die ganze Präpositionalgruppe als Ziel ein. Der Kasus innerhalb der Gruppe hängt von der Präposition ab.','The verb selects the entire phrase as a destination. The preposition governs the case inside it.'],
+  prep:['Das Verb verlangt in dieser Lesart eine bestimmte Präposition. Die ganze Gruppe ist das Objekt.','In this reading the verb selects a specific preposition. The whole phrase is the object.'],
+  pred:['Dieser Teil schreibt jemandem oder etwas eine Eigenschaft, eine Rolle oder einen Ort zu.','This expression assigns a property, role or location to a participant.'],
+  secondary:['Dieser Ausdruck beschreibt den Zustand einer beteiligten Person oder Sache während des Geschehens.','This expression describes the state of a participant during the event.'],
+  judge:['Der Dativ bezeichnet die Person, aus deren Sicht etwas beurteilt wird.','The dative expresses whose perspective supplies the judgement.'],
+  fragment:['Für diese Wortgruppe fehlt der Satzkontext zur Bestimmung ihrer Funktion.','This phrase lacks the sentence context needed to determine its function.'],
+  open:['Diese Analyse erlaubt hier keine sichere schulgrammatische Zuordnung.','This analysis does not support a reliable school label here.']
+ };
+ if(notes[u.role])return L(...notes[u.role]);
+ if(['acc','dat','gen'].includes(u.role))return L('Die Nominalgruppe ergänzt das Verb. Ihr Kasus unterscheidet die Objektart.','The noun phrase complements the verb. Its case distinguishes the object type.');
+ if(u.role.endsWith('Clause'))return L('Der ganze Nebensatz übernimmt eine Funktion im übergeordneten Satz. Seine innere Gliederung steht weiter unten.','This entire clause has a function in the larger sentence. See below for its internal structure.');
+ if(u.slot==='mod')return L('Die Angabe beschreibt die Umstände des Geschehens genauer.','The modifier specifies the circumstances of the event.');
+ return '';
+}
+function showSchool(panel,row,side){
+ const model=schoolModel(row.tree,meaningOf(row));
+ const area=document.createElement('div');area.className='school';panel.append(area);
+ const title=role=>L(...schoolRoles[role].slice(0,2));
+ const buttons=[];
+ for(const part of model){
+  const block=document.createElement('section');area.append(block);
+  const heading=part.depth?title(part.kind):L('Satzglieder und Prädikat','Constituents and predicate');
+  block.innerHTML='<h3>'+esc(heading)+'</h3><div class="school-line"></div>';
+  const line=block.lastChild;
+  for(const u of part.units){
+   const button=document.createElement('button'),q=schoolQuestion(u);
+   button.className='school-unit sc-'+schoolRoles[u.role][3];
+   button.innerHTML='<strong>'+esc(u.text)+'</strong><span>'+esc(title(u.role))+'</span>'+(q?'<small lang="de">'+esc(q)+'</small>':'');
+   line.append(button);buttons.push({button,u});
+  }
+  for(const {link} of part.links){
+   const bar=document.createElement('div');bar.className='school-link';
+   const bracket=['bracket','particle'].includes(link.kind);
+   const english={fronting:'Fronting',sharedVerb:'Shared verb',subjectGap:'Shared subject',sharedObject:'Shared object',verbGap:'Understood verb',auxGap:'Understood auxiliary',perfectGap:'Understood verb group',split:'Discontinuous constituents'};
+   bar.innerHTML='<b>'+esc(bracket?L('Satzklammer','Verb bracket'):L(link.label,english[link.kind]||link.label))+'</b><span>'+esc(link.pair)+'</span>';
+   block.append(bar);
+  }
+ }
+ const detail=document.createElement('div');detail.className='school-detail';
+ detail.setAttribute('aria-live','polite');
+ area.append(detail);
+ for(const {button,u} of buttons)button.onclick=()=>{
+  for(const item of buttons)item.button.setAttribute('aria-pressed',String(item.button===button));
+  const attrs=u.attributes.map(x=>{
+   const kind=model.find(part=>part.root===x)?.kind||
+    (x.label==='PP'&&x.children[0]?.rule==='als_sprep-kokom'?'comparison':x.label.startsWith('NP-gen')?'genAttribute':x.label.startsWith('NP')||x.rule==='quoted-title'?'apposition':'attribute');
+   return '<p>'+title(kind)+' · '+esc(words(x))+'</p>';
+  }).join('');
+  // Multi-stem compounds can repeat the same surface span in GG.
+  const lexical=schoolWords(u.n).filter((x,i,all)=>!i||!x.span||x.span!==all[i-1].span||x.type!==all[i-1].type).map(x=>'<span><b>'+esc(x.word)+'</b> '+esc(x.type)+'</span>').join('');
+  const evidence=[u.proof.rule,u.n.label+' · '+u.n.rule,...new Set(u.rels.filter(r=>r.pos!=='q').map(r=>r.name))].join(' · ');
+  detail.innerHTML='<h4>'+esc(u.text)+' · '+esc(title(u.role))+'</h4><div>'+esc(schoolForm(u))+'</div><p>'+esc(schoolNote(u))+'</p>'+attrs+
+   '<div class="school-words">'+lexical+'</div><details><summary>'+L('Grammatischer Nachweis','Grammar evidence')+'</summary><code>'+esc(evidence)+'</code><button>'+L('Merkmale der Phrase','Phrase features')+'</button></details>';
+  detail.querySelector('button').onclick=()=>inspect(side,{node:u.n,chain:[u.n]});
+  if(button.matches(':focus')&&detail.getBoundingClientRect().top>area.getBoundingClientRect().bottom-90)detail.scrollIntoView({block:'nearest'});
+ };
+ buttons[0]?.button.click();
+ area.scrollTop=0;
+}

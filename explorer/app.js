@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 const esc = x => String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons = {
+ school:'M3 4h18v11H3zM7 9h3m3 0h4M12 15v5m-4 0h8',
  dependency:'M4 9v4a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5V9M7 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M23 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2M12 17h.01',
  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',close:'M6 6l12 12M18 6 6 18',
@@ -395,11 +396,12 @@ function render(){
   }
   const r=rows[ranks[side]];
   if(view==='tree')panes.push(createPane(panel,r,side));
+  else if(view==='school')showSchool(panel,r,side);
   else textPanel(panel,r);
  });
  const same=comparing&&rows[ranks[0]].group===rows[ranks[1]].group;
  $('diff').textContent=comparing?(same?'Gleiche MRS-Struktur':'Unterschiedliche MRS'):'';
- $('foot').innerHTML=view==='tree'?(comparing?
+ $('foot').innerHTML=view==='school'?L('Satzteil auswählen · Fragen sind Hinweise zur gewählten Lesart.','Select a phrase · German questions are clues for the selected reading.'):view==='tree'?(comparing?
   '<span><i class="dot" style="background:#5554e8"></i>Nur A</span><span><i class="dot" style="background:#dd782a"></i>Nur B</span><span>Gemeinsame Regeln in Grau</span>':
   treeLegend(panes[0].nodes))+
   '<span class="hint">Wort · Lexikoneintrag &nbsp; Knoten · Merkmale &nbsp; ⊖ · Phrase einklappen</span>':
@@ -1124,7 +1126,7 @@ async function inspect(side,t,pos=0){
  const rank=ranks[side]+1,r=rows[rank-1],n=t.chain[pos];
  const request=++currentDetail, d=$('detail');
  const p=panes[side];
- $('drawer').classList.toggle('left',window.innerWidth>980&&p.stage.getBoundingClientRect().left+p.x+t.x*p.scale>window.innerWidth/2);
+ $('drawer').classList.toggle('left',p&&window.innerWidth>980&&p.stage.getBoundingClientRect().left+p.x+t.x*p.scale>window.innerWidth/2);
  $('drawer').hidden=false;d.scrollTop=0;
  const other=comparing&&structure(rows[ranks[1-side]]);
  d.innerHTML='<div class="detail-intro"><h2>'+esc(words(t.node))+'</h2><div class="meta">'+(n.word?'Lexikoneintrag · ':'')+'Analyse '+rank+' · <span tabindex="0" data-label="'+esc(n.label)+'">'+esc(n.label)+'</span> · <span tabindex="0" data-term="edge">Kante '+n.id+'</span> · <span tabindex="0" data-term="score">Score '+n.score.toFixed(3)+'</span></div><div class="detail-controls">'+
@@ -1165,6 +1167,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Gib einen deutschen Satz ein und drücke <b>Enter</b>. ACE läuft auf diesem Mac. Ein neuer Satz ersetzt das aktuelle Ergebnis.</p>
 <p><b>DE / CH</b> · DE sucht „weiß“ und „Straße“ in der üblichen Schreibweise. CH sucht auch bei „weiss“ und „Strasse“ nach den Einträgen mit ß. Die Sprache der Oberfläche bleibt gleich.</p>
 <p><b>Aa</b> · Die Grammatik beachtet beim Start die Groß- und Kleinschreibung. In „Lest das mal!“ ist „mal“ eine Partikel, in „Lest das Mal!“ ein Substantiv. Mit Aa wechselst du den Modus und analysierst den Satz erneut. Die Zeichensetzung bleibt in beiden Modi verbindlich.</p>
+<p><b>Satzglieder</b> · Wähle einen Satzteil für Wortarten, Gruppenform und Funktion. Die Fragen dienen als Orientierung. Unter „Grammatischer Nachweis“ findest du die zugrunde liegende Regel und die Merkmale der Phrase. Vergleiche beide Lesarten von „Der Mann sieht die Frau mit dem Fernglas.“</p>
 <p><b>Literatur</b> · Wähle im Syntaxbaum „Literatur“ und klicke in der Satzzeile auf eine markierte Stelle. Über „Alle Phänomene“ kannst du die Markierungen auf ein Thema eingrenzen. Die Quellen beschreiben das Phänomen und können andere Analysen vertreten. Erst ein Klick auf den Titel öffnet die externe Publikation oder die Verlagsseite.</p>
 <p><b>Bezüge</b> · Rosa verbindet gemeinsam genutzte Satzteile. Eine gestrichelte orange Linie endet dort, wo ein Verb mitverstanden wird. Violett verbindet die Teile eines trennbaren Verbs wie „sah … ein“. Blau markiert die Verbklammer, etwa „hast … gesagt“. Die gestrichelte grüne Linie führt von einem vorangestellten Ausdruck zu seinem Verb. Zeige auf den Bogen oder tippe ihn an, um die Begründung zu lesen. Der Schalter erscheint bei passenden Analysen.</p>
 <p><b>Syntaxbaum</b> · Mit − und + klappst du Phrasen zu und auf. Ein Klick auf eine Wortform öffnet direkt den Lexikoneintrag dieser Analyse. Ein Klick auf den Knoten zeigt seine Merkmale. „Kompakt“ fasst Regeln mit nur einer Tochter zusammen. Im Merkmalsfenster kannst du jede dieser Regeln einzeln wählen. Die Farbe folgt der Kategorie vor dem Schrägstrich. EPS ist eine leere Verbposition und deshalb violett.</p>
@@ -1184,6 +1187,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p>Enter a German sentence and press <b>Enter</b>. ACE runs on this Mac. A new sentence replaces the current result.</p>
 <p><b>DE / CH</b> · DE looks up “weiß” and “Straße” as written. CH also looks up the entries with ß when you enter “weiss” and “Strasse”. The interface language stays the same.</p>
 <p><b>Aa</b> · The grammar checks capitalization by default. In “Lest das mal!” the word “mal” is a particle. In “Lest das Mal!” it is a noun. Select Aa to switch modes and analyze the sentence again. Both modes enforce punctuation.</p>
+<p><b>Constituents</b> · Choose a phrase to see word classes, phrase form and function. The German questions are clues. Open “Grammar evidence” to inspect the rule and phrase features. Compare the two readings of “Der Mann sieht die Frau mit dem Fernglas.”</p>
 <p><b>Literature</b> · Enable Literature in the tree view and select a highlighted word in the sentence. Use “All phenomena” to focus on one topic. Papers discuss the phenomenon and may propose different analyses. Select a title to open the paper or publisher’s page.</p>
 <p><b>Links</b> · Pink marks shared material. A dashed orange line ends where a verb is understood. Purple connects the parts of a separable verb such as “sah … ein”. Blue marks a verb bracket such as “hast … gesagt”. A dashed green line connects a fronted expression to its verb. Hover over or tap a link to see the evidence. The toggle appears for readings with links.</p>
 <p><b>Syntax tree</b> · Use − and + to collapse and expand phrases. Select a word to open its lexical entry, or a node to see its features. Compact mode groups rules with a single child. Choose each rule separately in the feature panel. Color follows the category before the slash. EPS is an empty verb position, so it is purple.</p>
@@ -1252,7 +1256,7 @@ for(const text of examples){
 }
 document.addEventListener('click',e=>{
  if(!e.target.closest('#examples,#samples'))$('samples').hidden=true;
- if(!e.composedPath().includes($('drawer'))&&!e.target.closest('.node,.lexeme,dialog,.languages'))closeDetail();
+ if(!e.composedPath().includes($('drawer'))&&!e.target.closest('.node,.lexeme,dialog,.languages,.school-detail button'))closeDetail();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDetail();$('samples').hidden=true}});
 $('compare').onclick=()=>{comparing=!comparing;folds.forEach(f=>f.clear());render()};
@@ -1264,9 +1268,11 @@ $('minus').onclick=()=>panes.forEach(p=>zoomAt(p,p.scale/1.25));
 $('zoom').onclick=()=>panes.forEach(p=>zoomAt(p,1));
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
  view=b.dataset.view;
+ try{localStorage.setItem('ace.school',String(view==='school'))}catch{}
  document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el===b));
  render();
 });
+try{if(localStorage.getItem('ace.school')==='true')document.querySelector('[data-view="school"]').click()}catch{}
 document.querySelector('form').onsubmit=e=>{e.preventDefault();analyze()};
 for(const button of spellingButtons)button.onclick=()=>{
  if(spelling===button.textContent||busy)return;

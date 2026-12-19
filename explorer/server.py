@@ -32,6 +32,7 @@ PORT = 8765
 IDENTITY = b'ACE Explorer / 1'
 LOCK = threading.Lock()
 STATIC = {'/LICENSE.GG': ('../apple-silicon/LICENSE.GG', 'text/plain'),
+          '/school.js': ('school.js', 'text/javascript'),
           '/semantics.js': ('semantics.js', 'text/javascript'),
           '/glossary.js': ('glossary.js', 'text/javascript'),
           '/language.js': ('language.js', 'text/javascript'),

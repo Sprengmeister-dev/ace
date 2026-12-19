@@ -89,6 +89,8 @@ See the [ACE license](LICENSE) and the separate [GG license](apple-silicon/LICEN
 
 ## ACE Explorer
 
+Choose **Satzglieder / Constituents** for a school grammar view of the selected reading. Select a phrase to see word classes, form, function and grammar evidence. Try comparing the two readings of *Der Mann sieht die Frau mit dem Fernglas.* See the [German teaching notes and regression checks](explorer/satzglieder.md).
+
 With a GG checkout that includes the Wiktionary import, the server reads
 `build/wiktionary-senses.tsv` or `build/gg/wiktionary-senses.tsv`. Keep
 the file from the same grammar build as `gg.dat`. Only glosses for the
