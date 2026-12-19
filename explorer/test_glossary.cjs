@@ -11,6 +11,23 @@ for(const file of ['language.js','glossary.js']){
 for(const language of ['de','en']){
  vm.runInContext('language="'+language+'"',context);
  const en=language==='en';
+ const hint=context.ruleHint;
+ assert.match(hint('nx-umlaut_sg_infl_rule'),en?/unchanged.*singular.*Bücher/:/Singular.*unverändert.*Bücher/);
+ assert.match(hint('nx-g-es_infl_rule'),en?/-es.*genitive singular.*Buches/:/Genitiv Singular.*-es.*Buches/);
+ assert.match(hint('ax-er_infl_rule'),en?/agreement ending/:/Beugungsendung/);
+ assert.match(hint('ax-comp_infl_rule'),en?/comparative/:/Komparativ/);
+ assert.match(hint('VX-PRES-IND-SG-3-irr_infl_rule'),/er sieht/);
+ assert.match(hint('zurueck_part_infl_rule'),/zurück/);
+ assert.match(hint('an-vc_part_infl_rule'),en?/“an”.*verbal complement/:/„an“.*verbale Ergänzung/);
+ assert.match(hint('eps-vcomp-3'),en?/position 3/:/Stelle 3/);
+ assert.match(hint('eps-vcomp-1-nosubj'),en?/dative complement/:/Dativergänzung/);
+ assert.match(hint('coord-ellipsis'),en?/each subject/:/Jedes Subjekt/);
+ assert.match(hint('punct_comma_orule'),en?/preceding word/:/vorangehende Wort/);
+ assert.match(hint('1000-card_infl_rule'),/zweitausend/);
+ assert.match(hint('2-card_infl_rule'),/100 \+ 2 = 102/);
+ assert.match(context.typeHint('imperative'),/sieh/);
+ assert.match(hint('imperative'),en?/command/:/Aufforderung/);
+ assert.ok(context.treeDefinition('VP',undefined,'h-comp',false)[1].includes(hint('h-comp')));
  for(const key of ['--BARE-LOAD','--DIRECT-PNC','--LOAD-EDGE','--GEN-MOD','--BASE-AGR','--ABSTRACT-MOD','--PP-EXTRA','--NP-EDGE','--PP-SITE','--PP-JUNCTION','--LOCAL-SITE','--PP-NONLOCAL','--ASK','--ASK-TARGET','--ASK-CONTENT','--ASK-REL','--AMOUNT-MOD','--CLAIM','--OCCURRENCE','--DASS-HOST','--DASS-ADJ','--DASS-REQ','--DASS-CUE','--V-INITIAL','--DIRECT-CP','--AGENT','--PARTICLE','--ACT','--NOUN','--MATRIX','--SIDE','--GF-CONTRAST','--FREE-OBJECT','--ORDER','--TARGET','--LEFT-SCOPE','--LEFT-PAIR','--LAST-SCOPE','--NAME-MOD','--PAIRING','--DAT-L','--DAT-R','--TAIL','--LOCAL-BINDER','--CASE-CUE','--WH-HOST','--WH-LINK','--OVERT-COMMA','--WH-ARG','--MIXED','--SUBJ-L','--SUBJ-R','--OBJ-L','--OBJ-R','--VERB-L','--VERB-R','--CONNECTIVE','--PARALLEL','--SECOND-ACTOR','--SECOND-THEME','--TOPICS','--BINDER-PNG','--SOURCE','--MOTION-RESULT','--COURSE','--ADJ-N-GENDER','--BARE-SG-GENDER','--COMPARISON','--SUBJECT-ONLY','--NN-SITE','--ADDRESS','--AGR-IMP','--AGR-REF','--TIME-PRED','--TIME-FRONT','--POST-TIME','--POST-CLASS','--LOCAL-HOST','--ADJ-PRD','--VERBAL-PRD','--NONSGF-TPC']){
   assert.ok(context.feature(key)?.length>30,key);
  }

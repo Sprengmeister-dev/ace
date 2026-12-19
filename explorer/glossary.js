@@ -862,6 +862,9 @@ function typeHint(t){
  if(/^(nom|acc|gen|dat)(-(nom|acc|gen|dat))*-val$/.test(t))return t.slice(0,-4).split('-').map(k=>agreement(k[0]+'-list').split(' · ')[1]).join(L(' oder ',' or '));
  if(name==='nonlocal')return feature('NONLOC');
  if(feature(name)&&name!=='+')return feature(name);
+ // A value such as "imperative" can also name a rule in the tree.
+ const operation=specificRule(t);
+ if(operation)return operation;
  if(/-cons\*$/.test(t))return atomic('*cons*');
  if(/-list\*?$/.test(t))return atomic('*list*');
  if(/-rule(-type)?$|_rule$|lrule|inflr/.test(t))return ruleHint(t);
@@ -891,7 +894,588 @@ function unitsFor(t){
  const names={noun:L('Nomen','noun'),verb:L('Verb','verb'),adj:L('Adjektiv','adjective'),adv:L('Adverb','adverb'),prep:L('Präposition','preposition'),preposition:L('Präposition','preposition'),det:L('Artikel','determiner'),determiner:L('Artikel','determiner'),pron:L('Pronomen','pronoun'),pronoun:L('Pronomen','pronoun'),complementizer:L('Satzeinleiter','clause introducer'),participle:L('Partizip','participle'),aux:L('Hilfsverb','auxiliary'),ppp:L('Partizip II','past participle'),pers:L('persönlich','personal'),poss:L('besitzanzeigend','possessive'),trans:L('mit Objekt','transitive'),intrans:L('ohne direktes Objekt','intransitive'),saturated:L('Ergänzungen vollständig','all complements supplied'),fin:L('gebeugt','finite'),nonfin:L('ungebeugt','non-finite'),eps:L('leere Stelle','empty position'),rel:L('Relativbezug','relative reference'),prd:L('prädikativ','predicative'),count:L('zählbar','countable'),copula:L('Verbindung mit „sein“','link with “sein”'),plural:L('Mehrzahl','plural')};
  return t.replace('non-fin','nonfin').replace('non-prd','').split(/[-_]/).map(k=>names[k]).filter(Boolean).join(' · ');
 }
+// Describe the operation of one GG rule, even when several apply to one word.
+// Keys for inflection omit the common _infl_rule suffix. Keep syncretic
+// forms ambiguous until the surrounding phrase supplies the missing features.
+const ruleText=glossary(`
+nx-umlaut_sg|Im Singular bleibt der Stamm unverändert. Bei „Buch“ bleibt das u erhalten. Erst im Plural „Bücher“ wird daraus ü. Die Endung folgt in einem eigenen Schritt.|Keeps the stem unchanged in the singular. “Buch” keeps its u, while the plural “Bücher” has ü. A separate step handles the ending.
+nx-umlaut|Bildet den Pluralstamm mit Umlaut, etwa „Buch“ → „Büch-“ oder „Apfel“ → „Äpfel“. Eine etwaige Endung kommt danach.|Changes the stem vowel for the plural, as in “Buch” → “Büch-” or “Apfel” → “Äpfel”. Any ending comes next.
+nx-g-es|Hängt im Genitiv Singular „-es“ an den Stamm an. Aus „Buch“ wird „Buches“ wie in „der Titel des Buches“.|Adds “-es” to form the genitive singular. “Buch” becomes “Buches”, as in “der Titel des Buches” (the title of the book).
+nx-g-s|Bildet den Genitiv Singular mit „-s“, etwa „des Vaters“. Bei manchen Stämmen ändert sich dabei auch die Schreibung.|Forms the genitive singular with “-s”, as in “des Vaters”. Some stems also change spelling.
+nx-nda-s|Der Singular hat hier keine zusätzliche Endung. „Buch“ passt zu „das Buch“ im Nominativ oder Akkusativ und zu „dem Buch“ im Dativ.|The singular takes no extra ending. “Buch” fits nominative or accusative “das Buch” and dative “dem Buch”.
+nx-nda-s+nga-p|Die endungslose Form kann Singular oder Plural sein, etwa „Lehrer“. Ausgeschlossen sind hier Genitiv Singular und Dativ Plural.|The form without an ending can be singular or plural, as in “Lehrer”. This rule excludes genitive singular and dative plural.
+nx-n-s|Ein schwach gebeugtes männliches Nomen bleibt im Nominativ Singular ohne Endung, wie in „der Student“.|Leaves a weak masculine noun unmarked in the nominative singular, as in “der Student”.
+nx-n-s_ns|Der Nominativ Singular behält das letzte „e“, etwa „der Name“. In anderen Fällen steht „Namen“ oder „Namens“.|Keeps final “e” in the nominative singular, as in “der Name”. Other cases use “Namen” or “Namens”.
+nx-da-s_ns|Ergänzt „-n“ für Dativ oder Akkusativ Singular, etwa „dem Namen“ oder „den Namen“.|Adds “-n” for the dative or accusative singular, as in “dem Namen” or “den Namen”.
+nx-g-s_ns|Ergänzt „-ns“ für den Genitiv Singular, etwa „Name“ → „des Namens“.|Adds “-ns” for the genitive singular, as in “Name” → “des Namens”.
+nx-c-s|Das weibliche Nomen bleibt im Singular in allen vier Fällen gleich, etwa „Frau“ in „die Frau“ und „der Frau“.|The feminine noun has the same form in all four singular cases, as in “die Frau” and “der Frau”.
+nx-c-s+nga-p|Beim weiblichen Nomen bleibt die Form im ganzen Singular und im Plural ausserhalb des Dativs gleich. Der Kontext klärt die Zahl.|The feminine noun has the same form throughout the singular and in the plural except for the dative. Context determines the number.
+nx-nga-p_e|Bildet den Plural auf „-e“, etwa „Tage“. Diese Form passt zum Nominativ, Genitiv und Akkusativ. Der Dativ lautet „Tagen“.|Forms the plural in “-e”, as in “Tage”. This covers the nominative, genitive and accusative. The dative is “Tagen”.
+nx-nga-p_er|Bildet den Plural auf „-er“, etwa „Büch-“ → „Bücher“. Der Umlaut entsteht separat. Der Dativ „Büchern“ hat eine eigene Regel.|Forms a plural in “-er”, as in “Büch-” → “Bücher”. The vowel change and the dative “Büchern” have separate rules.
+nx-d-e|Bildet den heute seltenen Dativ Singular auf „-e“, wie in „im Hause“ oder „am Tage“.|Forms the traditional dative singular in “-e”, as in “im Hause” or “am Tage”.
+nx-g-s+c-p|Die Endung „-s“ kann Genitiv Singular oder Plural anzeigen. Vergleiche „des Autos“ und „die Autos“.|The ending “-s” can mark the genitive singular or a plural, as in “des Autos” and “die Autos”.
+nx-c-p_s|Das weibliche Nomen bildet den Plural in allen Fällen mit „-s“, etwa „die Kameras“ und „mit den Kameras“.|Forms the plural of a feminine noun with “-s” in every case, as in “die Kameras” and “mit den Kameras”.
+nx-gda-s+c-p|Schwache Beugung mit „-n“ oder „-en“. „Studenten“ passt zu allen Pluralformen und im Singular zu „des“, „dem“ oder „den Studenten“.|Weak declension in “-n” or “-en”. “Studenten” covers every plural case and the singular after “des”, “dem” or “den”.
+nx-d-p|Bildet den Dativ Plural auf „-en“, etwa „mit den Tagen“. In den anderen Fällen endet dieser Plural auf „-e“.|Forms the dative plural in “-en”, as in “mit den Tagen”. The other plural cases end in “-e”.
+nx-d-p_ern|Bildet den Dativ Plural auf „-ern“. Zum Plural auf „-er“ kommt das Dativ-n, etwa „mit den Kindern“.|Forms the dative plural in “-ern”. Plural “-er” combines with the dative “-n”, as in “mit den Kindern”.
+nx-d-p_en_2|Beim sonst endungslosen Plural kommt im Dativ ein „-n“ hinzu, etwa „den Lehrern“. Ein vorhandenes „-n“ genügt wie in „den Wagen“.|Adds dative “-n” to an otherwise unmarked plural, as in “den Lehrern”. An existing “-n” suffices, as in “den Wagen”.
+nx-c-p_en|Bildet den Plural auf „-n“ oder „-en“ für alle vier Fälle. „Frauen“ bleibt auch im Dativ „Frauen“.|Forms the plural in “-n” or “-en” for all four cases. “Frauen” remains “Frauen” in the dative.
+nx-inv|Verwendet eine fest eingetragene unveränderte Form wie „Ostern“ im Nominativ, Dativ oder Akkusativ.|Uses a listed invariant form such as “Ostern” in the nominative, dative or accusative.
+nx-generic|Übernimmt die Schreibform eines generischen Nomens. Kasus und Zahl bleiben zunächst offen.|Keeps a generic noun’s surface form. Case and number are initially open.
+nx-hyphen|Übernimmt die vollständige Form eines Bindestrichworts samt den im Lexikon angegebenen Beugungsmerkmalen.|Keeps the full form of a hyphenated word and its inflectional features from the lexicon.
+nx-ismen|Ersetzt im Plural „-ismus“ durch „-ismen“, etwa „Mechanismus“ → „Mechanismen“.|Replaces “-ismus” with “-ismen” in the plural, as in “Mechanismus” → “Mechanismen”.
+nx-labor-s|Bildet den Plural „Labors“ mit „-s“. Diese Variante bleibt in allen vier Fällen gleich.|Forms the plural “Labors” in “-s”. This variant stays the same in all four cases.
+nx-redundant-dative|Erkennt eine überzählige Silbe im Dativ Plural, etwa „Lehreren“ statt „Lehrern“. Die Prüfregel liefert keine gültige Wortform.|Detects an extra syllable in a dative plural, as in “Lehreren” for “Lehrern”. This diagnostic produces no valid word form.
+nx-short-dative|Erkennt eine für diese Pluralklasse zu kurze Dativform. Die Grammatik verwirft diese Prüfvariante vor dem Satzbau.|Detects a dative form that is too short for this plural class. This diagnostic is discarded before syntax.
+px-poss|Kennzeichnet Besitz durch ein angefügtes „-s“, wie in „Peters Buch“. Der Name übernimmt die Rolle eines Artikels.|Marks possession with “-s”, as in “Peters Buch”. The name fills the determiner position.
+px-poss_apostr|Kennzeichnet Besitz nach einem Zischlaut durch einen Apostroph, wie in „Hans’ Buch“.|Marks possession after a sibilant with an apostrophe, as in “Hans’ Buch”.
+ax-umlaut|Ändert den Stammvokal bei der Steigerung, etwa „alt“ → „ält-“ in „älter“.|Changes the stem vowel for comparison, as in “alt” → “ält-” in “älter”.
+ax-null|Lässt das Adjektiv ohne Fallendung stehen, etwa „schnell“ in „er ist schnell“ oder „er läuft schnell“.|Uses the adjective without a case ending, as in “er ist schnell” or “er läuft schnell”.
+ax-null-e|Liest eine eigens gespeicherte endungslose Adjektivform mit auslautendem „e“.|Reads a listed uninflected adjective form ending in “e”.
+ax-em|Gibt dem Adjektiv die Endung „-em“ für den Dativ Singular bei männlichen und sächlichen Nomen, etwa „mit gutem Grund“.|Adds “-em” for masculine or neuter dative singular, as in “mit gutem Grund”.
+ax-es|Verwendet „-es“ beim sächlichen Adjektiv im Nominativ oder Akkusativ Singular, etwa „ein gutes Buch“.|Uses “-es” for neuter nominative or accusative singular, as in “ein gutes Buch”.
+ax-er|„-er“ ist hier eine Beugungsendung wie in „guter Wein“. Sie stimmt das Adjektiv auf die Nominalgruppe ab.|Here “-er” is an agreement ending, as in “guter Wein”. It adapts the adjective to the noun phrase.
+ax-e|Ergänzt die Adjektivendung „-e“, etwa in „die gute Idee“. Artikel und Nomen grenzen die möglichen Fälle ein.|Adds the adjective ending “-e”, as in “die gute Idee”. The determiner and noun narrow down the possible cases.
+ax-en|Ergänzt die Adjektivendung „-en“, etwa in „den guten Wein“ oder „mit den guten Ideen“. Der Kontext klärt Fall und Zahl.|Adds the adjective ending “-en”, as in “den guten Wein” or “mit den guten Ideen”. Context determines case and number.
+ax-comp|Steigert das Adjektiv mit „-er“ zum Komparativ, etwa „schnell“ → „schneller“. Eine Fallendung kann noch folgen.|Forms the comparative with “-er”, as in “schnell” → “schneller”. A case ending can still follow.
+ax-super|Bildet mit „-st“ den Superlativstamm, etwa „schnellst-“ in „der schnellste Läufer“.|Forms the superlative stem with “-st”, as in “schnellst-” in “der schnellste Läufer”.
+ax-super-alternant|Bildet den Superlativstamm mit „-est“, etwa „breitest-“ in „die breiteste Stelle“.|Forms the superlative stem with “-est”, as in “breitest-” in “die breiteste Stelle”.
+ax-super-null|Ergänzt die Superlativform auf „-sten“ für den Gebrauch mit „am“, etwa „am schnellsten“.|Completes the superlative in “-sten” used with “am”, as in “am schnellsten”.
+dx-def-das|Bildet „das“ oder eine längere Form wie „dasselbe“ für ein sächliches Nomen im Nominativ oder Akkusativ Singular.|Forms “das” or a longer form such as “dasselbe” for neuter nominative or accusative singular.
+dx-def-des|Bildet „des“ oder „desselben“ für den Genitiv Singular bei männlichen und sächlichen Nomen, etwa „des Buches“.|Forms “des” or “desselben” for masculine or neuter genitive singular, as in “des Buches”.
+dx-def-der-x-e|Bildet „derjenige“ oder „derselbe“ im männlichen Nominativ Singular.|Forms “derjenige” or “derselbe” in the masculine nominative singular.
+dx-def-der-x-en|Bildet „derjenigen“ oder „derselben“, etwa im Dativ Singular „mit derselben Frau“ oder im Genitiv Plural „derjenigen Kinder“.|Forms “derjenigen” or “derselben”, as in dative singular “mit derselben Frau” or genitive plural “derjenigen Kinder”.
+dx-def-die-x-e|Bildet „diejenige“ oder „dieselbe“ im weiblichen Nominativ oder Akkusativ Singular.|Forms feminine singular “diejenige” or “dieselbe” in the nominative or accusative.
+dx-def-die-x-en|Bildet „diejenigen“ oder „dieselben“ im Nominativ oder Akkusativ Plural.|Forms plural “diejenigen” or “dieselben” in the nominative or accusative.
+dx-ein-null|Verwendet ein Artikelwort wie „ein“ oder „mein“ ohne Endung, etwa in „ein Mann“ oder „mein Buch“.|Uses a determiner such as “ein” or “mein” without an ending, as in “ein Mann” or “mein Buch”.
+dx-ein-es-agr-es1-type|Die Form auf „-es“ steht für ein sächliches Nomen im Nominativ oder Akkusativ Singular, etwa „Ich nehme eines“.|The form in “-es” stands for a neuter singular noun in the nominative or accusative, as in “Ich nehme eines”.
+dx-ein-es-agr-es2-type|Die Endung „-es“ zeigt hier den Genitiv Singular an, etwa in „eines Kindes“.|Here “-es” marks genitive singular, as in “eines Kindes”.
+dx-ein-er-agr-er1-type|„Einer“ oder „meiner“ vertritt ein männliches Nomen im Nominativ Singular, etwa „Einer fehlt“.|“Einer” or “meiner” replaces a masculine singular noun in the nominative, as in “Einer fehlt”.
+dx-ein-er-agr-er3-type|„-er“ passt zum Dativ oder Genitiv eines weiblichen Nomens und zum Genitiv Plural, etwa „einer Frau“ oder „meiner Kinder“.|“-er” fits feminine dative or genitive singular and genitive plural, as in “einer Frau” or “meiner Kinder”.
+dx-ein-es|Verwendet eine eingetragene Form der „ein“-Gruppe mit der Endung „-es“.|Uses a listed form of an “ein” determiner ending in “-es”.
+dx-def-er|Bildet „der“ oder Formen wie „dieser“. Sie passen unter anderem zu „der Mann“, „mit der Frau“ und „der Kinder“.|Forms “der” or similar forms such as “dieser”. Uses include “der Mann”, “mit der Frau” and “der Kinder”.
+dx-def-em|Bildet „dem“ oder „diesem“ für den männlichen oder sächlichen Dativ Singular.|Forms “dem” or “diesem” for masculine or neuter dative singular.
+dx-def-en|Bildet „den“ oder „diesen“, etwa im Akkusativ Singular „den Mann“ oder im Dativ Plural „den Kindern“.|Forms “den” or “diesen”, as in accusative singular “den Mann” or dative plural “den Kindern”.
+dx-def-e|Bildet „die“ oder „diese“ für den weiblichen Singular oder den Plural im Nominativ oder Akkusativ.|Forms “die” or “diese” for feminine singular or any plural in the nominative or accusative.
+dx-def-es|Bildet eine Form wie „dieses“, etwa in „dieses Buch“ oder „dieses Kindes“. Das Nomen hilft bei der Fallbestimmung.|Forms a determiner such as “dieses”, as in “dieses Buch” or “dieses Kindes”. The noun helps identify the case.
+dx-ein-e|Ergänzt „-e“ bei Artikelwörtern wie „eine“ oder „meine“, etwa in „eine Frau“ oder „meine Bücher“.|Adds “-e” to a determiner such as “eine” or “meine”, as in “eine Frau” or “meine Bücher”.
+dx-ein-en|Bildet „einen“ oder „meinen“, etwa in „einen Mann“ oder „mit meinen Freunden“.|Forms “einen” or “meinen”, as in “einen Mann” or “mit meinen Freunden”.
+dx-ein-em|Bildet den Dativ Singular eines Artikelworts auf „-em“, etwa „einem Mann“ oder „meinem Kind“.|Forms the dative singular of an “ein” determiner with “-em”, as in “einem Mann” or “meinem Kind”.
+vx-ge_prefix|Stellt dem Partizipstamm „ge-“ voran, wie in „ge-macht“. Bei „aufgemacht“ steht die Verbpartikel davor.|Prefixes the participle stem with “ge-”, as in “ge-macht”. In “aufgemacht” the particle comes first.
+vx-zu_prefix|Fügt „zu“ direkt vor dem Verbstamm ein, etwa in „auf-zu-stehen“.|Inserts “zu” immediately before the verb stem, as in “auf-zu-stehen”.
+vx-sup-zu_suffix|Bildet die Infinitivendung für eine Form mit „zu“, etwa das „-en“ in „aufzustehen“.|Forms the infinitive ending for a form with “zu”, as in “-en” in “aufzustehen”.
+vx-sup-bare_suffix|Bildet den Infinitiv ohne „zu“, etwa „schlafen“ in „er will schlafen“. Auch „das Schlafen“ baut auf dieser Form auf.|Forms the bare infinitive, as in “schlafen” in “er will schlafen”. This form also underlies “das Schlafen”.
+vx-sup-perf_suffix|Bildet die Endung „-t“ oder „-et“ des regelmässigen Partizips II, etwa in „gemacht“ oder „gearbeitet“.|Forms the regular past participle ending “-t” or “-et”, as in “gemacht” or “gearbeitet”.
+vx-sup-perf-irr|Verwendet die gespeicherte unregelmässige Form des Partizips II, etwa „lesen“ → „gelesen“.|Uses the stored irregular past participle, as in “lesen” → “gelesen”.
+vx-aux-sup-perf-irr|Verwendet die gespeicherte Partizipform eines Hilfsverbs, etwa „gewesen“.|Uses a stored past participle of an auxiliary, such as “gewesen”.
+vx-ersatz-sup-perf-irr|Im Perfekt übernimmt der Infinitiv die Aufgabe des Partizips, wie „müssen“ in „Er hat gehen müssen“.|An infinitive replaces the expected past participle, as in “müssen” in “Er hat gehen müssen”.
+vx-colon-irr|Der Doppelpunkt übernimmt hier die Funktion eines einleitenden Verbs vor einer Äusserung.|Here the colon fills the role of a reporting verb before an utterance.
+vx-pres-sg-imp-2-base_suffix|Verwendet den blossen Verbstamm als Imperativ für „du“, etwa „Komm!“.|Uses the bare stem as a singular command addressed to “du”, as in “Komm!”.
+vx-pres-sg-imp-2_suffix|Bildet den Imperativ für „du“ mit der möglichen Endung „-e“, etwa „Komme!“.|Forms a singular command addressed to “du” with possible final “-e”, as in “Komme!”.
+vx-pres-ind-sg-2-3-pl-2_suffix|Die Präsensform passt zu „du“, „er/sie/es“ und „ihr“, etwa „du reist“, „er reist“, „ihr reist“.|The same present indicative form fits “du”, “er/sie/es” and “ihr”, as in “du reist”, “er reist”, “ihr reist”.
+vx-pres-ind-sg-3-pl-2_suffix|Im Präsens teilen sich die dritte Person Singular und die zweite Person Plural die Form auf „-t“, etwa „er macht“ und „ihr macht“.|In the present indicative, third person singular and second person plural share the “-t” form, as in “er macht” and “ihr macht”.
+rp-pron-slash|Der Verweis und die Präposition stehen getrennt, etwa in „Da kann ich nichts für“.|The pointing element and preposition occur separately, as in “Da kann ich nichts für”.
+rp-pron-full|Verbindet „da“ mit einer Präposition, etwa „damit“ oder vor einem Vokal „darauf“.|Combines “da” with a preposition, as in “damit” or “darauf” before a vowel.
+rp-hier-pron-full|Bildet einen Verweis mit „hier“ und einer Präposition, etwa „hiermit“.|Combines “hier” with a preposition to form a reference such as “hiermit”.
+rp-pron-full-short-colloq|Bildet die kurze umgangssprachliche Form, etwa „drauf“ für „darauf“.|Forms the short colloquial variant, as in “drauf” for “darauf”.
+rp-pron-full-long-colloq|Erkennt eine umgangssprachliche Langform wie „dadrauf“ für „darauf“.|Recognises an extended colloquial form such as “dadrauf” for “darauf”.
+old2new_pre_prefix|Ordnet die ältere Vorsilbe „miß-“ der heutigen Schreibung „miss-“ zu.|Matches the older prefix “miß-” to modern “miss-”.
+old2new_pre|Verknüpft Schreibweisen mit „ph“ und „f“ vor der Flexion.|Matches “ph” and “f” spellings before inflection.
+old2new_sign|Erkennt eine Schreibvariante des Worts mit „ß“ oder „ph“ für „ss“ oder „f“.|Recognises a word variant with “ß” or “ph” for “ss” or “f”.
+old2new_post|Erkennt nach der Beugung die ältere Schreibung mit „ß“, etwa „mußte“ für „musste“.|Recognises older “ß” spelling after inflection, as in “mußte” for “musste”.
+cardinal|Liest eine gespeicherte Zahlform als Mengenangabe.|Reads a listed numeral as a quantity.
+card|Eine Grundzahl gibt an, wie viele Dinge gemeint sind.|A cardinal numeral states how many items are meant.
+ord|Bildet aus der Grundzahl den Stamm einer Ordnungszahl wie „dritt-“ in „der dritte“.|Derives an ordinal stem from a cardinal, as in “dritt-” in “der dritte”.
+punct_period_orule|Der Punkt am letzten Wort schliesst eine Aussage ab.|The final full stop closes a statement.
+punct_comma_orule|Bindet das Komma an das vorangehende Wort. Die umgebende Konstruktion prüft, ob hier ein Komma stehen darf.|Attaches the comma to the preceding word. The surrounding construction checks whether it is allowed here.
+punct_semicol_orule|Das Semikolon markiert die Grenze zwischen zwei zusammengehörigen Teilen.|The semicolon marks a boundary between related parts.
+punct_emoticon_orule|Ein Smiley am letzten Wort übernimmt hier die Funktion eines Schlusspunkts.|A smiley on the last word acts as a full stop here.
+init_punct_qmark_orule|Das erste Fragezeichen markiert die Äusserung als Frage.|The first question mark marks the utterance as a question.
+recurs_punct_qmark_orule|Ergänzt ein weiteres Fragezeichen in einer Folge von Schlusszeichen, etwa „??“.|Adds another question mark to a sequence of final marks, as in “??”.
+init_punct_excl_orule|Das erste Ausrufezeichen markiert den nachdrücklichen Abschluss der Äusserung.|The first exclamation mark signals an emphatic end to the utterance.
+recurs_punct_excl_orule|Ergänzt ein weiteres Ausrufezeichen in einer Folge von Schlusszeichen, etwa „?!“.|Adds an exclamation mark to a sequence of final marks, as in “?!”.
+punct_lparen_orule|Die öffnende Klammer am Wortanfang beginnt einen Einschub.|An opening parenthesis at the start of a word begins an aside.
+punct_rparen_orule|Die schliessende Klammer beendet einen Einschub mit Aussagecharakter.|The closing parenthesis ends a parenthetical statement.
+punct_rparen_comma_orule|Das Komma nach dem schliessenden Gedankenstrich gehört zum umgebenden Satz.|The comma after the closing dash belongs to the surrounding sentence.
+punct_question_rparen_orule|Das Fragezeichen vor „)“ macht den Einschub zur Frage. Der umgebende Satz behält seine eigene Satzart.|The question mark before “)” marks the aside as a question. The surrounding clause keeps its own force.
+punct_exclamation_rparen_orule|Das Ausrufezeichen vor „)“ gehört zum Einschub. Es schliesst den umgebenden Satz nicht ab.|The exclamation mark before “)” belongs to the aside and does not end the surrounding sentence.
+punct_right_hyphen_no-s_orule|Markiert den rechten Wortrand mit einem Bindestrich ohne zusätzliches Fugen-s.|Marks the right edge of a word with a hyphen without adding a linking “s”.
+punct_right_hyphen_s_orule|Setzt vor den abschliessenden Bindestrich ein Fugen-s, etwa in „Arbeits-“.|Adds a linking “s” before a trailing hyphen, as in “Arbeits-”.
+punct_left_hyphen_orule|Der Bindestrich vor dem Wort zeigt den Anschluss an einen vorausgehenden Wortteil.|A leading hyphen signals a link to an earlier word part.
+convert-intransitive|Macht aus einem Verb ohne Objekt ein sächliches Nomen für den Vorgang, etwa „schlafen“ → „das Schlafen“.|Turns a verb without an object into a neuter noun denoting the event, as in “schlafen” → “das Schlafen”.
+convert-transitive|Macht aus einem Verb mit Akkusativobjekt ein Nomen. Das Objekt kann nun im Genitiv stehen, etwa „das Lesen des Buches“.|Turns a transitive verb into a noun. Its object can now appear in the genitive, as in “das Lesen des Buches”.
+convert-pp|Das Verb wird zum Nomen und behält seine Präpositionalergänzung, etwa „warten auf“ → „das Warten auf den Bus“.|The verb becomes a noun and keeps its prepositional complement, as in “warten auf” → “das Warten auf den Bus”.
+convert-reflexive-object|Das reflexive Verb wird ohne eigenes „Sich-“ zum Nomen. Ein Objekt kann als Genitiv folgen.|Nominalises a reflexive verb without a separate “Sich-”. An object can follow in the genitive.
+convert-reflexive|Bindet das vom Verb verlangte „sich“ in das Nomen ein, etwa „das Sichausruhen“.|Incorporates a required reflexive into the noun, as in “das Sichausruhen”.
+convert-reflexive-pp|Bildet ein Nomen mit „Sich-“. Worauf sich der Vorgang bezieht, bleibt in dieser Lesart unausgesprochen.|Forms a noun with “Sich-”. The prepositional argument remains implicit in this reading.
+convert-sich-selected-pp|Das Nomen behält „sich“ und die vom Verb geforderte Präposition, etwa „das Sichfreuen auf den Besuch“.|The noun retains both “sich” and the selected preposition, as in “das Sichfreuen auf den Besuch”.
+convert-reflexive-np|Bildet ein Nomen mit „Sich-“ aus einem Verb, das zusätzlich zum Reflexivpronomen eine Nominalgruppe vorsieht.|Forms a noun with “Sich-” from a verb that takes a noun phrase as well as the reflexive pronoun.
+convert-self|Bei „das Sichwaschen“ ist die Person, die wäscht, zugleich die gewaschene Person.|In “das Sichwaschen”, the person doing the washing is also the person being washed.
+inf-subject-genitive|Der Genitiv nennt das Subjekt des zugrunde liegenden Verbs. Bei „das Schlafen des Kindes“ schläft das Kind.|The genitive supplies the underlying verb’s subject. In “das Schlafen des Kindes”, the child sleeps.
+inf-object-genitive|Der Genitiv nennt das Objekt des zugrunde liegenden Verbs. Bei „das Lesen des Buches“ wird das Buch gelesen.|The genitive supplies the underlying verb’s object. In “das Lesen des Buches”, the book is being read.
+inf-agent|Die Gruppe mit „durch“ nennt die handelnde Person, etwa bei „das Lesen durch die Lehrerin“.|The “durch” phrase identifies the agent, as in “das Lesen durch die Lehrerin”.
+inf-genitive-agent|Der Genitiv nennt schon das Objekt. „Durch“ ergänzt, wer handelt, etwa in „das Lesen des Buches durch die Lehrerin“.|The genitive already supplies the object. “Durch” adds the agent, as in “das Lesen des Buches durch die Lehrerin”.
+det-nbar|Der Artikel bestimmt das Nomen näher. Beide müssen in Fall, Zahl und Geschlecht zusammenpassen, etwa „des Buches“.|The determiner specifies the noun. Both must agree in case, number and gender, as in “des Buches”.
+n-mod-gen-np|Verbindet ein Nomen mit einem folgenden Genitivattribut, etwa „der Titel“ mit „des Buches“.|Attaches a following genitive phrase to a noun, as in “der Titel des Buches”.
+n-mod-gen-name|Ein nachgestellter Eigenname im Genitiv bestimmt das Nomen näher, etwa „die Werke Goethes“.|A following proper name in the genitive modifies a noun, as in “die Werke Goethes”.
+np-to-det|Eine vorangestellte Genitivgruppe übernimmt die Stelle des Artikels, etwa „Peters“ in „Peters Buch“.|A preceding genitive phrase fills the determiner position, as in “Peters Buch”.
+empty-det-sg|Erlaubt ein Nomen im Singular ohne ausgesprochenen Artikel, zum Beispiel „Wissen“ in „Wissen hilft“.|Licenses a singular noun without an overt article, as in “Wissen hilft”.
+empty-det-pl|Bildet eine Nominalgruppe im Plural ohne Artikel, etwa „Kinder“ in „Kinder spielen“.|Forms a plural noun phrase without an article, as in “Kinder spielen”.
+empty-det-proper-noun|Ein Eigenname steht ohne Artikel als vollständige Nominalgruppe, etwa „Peter“.|A proper name such as “Peter” forms a complete noun phrase without an article.
+empty-noun-modifier-rule|Der Kopf einer Nominalgruppe ist nur mitgemeint, wie bei „der rote“ für „der rote Wein“.|The noun is understood, as in “der rote” for “der rote Wein”.
+h-subj|Das Subjekt folgt der Verbgruppe, etwa „der Mann“ in „Heute schläft der Mann“.|The subject follows the verb group, as in “Heute schläft der Mann”.
+subj-h|Das Subjekt steht links vom verbalen Kopf, etwa „der Mann“ vor „schläft“ im Nebensatz.|The subject precedes the verbal head, as in “der Mann schläft” inside a subordinate clause.
+h-comp|Die Ergänzung folgt ihrem Kopf, etwa „den Mann“ nach „sieht“.|The complement follows its head, as in “sieht den Mann”.
+comp-h|Die Ergänzung steht vor ihrem Kopf, etwa „den Mann“ vor „sieht“ im Nebensatz.|The complement precedes its head, as in “den Mann sieht” in a subordinate clause.
+isect-h|Ein beschreibender Zusatz steht vor dem Ausdruck, den er näher bestimmt, etwa „schnelle“ in „das schnelle Lesen“.|A descriptive modifier precedes what it describes, as in “schnelle” in “das schnelle Lesen”.
+h-isect|Eine nähere Bestimmung folgt ihrem Bezugswort, wie „im Garten“ in „die Kinder im Garten“.|A modifier follows what it describes, as in “im Garten” in “die Kinder im Garten”.
+scop-h|Ein Ausdruck wie „nicht“ steht vor der Gruppe, auf die sich seine Bedeutung erstreckt.|An expression such as “nicht” precedes the phrase it takes scope over.
+subj-slash-intro|Hält die Subjektstelle offen. Ein anderer Teil des Satzes kann sie besetzen, etwa das vorangestellte „wer“.|Leaves a subject slot open for a phrase elsewhere in the clause, such as fronted “wer”.
+comp-slash-intro|Hält die Stelle einer Ergänzung offen. So kann etwa „was“ am Satzanfang zum Objekt von „liest“ werden.|Leaves a complement slot open so that fronted “was” can be the object of “liest”.
+filler-h|Ordnet die Gruppe vor dem finiten Verb ihrer offenen Stelle im restlichen Satz zu.|Links the phrase before the finite verb to its open position in the rest of the clause.
+rel-clause|Verbindet den Relativausdruck mit seiner Stelle im Relativsatz, wie „der“ in „der mich fragte“.|Links a relative expression to its position in the relative clause, as in “der mich fragte”.
+yes-no-question|Das finite Verb steht am Anfang einer Entscheidungsfrage, etwa „Schläft er?“.|The finite verb opens a yes/no question, as in “Schläft er?”.
+wh-h|Verbindet den vorangestellten Frageausdruck mit der gesuchten Stelle in der Frage.|Links the fronted question phrase to the position being asked about.
+wh-np-h|Eine vorangestellte Fragegruppe mit einem Nomen wie „welches Buch“ besetzt eine offene Stelle.|A fronted interrogative noun phrase such as “welches Buch” fills a gap.
+filler-head-get-rpunct-msgpred|Nach der Zuordnung des Vorfelds bestimmt das Schlusszeichen die Satzart des ganzen Satzes.|After the fronted phrase has been linked, the final mark determines the clause type.
+coord-get-rpunct-msgpred|Das Schlusszeichen bestimmt die Satzart der gesamten Koordination.|The final punctuation mark indicates the clause type of the entire coordination.
+imp-get-rpunct-msgpred|Prüft das Schlusszeichen der Aufforderung, etwa das Ausrufezeichen in „Komm!“.|Checks the final punctuation of a command, as in “Komm!”.
+do_no_apply|Technischer Platzhalter für eine gesperrte Flexionsregel.|Technical placeholder for a disabled inflection rule.
+vx-imp-sg-2-irr|Verwendet den gespeicherten Imperativ für „du“ ohne „-e“, etwa „Ruf!“.|Uses the listed singular imperative without “-e”, as in “Ruf!”.
+vx-pres-sg-imp-2-irr|Verwendet die längere Imperativform für „du“, etwa „Rufe!“.|Uses the longer singular imperative addressed to “du”, as in “Rufe!”.
+participle-bse-rule|Fügt dem Infinitiv „-d“ an und bildet so das Partizip I, etwa „lachen“ → „lachend“.|Adds “-d” to the infinitive to form the present participle, as in “lachen” → “lachend”.
+participle-erg-rule|Das Partizip II beschreibt denjenigen, der beim Verb Subjekt ist, etwa „der angekommene Zug“.|The past participle describes the verb’s subject, as in “der angekommene Zug”.
+fin-lrule|Bereitet die gebeugte Verbform für die Satzklammer vor. Sie trägt Person, Zahl und Zeit des Satzes.|Prepares the finite verb for its clause position. It carries agreement and tense.
+pers-silr-lrule|Stimmt das persönliche Verb in Person und Zahl auf sein Subjekt ab, etwa „ich lese“ und „wir lesen“.|Makes the verb agree with its subject in person and number, as in “ich lese” and “wir lesen”.
+unpers-silr-lrule|Verwendet eine unpersönliche Verbform, bei der kein gewöhnliches Subjekt die Person bestimmt.|Uses an impersonal verb form whose person is independent of an ordinary subject.
+non-fin-silr-lrule|Bereitet das ungebeugte Verb für die Verbindung mit einem übergeordneten Verb vor. Das Subjekt wird dort berücksichtigt.|Prepares a nonfinite verb to combine with a higher verb, which accounts for its subject.
+perfective-non-fin-lrule|Stellt die nichtfinite Verbform für die Verbindung mit dem Perfekthilfsverb bereit.|Makes the nonfinite verb available to a perfect auxiliary.
+tensed-non-fin-lrule|Ordnet eine nichtfinite Verbform in eine Konstruktion ein, deren Zeit ein übergeordnetes Verb trägt.|Links a nonfinite form to a construction whose tense is carried by a higher verb.
+v1-fin-lrule-no-rb|Das finite Verb eröffnet die Satzklammer ohne eigenen rechten Verbteil, wie „liest“ in „Peter liest das Buch“.|The finite verb opens the clause bracket without a separate verb at the right edge, as in “Peter liest das Buch”.
+v1-fin-lrule-rb|Das finite Verb eröffnet die Satzklammer und erwartet rechts einen weiteren Teil, wie „hat“ und „gelesen“.|The finite verb opens a bracket with another part on the right, as in “hat … gelesen”.
+unpers-passiv-lrule|Bildet ein Passiv ohne persönliches Subjekt, wie in „Heute wird getanzt“. Wer tanzt, bleibt offen.|Forms an impersonal passive, as in “Heute wird getanzt”. The dancers remain implicit.
+unpers-passiv-pp-lrule-0|Ein unpersönliches Passiv kann die Handelnden in einer Präpositionalgruppe nennen, etwa „von den Gästen“.|An impersonal passive names the agent in a prepositional phrase such as “von den Gästen”.
+pers-dat-passive-lrule|Im Empfängerpassiv wird die Person aus dem Dativ zum Subjekt, etwa „Er bekommt das Buch geschenkt“.|In a recipient passive the dative recipient becomes the subject, as in “Er bekommt das Buch geschenkt”.
+pers-dat-passive-pp-lrule|Im Empfängerpassiv wird der Empfänger zum Subjekt. Eine Präpositionalgruppe nennt zusätzlich den Handelnden.|In a recipient passive the recipient becomes the subject and a prepositional phrase identifies the agent.
+state-reflexive-lrule-1|Leitet eine Zustandsbeschreibung aus einem reflexiven Verb ab. Der Zustand betrifft die Person, auf die „sich“ verweist.|Derives a state from a reflexive verb. The state holds of the participant referred to by “sich”.
+prd-secondary-predication-lrule|Ein Adjektiv beschreibt den Zustand eines Beteiligten während des Geschehens, wie „müde“ in „Er kam müde an“.|An adjective describes a participant’s state during the event, as in “Er kam müde an”.
+participle-secondary-predication-lrule|Ein Partizip beschreibt einen gleichzeitigen Zustand, etwa „verletzt“ in „Er ist verletzt Weltmeister geworden“.|A participle describes a simultaneous state, as in “Er ist verletzt Weltmeister geworden”.
+prep-noun-to-noun-mod-lrule|Die Präpositionalgruppe beschreibt ein Nomen näher, etwa „mit Hut“ in „der Mann mit Hut“.|The prepositional phrase modifies a noun, as in “der Mann mit Hut”.
+full-postp-noun-to-verb-mod-lrule|Die nachgestellte Präposition bildet mit ihrer Nominalgruppe eine Angabe zum Geschehen, etwa „dem Haus gegenüber“.|A postposition and its noun phrase form an event modifier, as in “dem Haus gegenüber”.
+prep-pron-to-verb-mod-lrule|Die Präposition bildet mit einem Pronomen eine Angabe zum Geschehen, etwa „mit ihm“.|The preposition combines with a pronoun to modify an event, as in “mit ihm”.
+def-prep-noun-to-verb-mod-lrule|Die Präpositionsgruppe enthält eine bestimmte Nominalgruppe und beschreibt den Vorgang näher.|A prepositional phrase with a definite nominal describes the event.
+indef-prep-noun-to-verb-mod-lrule|Die Präpositionsgruppe enthält eine unbestimmte Nominalgruppe und beschreibt den Vorgang näher.|A prepositional phrase with an indefinite nominal describes the event.
+full-prep-noun-to-verb-mod-lrule|Die Präposition verbindet sich mit einer vollständigen Nominalgruppe zu einer Angabe, etwa „im Garten“ bei „spielen“.|The preposition takes a full noun phrase to modify the event, as in “im Garten” with “spielen”.
+pron-adv-lrule|Ein Pronominaladverb bündelt Präposition und Verweis in einem Wort wie „damit“.|A pronominal adverb combines a preposition and a reference in one word, as in “damit”.
+rp-pron-adv-lrule|Ein pronominaler Verweis übernimmt die Rolle einer Präpositionalgruppe, etwa beim Anschluss eines Relativsatzes.|A pronominal reference fills a prepositional position, for example in a relative clause.
+incoh-to-coh-lrule-0|Das Verb und sein Infinitiv bilden gemeinsam einen Verbkomplex. Ergänzungen können im gemeinsamen Mittelfeld stehen.|The verb and its infinitive form a cluster whose complements can share the clause’s middle field.
+particle-verb-incoh-to-coh-lrule-0|Ein Partikelverb bildet mit seinem Infinitiv einen Verbkomplex. Die abtrennbare Partikel bleibt dem Verb zugeordnet.|A particle verb forms a cluster with its infinitive while retaining its separable particle.
+cnt-n-bare-inf-ext-lrule|Verbindet ein zählbares Nomen mit der Analyse eines nachgestellten Infinitivs.|Links a count noun to a following infinitival complement.
+aux-s|Das vorangestellte Hilfsverb schliesst sich mit dem übrigen Satz zusammen, etwa „hat“ mit „er gelesen“.|The initial auxiliary combines with the rest of the clause, as in “hat” with “er gelesen”.
+v1-s|Verbindet das vorangestellte finite Verb mit dem Satzrest. Die Ergänzungen gehören zu diesem Verb.|Combines the initial finite verb with the clause body and links it to its complements.
+comp-s|Ein Satzeinleiter wie „dass“ verbindet sich mit einem Satz, dessen finites Verb am Ende steht.|A complementiser such as “dass” combines with a verb-final clause.
+v1-term-noscop|Schliesst die Verbindung des vorangestellten Verbs mit seinen Satzgliedern ohne zusätzliche Skopusangabe ab.|Completes the initial verb’s combination with its dependents without a further scope modifier.
+v1-term-scop|Schliesst den Satzteil mit vorangestelltem Verb ab und berücksichtigt den Geltungsbereich eines Zusatzes.|Completes the verb-initial structure while accounting for the scope of a modifier.
+v1-clause-proj|Fasst die mit dem finiten Verb beginnende Gruppe als Satz zusammen.|Projects a group beginning with its finite verb to a clause.
+pos-es|„Es“ besetzt das Vorfeld, etwa in „Es kamen viele Gäste“. Das Verb richtet sich nach „viele Gäste“.|“Es” occupies the initial position, as in “Es kamen viele Gäste”. The verb agrees with “viele Gäste”.
+int-clause|Verbindet einen Frageausdruck mit dem eingebetteten Fragesatz, etwa „wann er kommt“.|Connects a question expression to an embedded question, as in “wann er kommt”.
+rel-clause-proj|Bereitet den Relativsatz darauf vor, sein Bezugswort näher zu beschreiben.|Prepares a relative clause to modify its antecedent.
+h-rel-extraposed|Verbindet einen nach rechts ausgelagerten Relativsatz mit seiner Bezugsgruppe.|Connects a relative clause shifted to the right with its antecedent.
+h-subj-extraposed|Das Subjekt steht im Nachfeld, etwa ein nachgestellter Subjektsatz.|The subject appears after the main verb group, for instance as a postposed subject clause.
+h-comp-extraposed|Eine Ergänzung folgt im Nachfeld nach der Verbklammer, etwa der „dass“-Satz nach „hat gesagt“.|A complement follows the closing verb bracket, such as a “dass” clause after “hat gesagt”.
+h-ucomp|Der Kopf nimmt rechts eine noch nicht vollständig ergänzte Gruppe auf.|The head takes a complement on its right that still has open positions.
+ucomp-h|Eine Gruppe mit noch offenen Ergänzungen verbindet sich mit dem Kopf rechts von ihr.|A phrase with open complement slots combines with the head to its right.
+h-ucomp-extraposed|Eine noch ergänzungsbedürftige Gruppe steht rechts im Nachfeld.|A phrase with open positions follows the main verb group in the final field.
+h-extra-isect|Ein beschreibender Zusatz steht im Nachfeld, etwa eine Ortsangabe nach dem letzten Verb.|A descriptive modifier appears in the final field, such as a location after the last verb.
+h-extra-scop|Ein Zusatz im Nachfeld bezieht sich auf die Bedeutung der ganzen vorangehenden Gruppe.|A final-field modifier takes scope over the preceding phrase.
+v-scop|Ein Ausdruck mit eigenem Geltungsbereich bezieht sich auf das Verbgeschehen.|A scope-bearing expression applies to the event described by the verb.
+judge-zu|Im Muster „mir zu schwer“ nennt der Dativ die Person, für die der Grad zu hoch ist.|In “mir zu schwer” the dative names the person for whom the degree is excessive.
+judge-allzu|„Allzu“ verstärkt die Überschreitung eines Massstabs, der für die Person im Dativ gilt.|“Allzu” intensifies the excess relative to the standard of the dative participant.
+judge-genug|„Genug“ steht hinter der Eigenschaft. Der Dativ gibt an, für wen das Mass ausreicht.|“Genug” follows the adjective. The dative identifies whose standard is met.
+imperative-3pl|Bildet die höfliche Aufforderung mit „Sie“, etwa „Lesen Sie!“.|Forms a polite command addressed to “Sie”, as in “Lesen Sie!”.
+topic-drop-comp-rule|Eine aus dem Gespräch bekannte Ergänzung bleibt am Satzanfang unausgesprochen, etwa „Hab ich gesehen“.|An understood complement is omitted at the start of an utterance, as in “Hab ich gesehen”.
+topic-drop-adj-rule|Eine aus dem Zusammenhang bekannte Angabe bleibt im Vorfeld unausgesprochen.|An understood modifier is left unspoken in the initial position.
+left-dislocation-rule|Ein vorangestelltes Thema wird im Satz durch einen Verweis wieder aufgenommen, etwa „Peter, der schläft“.|An initial topic is resumed by a pronoun in the clause, as in “Peter, der schläft”.
+rc-left-dislocation-rule|Ein vorangestellter Relativsatz wird im Hauptsatz durch einen Verweis wieder aufgenommen.|A fronted relative clause is resumed by a reference in the main clause.
+imp-addr-silr|Die Aufforderung nennt den Adressaten ausdrücklich, etwa „einer“ in „Hilf mir mal einer!“.|The command explicitly identifies who should act, as in “Hilf mir mal einer!”.
+punct_ellipsis_orule|Auslassungspunkte schliessen hier die Äusserung ab.|An ellipsis closes the utterance.
+inf-zu|Verbindet das getrennt geschriebene „zu“ mit einem Infinitiv, etwa „zu lesen“.|Combines a separate “zu” with an infinitive, as in “zu lesen”.
+participle-zu|Verbindet „zu“ mit einer Partizipform wie in „das zu lesende Buch“.|Combines “zu” with a participial form, as in “das zu lesende Buch”.
+zu-n-t-v-mod|Eine Angabe wie „zu dritt“ beschreibt, wie viele Personen gemeinsam handeln.|An expression like “zu dritt” tells how many people act together.
+zu-n-t-prd|Die Gruppenstärke ist selbst die Aussage, wie „zu dritt“ in „Wir sind zu dritt“.|Group size is the predicate, as in “Wir sind zu dritt” (there are three of us).
+comp-am|Verbindet „am“ mit der höchsten Steigerungsstufe, etwa „am grössten“.|Combines “am” with a superlative, as in “am grössten”.
+von-bis|Verbindet Anfang und Ende einer Spanne, etwa „von Montag bis Freitag“.|Joins the endpoints of a range, as in “von Montag bis Freitag”.
+cardinal-noun|Eine Grundzahl übernimmt die Rolle eines Nomens und bezeichnet eine Zahl oder Menge.|A cardinal numeral functions as a noun denoting a number or quantity.
+montag-vormittag-1|Wochentag und Tageszeit bilden einen nominalen Ausdruck wie „Montag Vormittag“.|A weekday and part of the day form a nominal expression such as “Montag Vormittag”.
+montag-vormittag-2|Die Verbindung aus Wochentag und Tageszeit gibt an, wann ein Ereignis stattfindet.|A combined weekday and part of the day specifies when an event happens.
+month-year|Verbindet Monatsnamen und Jahreszahl zu einer Zeitspanne, etwa „Mai 2024“.|Combines a month and year into a period, as in “Mai 2024”.
+date-2|Fügt die Bestandteile einer Datumsangabe zu einem nominalen Ausdruck zusammen.|Combines the parts of a calendar date into a nominal expression.
+date-2-mod|Verwendet das zusammengesetzte Datum als Zeitangabe zum Geschehen.|Uses a complete date to say when the event happened.
+daytime-clocktime-rule-1|Die Tageszeit steht vor der genauen Uhrzeit, etwa „abends um acht“.|The part of the day comes before the precise time, as in “abends um acht”.
+daytime-clocktime-rule-2|Die Uhrzeit steht vor der Tageszeit, etwa „um acht abends“.|The precise time comes before the part of the day, as in “um acht abends”.
+clocktime-date-pp-rule-1|Verknüpft die Uhrzeit mit einer Datumsangabe mit Präposition.|Combines a clock time with a date introduced by a preposition.
+no-spr-relational-time-noun|Ein zeitlicher Bezugsbegriff bildet ohne Artikel eine vollständige Nominalgruppe.|A relational time noun forms a complete noun phrase without an article.
+no-spr-relational-time-noun-mod|Ein artikelloser Zeitbegriff dient als Angabe dazu, wann etwas geschieht.|An articleless time noun functions as a temporal modifier of the event.
+time-region-year-rule-1|Grenzt den genannten Abschnitt durch eine Jahreszahl ein, etwa „Anfang 2024“.|Specifies the year of a period, as in “Anfang 2024”.
+titel-name-rule|Verbindet einen Titel und einen Namen zu einer Personenbezeichnung, etwa „Professor Müller“.|Combines a title and name to identify one person, as in “Professor Müller”.
+anrede-titel-name-rule|Stellt die Anrede vor Titel und Namen, etwa „Frau Professor Müller“.|Puts a form of address before a title and name, as in “Frau Professor Müller”.
+raum-location-rule|Bildet aus der Raumbezeichnung und ihrer Kennung eine Ortsangabe.|Combines a room designation with its identifier to specify a location.
+numbered-noun-rule-1|Die nachgestellte Zahl kennzeichnet ein bestimmtes Exemplar, wie „3“ in „Seite 3“.|A following number identifies a particular item, as in “Seite 3”.
+ein-paar-det-lex|„Ein paar“ bezeichnet als gemeinsame Mengenangabe eine kleine unbestimmte Zahl.|“Ein paar” functions as a single determiner meaning a few.
+hour-minute|Verbindet die Stunde mit der Minutenangabe zu einer Uhrzeit.|Combines the hour and minutes into a clock time.
+minute-before-hour|Rechnet die Minuten von der folgenden vollen Stunde zurück, etwa „zehn vor acht“.|Counts minutes back from the next hour, as in “zehn vor acht”.
+minute-after-hour|Zählt die Minuten seit der genannten Stunde, etwa „zehn nach acht“.|Counts minutes since the stated hour, as in “zehn nach acht”.
+in-ordnung|Liest „in Ordnung“ als feste Verbindung, etwa in „Das ist in Ordnung“.|Treats “in Ordnung” as a fixed expression, as in “Das ist in Ordnung”.
+degree-viel-det|„Sehr“ verstärkt die grosse Menge, etwa in „sehr viele Kinder“.|“Sehr” intensifies a large quantity, as in “sehr viele Kinder”.
+degree-wenig-det|„Sehr“ betont, wie klein die Menge ist, etwa in „sehr wenig Zeit“.|“Sehr” emphasises how small the amount is, as in “sehr wenig Zeit”.
+complex-nn|Zwei getrennt geschriebene Nomen bilden zusammen eine komplexe Benennung.|Two separately written nouns form a complex designation.
+v1-parenthesis-nodash|Fügt einen Redebegleitsatz mit Verb am Anfang ohne Gedankenstriche ein, etwa „sagte er“.|Inserts a verb-initial reporting clause such as “sagte er” without dashes.
+v1-parenthesis-dash|Bereitet einen eingeschobenen Redebegleitsatz mit Gedankenstrich vor.|Prepares a parenthetical reporting clause set off by a dash.
+v1-paren-onedash|Ein einzelner Gedankenstrich trennt den verbinitialen Zusatz vom übrigen Satz.|A single dash separates the verb-initial aside from the rest of the clause.
+v1-paren-twodash|Zwei Gedankenstriche umschliessen den Einschub mit Verb am Anfang.|A pair of dashes encloses the verb-initial aside.
+np-nbar|Verbindet die Massangabe mit dem Gemessenen, etwa „zwei Liter“ mit „Wasser“. Die Einheit muss passen.|Combines a measure with what is measured, as in “zwei Liter Wasser”. The unit must fit.
+duration-nbar|Die erste Gruppe gibt die Dauer des folgenden Zustands an, etwa „drei Wochen Arrest“.|The first phrase specifies how long the following state lasts, as in “drei Wochen Arrest”.
+support-wert|„Wert“ steht ohne Artikel als Teil einer festen Verbverbindung, etwa „Wert auf etwas legen“.|Articleless “Wert” forms part of a construction such as “Wert auf etwas legen”.
+support-abstand|„Abstand“ bleibt in der Verbindung „Abstand von etwas nehmen“ ohne Artikel.|“Abstand” takes no article in “Abstand von etwas nehmen”.
+support-bezug|„Bezug“ bildet mit „nehmen“ eine Verbindung, die auf etwas verweist.|“Bezug” combines with “nehmen” to express reference to something.
+imp-h-subj|Das ausdrücklich genannte Subjekt folgt dem Imperativ, etwa „du“ in „Komm du!“.|The overt subject follows the imperative, as in “Komm du!”.
+imp-subj-h|Das ausdrücklich genannte Subjekt steht vor dem Befehlsverb.|The overt subject precedes the imperative verb.
+imp-filler-h|Eine Angabe wie „nun“ besetzt die Stelle vor dem Imperativ.|An expression such as “nun” occupies the position before the imperative.
+imp-object-h|Verbindet ein vorangestelltes Objekt mit dem Imperativ im Singular, etwa „Das lies!“.|Links a fronted object to a singular imperative, as in “Das lies!”.
+imp-object-pl-h|Verbindet ein vorangestelltes Objekt mit dem Imperativ im Plural, etwa „Das lest!“.|Links a fronted object to a plural imperative, as in “Das lest!”.
+imp-comp-gap|Hält beim Imperativ eine Ergänzungsstelle für das vorangestellte Objekt frei.|Leaves a complement gap for a fronted object in an imperative.
+imperative|Schliesst die Verbgruppe als selbständige Aufforderung ab.|Turns the verb phrase into a complete command.
+v-fin-imperative|Verwendet eine finite Verbform für die Aufforderung und prüft die Anrede.|Uses a finite verb form for a command and checks the addressee.
+coord-comp-non-v|Das Bindewort verbindet sich mit einer nichtverbalen Gruppe, etwa „und Frauen“.|The conjunction takes a nonverbal phrase, as in “und Frauen”.
+coord-comp-rel|Das Bindewort leitet einen weiteren Relativsatz zum selben Bezugswort ein.|The conjunction introduces a further relative clause with the same antecedent.
+coord-comp-fin|Das Bindewort leitet einen Satz mit finitem Verb ein und übernimmt dessen Satzart.|The conjunction introduces a finite clause and preserves its clause type.
+coord-comp-nonfin|Das Bindewort leitet eine Gruppe mit ungebeugtem Verb ein, etwa „und schlafen“.|The conjunction introduces a nonfinite verb phrase, as in “und schlafen”.
+coord-comp-prd|Das Bindewort leitet eine weitere Eigenschaft oder Zustandsbeschreibung ein, etwa „und müde“.|The conjunction introduces another predicative expression, as in “und müde”.
+vcomp-participle|Verbindet ein Partizip mit seinem verbalen Kopf und reicht noch offene Ergänzungen weiter.|Combines a participle with its verbal head and passes on its open complements.
+coord|Verknüpft den ersten Ausdruck mit der bereits durch ein Bindewort eingeleiteten Fortsetzung.|Joins the first expression to a continuation already introduced by a conjunction.
+binary-coord|Fasst zwei gleichrangige Teile zu einer gemeinsamen Gruppe zusammen.|Combines two equal-ranking parts into one coordinated phrase.
+recursive-ev-coord|Erweitert eine Aufzählung um einen weiteren Satz mit finitem Verb.|Extends a list with another tensed clause.
+recursive-ev-coord-no_tense|Verbindet weitere Ereignisbeschreibungen ohne eigene finite Zeitform in einer Reihe.|Adds another event description without its own finite tense to a series.
+recursive-ev-coord-none|Erweitert eine Liste von Angaben ohne Tempus. Ein einzelnes Fragewort macht daraus noch keine Fragenreihe.|Extends a list of tenseless modifiers. A single question word cannot turn the list into a series of questions.
+recursive-nom-coord|Erweitert die Aufzählung nominaler Ausdrücke, etwa „Frauen, Männer und Kinder“.|Extends a list of nominal expressions, as in “Frauen, Männer und Kinder”.
+eps-part_-vc|Ordnet die abgetrennte Partikel dem vorangestellten Verb zu. Ein weiterer verbaler Teil wird hier nicht erwartet.|Links the separated particle to the fronted verb without requiring another verbal complement.
+eps-part-dat-acc|Bei abgetrennter Partikel ordnet die Regel Dativ- und Akkusativobjekt ihren ursprünglichen Verbrollen zu.|With a separated particle, the rule maps the dative and accusative objects back to their original verb roles.
+eps-part_+vc-0|Die abgetrennte Partikel gehört zu einem Verb, das noch eine prädikative oder verbale Ergänzung verlangt.|The separated particle belongs to a verb that also requires a predicative or verbal complement.
+reorder-2-1|Vertauscht die ersten beiden Ergänzungen für den Satzbau. Ihre Rollen bleiben erhalten.|Swaps the first two complements for syntactic combination while preserving their roles.
+reorder-3-1|Vertauscht die erste und dritte Ergänzung. Die mittlere behält ihre Stelle.|Exchanges the first and third complements, keeping the middle one in place.
+reorder-3-2|Lässt die erste Ergänzung stehen und vertauscht die zweite mit der dritten.|Keeps the first complement in place and exchanges the second and third.
+reorder-dat-acc-pp|Ordnet die Ergänzungen als Dativ, Akkusativ und anschliessende Präpositionalgruppe an.|Orders the complements as a dative, an accusative and a prepositional phrase.
+q-tag-rule|Eine kurze Rückfrage wie „nicht wahr?“ folgt auf eine Aussage oder Aufforderung.|A short tag question such as “nicht wahr?” follows a statement or command.
+q-tag-rule-v-fst|Eine Rückfrage schliesst sich an eine Frage mit dem Verb an erster Stelle an.|A tag question follows a verb-initial question.
+q-tag-rule-non-v|Eine Äusserung ohne finites Verb erhält eine Rückfrage, etwa „Schön, oder?“.|A tag question follows an utterance without a finite verb, as in “Schön, oder?”.
+q-tag-rule-coord|Die Rückfrage bezieht sich auf die gesamte Verbindung mehrerer Satzteile.|The tag question applies to the coordinated utterance as a whole.
+sgf-coord|Das Subjekt des ersten Satzes wird im zweiten mitverstanden, etwa „Heute kam er und ging gleich wieder“.|The first clause supplies the understood subject of the second, as in “Heute kam er und ging gleich wieder”.
+sgf-mixed|Das gemeinsame Subjekt gilt für zwei verschiedene Verbstellungen, etwa „wenn er kommt und hat Zeit“.|Two different verb orders share one subject, as in “wenn er kommt und hat Zeit”.
+pvp-lrule|Bereitet eine Verbgruppe darauf vor, mit nur einem Teil ihrer Ergänzungen im Vorfeld zu stehen.|Allows a verb phrase to be fronted with only some of its complements.
+vcomp-slash-intro|Öffnet eine Stelle für eine vorangestellte Verbgruppe, etwa „Gelesen“ in „Gelesen hat er das Buch“.|Leaves a gap for a fronted verb phrase, as in “Gelesen hat er das Buch”.
+third-construction|Ein Teil der Infinitivgruppe steht im Mittelfeld, während der Infinitiv nach der rechten Satzklammer folgt.|Part of the infinitival phrase stays in the middle field while the infinitive follows the closing verb bracket.
+eps-vcomp-slash-intro-part|Verbindet eine vorangestellte Verbgruppe mit der offenen Verbposition bei abgetrennter Partikel.|Links a fronted verb phrase to a verbal gap in a construction with a separated particle.
+eps-vcomp-3rd-intro-part|Erlaubt bei abgetrennter Partikel eine auf Mittelfeld und Nachfeld verteilte Infinitivgruppe.|Allows a split infinitival complement with a separated particle and material in both middle and final fields.
+letter-rule1|Gruppiert einzelne Buchstaben zu einer gemeinsamen Zeichenfolge.|Groups individual letters into a sequence.
+letter-np-rule|Verwendet eine Buchstabenfolge als nominalen Ausdruck.|Uses a sequence of letters as a nominal expression.
+enge-apposition-rule|Zwei eng verbundene Bezeichnungen benennen dieselbe Person oder Sache, ohne trennendes Komma.|Two adjacent descriptions identify the same referent without a separating comma.
+appos-twodash|Ein Paar Gedankenstriche grenzt die erklärende Beifügung auf beiden Seiten ab.|Two dashes mark both boundaries of an explanatory apposition.
+appos-onedash|Ein Gedankenstrich leitet die nachgetragene Bezeichnung ein.|One dash introduces a supplementary designation.
+complex-ne|Verbindet mehrere Namensteile zu einem einzigen Eigennamen.|Combines name components into a single proper name.
+quoted-constituent|Fasst den Inhalt zwischen zwei zusammengehörigen Anführungszeichen als zitierten Ausdruck auf.|Treats the material between matching quotation marks as one quoted constituent.
+quoted-before-punct|Das Satzzeichen nach dem schliessenden Anführungszeichen gehört zum äusseren Satz.|Punctuation following the closing quotation mark belongs to the enclosing sentence.
+quoted-sentence|Liest das Zitat als vollständigen Satz und berücksichtigt sein eigenes Schlusszeichen.|Reads the quotation as a complete clause with its own final punctuation.
+direct-speech|Bindet eine wörtlich wiedergegebene Aussage an das Verb des Sagens.|Attaches a directly quoted statement to the reporting verb.
+direct-question|Die wörtliche Frage ist Inhalt des Sagens und behält ihren Fragecharakter.|The quoted question is the content of the report and retains its question force.
+so-attribution|„So“ leitet die Quellenangabe mit vorangestelltem Verb ein, etwa „so erklärte er“.|“So” introduces the source with the verb first, as in “so erklärte er”.
+wie-attribution|„Wie“ leitet eine Quellenangabe mit Verb am Ende ein, etwa „wie sie sagte“.|“Wie” introduces a verb-final attribution, as in “wie sie sagte”.
+nominal-attribution|Eine Nominalgruppe nennt die Quelle der Aussage, etwa „so der Sprecher“.|A noun phrase identifies the source of the statement, as in “so der Sprecher”.
+parenthetical-clause|Ein vollständiger Satz in Klammern bildet einen eigenen Einschub mit Schlusszeichen.|A complete sentence in parentheses forms an aside with its own final punctuation.
+medial-parenthetical-clause|Der eingeklammerte Satz unterbricht einen anderen Satz, der nach der Klammer weitergeht.|A parenthetical clause interrupts a sentence that continues after the closing parenthesis.
+quoted-title|Die Wörter zwischen den Anführungszeichen bilden gemeinsam einen Titel.|The words inside quotation marks form a title.
+title-apposition|Ein zitierter Titel benennt das vorangehende Werk genauer, etwa „der Roman »Effi Briest«“.|A quoted title identifies the preceding work, as in “der Roman »Effi Briest«”.
+interrupted-report|Ein Redebegleitsatz unterbricht das Zitat. Die beiden zitierten Teile gehören zusammen.|A reporting clause interrupts a quotation. The two quoted segments belong together.
+dash-clause|Fasst den Satz zwischen Gedankenstrichen als eigenständigen Einschub auf.|Treats the clause between dashes as a separate aside.
+dash-parenthesis|Fügt den mit Gedankenstrichen markierten Einschub an seinen Bezugsausdruck an.|Attaches the dash-delimited aside to its host expression.
+colon-adjective-list|Nach dem Doppelpunkt folgt eine Liste von Eigenschaften als Nachtrag zum Satz.|A list of properties follows the colon as a supplement to the clause.
+colon-statement|Die Aussage nach dem Doppelpunkt nennt den Inhalt des einleitenden Verbs.|The statement after the colon supplies the content of the introductory verb.
+colon-question|Die Frage nach dem Doppelpunkt ergänzt das einleitende Verb und behält ihr Fragezeichen.|The question after the colon complements the introductory verb and retains its question mark.
+comparative-standard|„Als“ leitet die Vergleichsgrösse ein, etwa „der Mann“ in „schneller als der Mann“.|“Als” introduces the standard of comparison, as in “schneller als der Mann”.
+remnant-aux|Im zweiten Satzteil ist das Hilfsverb ausgesprochen. Das Vollverb kann für beide Teile gelten.|The second clause has an overt auxiliary. Both clauses can share the main verb.
+remnant-pair|Ordnet dem zweiten Subjekt sein Objekt zu, etwa „Maria Wein“ in „Peter trinkt Bier und Maria Wein“.|Pairs the second subject with its object, as in “Maria Wein” in “Peter trinkt Bier und Maria Wein”.
+remnant-aux-pair|Ergänzt das zweite Subjekt und Hilfsverb um das zugehörige Objekt.|Adds the object belonging to the second subject and its overt auxiliary.
+gapping-perfect|Das Partizip steht im ersten Teil und wird im zweiten mitverstanden, wie in „Er hat Bier getrunken und sie Wein“.|The first clause supplies the participle understood in the second, as in “Er hat Bier getrunken und sie Wein”.
+right-node-sharing|Ein einziges Partizip am rechten Rand gehört zu beiden Teilen, wie „getrunken“ in „Er hat Bier und sie Wein getrunken“.|A single final participle serves both clauses, as in “Er hat Bier und sie Wein getrunken”.
+gap-objects|Nimmt das erste Objekt zu dem bereits erkannten zweiten Paar aus Subjekt und Objekt hinzu.|Adds the first object to the already identified second subject and object pair.
+perfect-objects|Verbindet das erste Objekt mit der Perfektkonstruktion, in der beide Teile dasselbe Partizip verwenden.|Links the first object to the perfect construction where both parts use the same participle.
+gapping-finite|Das gebeugte Vollverb aus dem ersten Teil liefert die fehlende Handlung im zweiten Teil.|The finite main verb of the first clause supplies the missing action in the second.
+parallel-perfect|Das erste Hilfsverb stellt die Perfektform für die parallelen Aussagen bereit.|The first auxiliary supplies the perfect construction for the parallel clauses.
+coord-ellipsis|Schliesst die Koordination ab. Jedes Subjekt erhält sein eigenes Objekt und eine eigene Handlung.|Completes the coordination, pairing each subject with its own object and event.
+sharing-verb|Das zweite Verb stellt eine Objektstelle für das gemeinsam verwendete Objekt bereit.|The second verb makes an object position available for the shared object.
+sharing-object|Verknüpft das nur einmal genannte Objekt mit der Objektstelle des zweiten Verbs.|Links the single overt object to the second verb’s object slot.
+sharing-left|Prüft, ob das erste Verb dasselbe Objekt wie das zweite zulässt.|Checks whether the first verb can take the same object as the second.
+coord-shared-object|Beide Verben beziehen sich auf denselben ausdrücklich genannten Gegenstand.|Both verbs refer to the same overt object.
+gapping-final|Im Nebensatz steht das Verb am Ende des ersten Teils und wird für den zweiten ergänzt.|In a subordinate clause the verb ends the first part and is understood in the second.
+sharing-final|Das Verb ganz am Ende gehört zu beiden Teilen und muss zu beiden Subjekten passen.|The final verb serves both parts and must agree with both subjects.
+final-objects|Die beiden Objekte werden ihren jeweiligen Subjekten im Satz mit Verbendstellung zugeordnet.|Pairs each object with the corresponding subject in a verb-final construction.
+coord-final-gap|Vervollständigt den Nebensatz mit zwei Aussagen und nur einem ausgesprochenen finiten Verb.|Completes a subordinate clause with two predications and a single overt finite verb.
+object-pair|Im zweiten Teil steht das Objekt vor dem Subjekt. Der Kasus hilft, die beiden Rollen zu unterscheiden.|The second object precedes its subject. Case helps distinguish the two roles.
+inverse-subjects|Ordnet die beiden Subjekte ihren Objekten zu, wenn das erste Objekt vorangestellt ist.|Matches the two subjects to their objects when the first object is fronted.
+inverse-finite|Das finite Verb steht nach dem vorangestellten Objekt und gilt auch für den zweiten Teil.|The finite verb follows the fronted object and also serves the second clause.
+coord-fronted-gap|Schliesst die beiden Aussagen mit vorangestelltem Objekt und ausgespartem zweitem Verb zusammen.|Completes the coordination with a fronted object and an omitted second verb.
+split-subject|Der zweite Teil des geteilten Ausdrucks ergänzt das vorangestellte Subjekt.|The later part of the split expression extends the initial subject.
+split-object|Ein nachgestelltes Glied ergänzt das weiter vorne stehende Objekt.|A later conjunct extends an object that occurred earlier.
+split-weder|„Weder“ eröffnet eine verneinte Reihung. Die Fortsetzung erwartet „noch“.|“Weder” opens a negative coordination that expects “noch”.
+split-sowohl|„Sowohl“ eröffnet eine Reihung. Die Fortsetzung wird mit „als auch“ eingeleitet.|“Sowohl” opens a coordination continued by “als auch”.
+split-marker|Prüft den zweiten Teil des paarigen Bindeworts gegen den ersten.|Checks the second half of a paired conjunction against its opening half.
+split-pair|Verbindet den ersten Ausdruck mit dem nachgestellten zweiten Glied über die dazwischenliegende Verbgruppe hinweg.|Links the first phrase to a later conjunct across the intervening verb group.
+coord-correlative|Schliesst eine Verbindung mit passendem Bindewortpaar wie „weder … noch“ ab.|Completes a coordination with a matching pair such as “weder … noch”.
+recipient-right|Ordnet dem zweiten Vorgang den Empfänger im Dativ zu.|Assigns the dative recipient to the second event.
+theme-right|Ordnet dem zweiten Vorgang das übertragene Objekt zu.|Assigns the transferred object to the second event.
+theme-left|Verbindet den ersten Vorgang mit dem ersten übertragenen Gegenstand.|Links the first event to the first transferred item.
+recipient-left|Verbindet den ersten Vorgang mit dem zugehörigen Empfänger.|Links the first event to its own recipient.
+gapping-transfer|Das Verb des Gebens steht nur im ersten Hauptsatz. Beide Teile haben eigene Empfänger und Gegenstände.|The transfer verb occurs only in the first main clause. Both parts have their own recipients and objects.
+theme-first|Ordnet das zuerst genannte übertragene Objekt der ersten Aussage zu.|Assigns the first mentioned transferred object to the first predication.
+gapping-three-final|Ein einziges Verb in Endstellung versorgt zwei Gruppen aus Subjekt, Empfänger und Gegenstand.|A single verb in final position supplies two sets of subject, recipient and object.
+final-recipient|Ergänzt den Empfänger des ersten Vorgangs bei Verbendstellung.|Adds the first event’s recipient in a verb-final clause.
+shared-three-final|Das Schlussverb bezieht sich auf zwei Gebevorgänge mit einem gemeinsamen Gegenstand.|The final verb applies to two transfers of one shared item.
+before-dative|Ergänzt vor dem gemeinsamen Schlussverb die Dativstelle für den Empfänger.|Supplies the recipient’s dative position before the shared final verb.
+before-subject|Verknüpft das Subjekt mit dem Empfänger vor dem gemeinsamen Schlussverb.|Links the subject to the recipient before the shared final verb.
+coord-shared-theme|Ein vorangestellter Gegenstand wird in beiden Teilsätzen an unterschiedliche Empfänger weitergegeben.|One fronted item is transferred to different recipients in the two clauses.
+split-vp-right|Bereitet den nachgestellten zweiten Teil einer geteilten Verbgruppe vor.|Builds the later part of a split verb phrase.
+split-vp-subject|Das Subjekt steht zwischen den beiden Teilen und gilt für beide Verbgruppen.|The intervening subject applies to both verb phrases.
+split-vp-aux|Das Hilfsverb zwischen den Teilen bildet mit beiden Verbgruppen die Zeitform.|The intervening auxiliary supplies tense for both verb phrases.
+split-vp-left|Verknüpft den ersten Verbteil mit der nachfolgenden gemeinsamen Konstruktion.|Links the first verbal part to the shared construction that follows.
+coord-split-vp|Schliesst die getrennten Verbgruppen mit gemeinsamem Subjekt und Hilfsverb zusammen.|Completes the split coordination with one shared subject and auxiliary.
+series-pair|Fasst ein weiteres Subjekt und sein Objekt als Glied einer Ellipsenreihe zusammen.|Groups another subject and its object as a member of a series with omitted verbs.
+series-comma|Ein Komma trennt zwei Glieder innerhalb einer fortgesetzten Reihe mit ausgelassenen Verben.|A comma separates two members inside a continuing series with omitted verbs.
+remnant-comma|Das Komma leitet ein weiteres Subjekt-Objekt-Paar ein, dem die Verbhandlung des ersten Teils zugeordnet wird.|A comma introduces a further subject and object pair that inherits the first verb’s action.
+series-v2|Das Verb an zweiter Stelle gilt für mehrere folgende Subjekt-Objekt-Paare, wie in „Peter trinkt Bier, Maria Wein und Hans Wasser“.|The verb in second position supplies further subject and object pairs, as in “Peter trinkt Bier, Maria Wein und Hans Wasser”.
+series-final|Das Verb am Ende des ersten Nebensatzteils wird für die folgenden Glieder der Reihe mitverstanden.|The verb at the end of the first subordinate clause is understood for later members of the list.
+series-share|Das einzige Verb am Ende der ganzen Reihe gehört zu allen vorausgehenden Gliedern.|The single verb at the end of the entire series applies to all preceding members.
+parts-second|Ordnet das zweite Partizip der zweiten Handlung zu.|Assigns the second participle to the second event.
+parts-pred-right|Verknüpft den rechten Teil mit der zugehörigen Partizipgruppe.|Connects the right conjunct to its participial predicate.
+parts-pred-left|Verknüpft den linken Teil mit seiner eigenen Partizipgruppe.|Connects the left conjunct to its own participial predicate.
+parts-first|Das erste ausgesprochene Partizip liefert die Handlung für den ersten Teil.|The first overt participle supplies the event for the first conjunct.
+parts-aux|Ein ausgesprochenes Hilfsverb ist für die beiden unterschiedlichen Partizipien zuständig.|One overt auxiliary serves both distinct participles.
+coord-parts|Beide Handlungen haben ein eigenes Partizip. Das fehlende zweite Hilfsverb wird passend zum Subjekt ergänzt.|Each event has its own participle. The omitted second auxiliary agrees with its subject.
+series-inverse-comma|Ein Komma grenzt ein weiteres Reihenglied mit Objekt vor Subjekt ab.|A comma delimits another list member with object before subject.
+series-inverse|Ordnet in der ganzen Reihe mit vorangestellten Objekten die Subjekte den passenden Handlungen zu.|Maps subjects to their events throughout the series with fronted objects.
+series-recipient-comma|Ein Komma trennt in der Reihe einen weiteren Teil mit eigenem Empfänger ab.|A comma sets off a further list member with its own recipient.
+series-recipient|Fügt der Reihe ein Glied mit einem weiteren Empfänger im Dativ hinzu.|Extends the series with another dative recipient.
+series-transfer-pair|Fasst Empfänger und Gegenstand einer weiteren Übergabe in der Reihe zusammen.|Pairs the recipient and item of another transfer in the list.
+series-transfer|Verteilt die Bedeutung des einmal genannten Verbs auf die ganze Reihe von Übergaben.|Applies the single overt verb to every transfer in the series.
+periphery-verb|Das weiter rechts stehende Verb stellt die gemeinsame Ergänzungsstelle bereit.|The verb further to the right supplies the shared complement slot.
+periphery-subject|Das eingebettete Subjekt gehört zu dem Vorgang, dessen Ende erst später ausgesprochen wird.|The embedded subject belongs to the event whose final material is pronounced later.
+periphery-dass|„Dass“ eröffnet den eingebetteten Satz mit einem gemeinsam genutzten Schlussteil.|“Dass” introduces an embedded clause with shared final material.
+periphery-report|Das übergeordnete Verb des Sagens oder Denkens erhält den eingebetteten Inhalt als Ergänzung.|The higher verb of saying or thinking takes the embedded content as its complement.
+periphery-main|Verbindet das Vorfeld mit dem Hauptsatzteil, der einen gemeinsamen Abschluss erwartet.|Connects the initial phrase to the main clause awaiting shared final material.
+periphery-embedding|Verbindet das Vorfeld des übergeordneten Satzes mit einer Konstruktion, deren eingebettetes Ende geteilt ist.|Links the matrix clause’s initial phrase to a construction sharing the end of an embedded clause.
+periphery-pair|Ordnet den beiden Hauptsatzteilen denselben noch ausstehenden Abschluss zu.|Assigns the same pending ending to two main clauses.
+periphery-complements|Die eingebetteten Ergänzungssätze teilen sich Material, das erst ganz rechts steht.|The embedded complement clauses share material at the far right.
+coord-particle-edge|Die einmal ausgesprochene abtrennbare Partikel vervollständigt die Verben beider Teile.|The single overt separable particle completes both verbs.
+coord-verbal-edge|Die Verbform am rechten Rand vervollständigt zwei längere, parallel aufgebaute Teile.|The verb at the right edge completes two longer parallel expressions.
+cluster-gap|Hält im ersten Teil eine Stelle für die gemeinsam verwendete Verbgruppe frei.|Reserves a position in the first conjunct for the shared verb cluster.
+cluster-part|Verknüpft das Partizip mit den offenen Argumenten des gemeinsamen Verbkomplexes.|Links the participle to the open arguments of the shared verb cluster.
+cluster-right|Bildet rechts die Verbgruppe, die auch der erste Teil benötigt.|Builds the verb cluster on the right that the first conjunct also requires.
+cluster-share|Der gesamte Verbkomplex mit Hilfsverb und Partizip gilt für beide Aussagen.|The entire cluster of auxiliary and participle applies to both predications.
+series-aux-comma|Ein Komma trennt einen weiteren Teil mit eigenem Hilfsverb von der Fortsetzung der Reihe.|A comma separates another member with its own auxiliary from the rest of the series.
+series-aux|Verknüpft das Bindewort der Reihe mit einem weiteren Teil, der ein Hilfsverb enthält.|Links the list conjunction to another member containing an auxiliary.
+series-aux-pair|Erweitert die Reihe um ein weiteres Paar mit ausdrücklich genanntem Hilfsverb.|Extends the series with a further pair containing an overt auxiliary.
+series-perfect|Vervollständigt die Perfektreihe, in der sich mehrere Hilfsverben ein Partizip teilen.|Completes a perfect-tense series whose auxiliaries share one participle.
+series-predicate-comma|Ein Komma trennt zwei Prädikate innerhalb einer Reihe mit gemeinsamem Objekt.|A comma separates two predicates in a series sharing one object.
+series-predicate|Verbindet das Bindewort mit einem weiteren Prädikat, das dasselbe Objekt verlangt.|Joins the conjunction to a further predicate requiring the same object.
+series-object|Prüft, ob das gemeinsame Objekt zu jedem Verb der ganzen Reihe passt.|Checks that the shared object satisfies every verb in the list.
+wh-tail-adv|Ein Frageadverb wie „wo“ bildet eine verkürzte Anschlussfrage, etwa „Wann schläft er und wo?“.|A question adverb such as “wo” forms a reduced follow-up question, as in “Wann schläft er und wo?”.
+wh-tail-pp|Eine fragende Präpositionalgruppe wie „mit wem“ bildet die verkürzte zweite Frage.|An interrogative prepositional phrase such as “mit wem” forms the reduced second question.
+wh-tail-ap|Eine fragende Adjektivgruppe wie „wie lange“ bildet den Nachtrag zur ersten Frage.|An interrogative adjective phrase such as “wie lange” supplies the follow-up to the first question.
+wh-followup|Ergänzt in der verkürzten Anschlussfrage den mitgemeinten Satzinhalt der ersten Frage.|Supplies the understood clause from the first question in the reduced follow-up.
+wh-series|Jedes Fragewort in der Reihe erfragt eine eigene Angabe zum selben Geschehen, etwa „wann, wo und warum“.|Each question word asks for a distinct detail of the same event, as in “wann, wo und warum”.
+wh-boundary|Markiert die Grenze zwischen den Gliedern einer Reihe von Frageausdrücken.|Marks a boundary between items in a series of question expressions.
+wh-adv-pp|Verbindet ein Frageadverb mit einer folgenden Präpositionalgruppe, etwa „wann und mit wem“.|Joins a question adverb to a following prepositional phrase, as in “wann und mit wem”.
+wh-pp-adv|Verbindet eine fragende Präpositionalgruppe mit einem folgenden Frageadverb, etwa „mit wem und wann“.|Joins an interrogative prepositional phrase to a following question adverb, as in “mit wem und wann”.
+`);
+
+// The GG reuses the same agreement codes on listed irregular and full forms.
+function listedNounHint(key){
+ const m=/^nx-(dict-)?([ngdac]+)-([sp])(-irr)?$/.exec(key);
+ if(!m||(!m[1]&&!m[4]))return;
+ const [,dict,cases,num]=m;
+ const scope=cases==='c'?L('alle vier Fälle','all four cases'):agreement(cases+'-list').split(' · ')[1];
+ const number=num==='s'?L('Singular','singular'):L('Plural','plural');
+ return (dict?L('Übernimmt die im Wörterbuch erfasste vollständige Wortform.','Uses the complete word form from the dictionary.'):
+              L('Verwendet eine gesondert gespeicherte unregelmässige Form.','Uses a separately listed irregular form.'))+
+  L(' Sie gilt im '+number+' für '+scope+'.',' In the '+number+' it covers '+scope+'.');
+}
+
+function finiteVerbHint(key){
+ const m=/^vx-(pres|past|imp)-([a-z0-9-]+?)(-irr|_suffix)$/.exec(key);
+ if(!m)return;
+ const [,tense,rest,kind]=m;
+ const tags=rest.split('-');
+ const mood=tags.includes('conj')?
+  (tags.includes('ind')?L('Indikativ oder Konjunktiv I','indicative or subjunctive I'):
+   tense==='past'?L('Konjunktiv II','subjunctive II'):L('Konjunktiv I','subjunctive I')):
+  tags.includes('ind')?L('Indikativ','indicative'):'';
+ const imperative=tense==='imp'||tags.includes('imp');
+ const time=imperative&&!tags.includes('ind')?L('Imperativ','imperative'):
+  tense==='past'&&tags.includes('conj')?mood:
+  [tense==='past'?L('Präteritum','past tense'):L('Präsens','present tense'),mood].filter(Boolean).join(' · ');
+ const people=[];
+ let number;
+ for(const tag of tags){
+  if(tag==='sg'||tag==='pl')number=tag;
+  if(number&&/^[123]$/.test(tag))people.push((number==='sg'?['','ich','du','er/sie/es']:['','wir','ihr','sie/Sie'])[tag]);
+ }
+ if(!people.length)return;
+ const example={
+  'pres-ind-sg-3-ind-pl-2-irr':'er ruft / ihr ruft',
+  'pres-ind-sg-3-pl-2-irr':'er vollbringt / ihr vollbringt',
+  'pres-ind-sg-2-3-ind-imp-pl-2-irr':'du sitzt / er sitzt / ihr sitzt',
+  'pres-ind-sg-3-irr':'er sieht','past-ind-sg-1-3-irr':'ich sah / er sah',
+  'pres-sg-conj-3-irr':'er lese','pres-sg-conj-3_suffix':'er mache',
+  'pres-sg-1_suffix':'ich mache','pres-ind-sg-2_suffix':'du machst',
+  'pres-pl-1-3_suffix':'wir machen / sie machen','imp-pl-2_suffix':'macht!',
+  'past-sg-1-3_suffix':'ich machte / er machte','past-sg-2_suffix':'du machtest',
+  'past-pl-1-3_suffix':'wir machten / sie machten','past-pl-2_suffix':'ihr machtet',
+ }[key.slice(3)];
+ return (kind==='-irr'?L('Verwendet eine gespeicherte Verbform.','Uses a listed verb form.'):L('Bildet die regelmässige Verbform.','Forms the regular verb form.'))+
+  ' '+time+' · '+people.join(L(' oder ',' or '))+(example?' · '+example:'');
+}
+
+function specificRule(name){
+ const t=name.toLowerCase(), key=t.replace(/_infl_rule$/,'');
+ const text=ruleText(key)||(t.endsWith('_infl_rule')&&atomic(t));
+ if(text)return text;
+ const specialized=constructionHint(key);
+ if(specialized)return specialized;
+ if(!t.endsWith('_infl_rule'))return;
+ if(key.startsWith('nx-'))return listedNounHint(key);
+ if(key.startsWith('vx-'))return finiteVerbHint(key);
+ if(key.endsWith('_part')){
+  const vc=key.endsWith('-vc_part'),form=key.slice(0,vc?-8:-5);
+  const particle={ueberein:'überein',vorwaerts:'vorwärts',rueber:'rüber',ueber:'über',
+   zurueck:'zurück',rueck:'rück',gegenueber:'gegenüber',herueber:'herüber',
+   hinueber:'hinüber',uebrig:'übrig'}[form]||form;
+  if(vc)return L('Verbindet die Partikel „'+particle+'“ mit dem Verb. Das Verb erwartet noch eine weitere verbale Ergänzung.',
+                 'Joins the particle “'+particle+'” to the verb. The verb still requires a further verbal complement.');
+  return L('Verbindet die abtrennbare Partikel „'+particle+'“ mit dem Verb. In dieser Form werden beide zusammengeschrieben.',
+           'Joins the separable particle “'+particle+'” to the verb. They are written as a single word in this form.');
+ }
+ if(key.startsWith('nn-check-')){
+  const form=key.slice(9);
+  return L('Prüft, ob „'+form+'-“ eine unzulässige Fuge im zusammengesetzten Nomen erzeugt.',
+           'Checks whether “'+form+'-” would create an unlicensed link in a compound noun.');
+ }
+ if(key.startsWith('nn-')){
+  const hyphen=key.startsWith('nn-hyph-'), left=key.slice(hyphen?8:3);
+  return L('Fügt „'+left+'“ '+(hyphen?'mit Bindestrich':'direkt')+' vor das Grundwort. Das rechte Nomen bestimmt Genus und Beugung.',
+           'Attaches “'+left+'” '+(hyphen?'with a hyphen':'directly')+' before the head noun. The noun on the right determines gender and inflection.');
+ }
+ const numeral=/^(1000|[1-9]00|[2-9]0|1\d|[2-9]|(?:und)?eins?)-(card|ord)$/.exec(key);
+ if(numeral){
+  const [,value,kind]=numeral;
+  const number=kind==='ord'?L('Stamm einer Ordnungszahl','Ordinal stem'):L('Grundzahl','Cardinal number');
+  const prefix=number+' · ';
+  if(value==='1000')return prefix+L('„Tausend“ multipliziert die vorangehende Zahl mit 1 000, etwa „zwei“ → „zweitausend“.','“Tausend” multiplies the preceding number by 1,000, as in “zwei” → “zweitausend”.');
+  if(+value>=100)return prefix+L('Fügt nach „tausend“ weitere '+value+' hinzu, etwa 1 000 + '+value+' = '+(1000+Number(value))+'.',
+                                  'Adds '+value+' after “tausend”, as in 1,000 + '+value+' = '+(1000+Number(value))+'.');
+  if(+value>=20)return prefix+L('Die Einer stehen zuerst. „Und“ verbindet sie mit dem Zehner '+value+', etwa 2 + '+value+' = '+(2+Number(value))+'.',
+                                 'Units come first. “Und” links them to the tens value '+value+', as in 2 + '+value+' = '+(2+Number(value))+'.');
+  if(+value)return prefix+L('Addiert '+value+' zu einem Hunderter oder Tausender, etwa 100 + '+value+' = '+(100+Number(value))+'.',
+                             'Adds '+value+' to a multiple of a hundred or thousand, as in 100 + '+value+' = '+(100+Number(value))+'.');
+  return prefix+L('Erhöht den Zahlenwert um eins. Der angefügte Wortteil lautet „'+value+'“.',
+                  'Adds one to the number using the form “'+value+'”.');
+ }
+}
+
+function constructionHint(key){
+ let m;
+ if((m=/^(vorgestern|gestern|heute|morgen|übermorgen)-day-part$/.exec(key))){
+  const day=m[1];
+  return L('„'+day+'“ und eine Tageszeit bilden eine gemeinsame Angabe wie „'+day+' Abend“.','“'+day+'” and a part of the day form one time expression, as in “'+day+' Abend”.');
+ }
+ if((m=/^(isect|scop)-slash-intro-(vini|vfin)$/.exec(key))){
+  const first=m[2]==='vini';
+  return (first?L('Im Satz mit vorangestelltem Verb','In a verb-initial clause'):L('Im Satz mit Verb am Ende','In a verb-final clause'))+
+    (m[1]==='isect'?L(' bleibt eine Stelle für eine beschreibende Angabe offen.',' a descriptive modifier is left open.'):
+      L(' bleibt eine Stelle für eine Angabe mit eigenem Geltungsbereich offen.',' a scope-bearing modifier is left open.'));
+ }
+ if((m=/^3rd-slash-intro-([0-3])$/.exec(key))){
+  return L('Bei der aufgeteilten Infinitivgruppe bleiben Teile im Mittelfeld. '+(m[1]==='0'?'Das höhere Verb fügt keine eigene Ergänzung ein.':'Die Ergänzung des höheren Verbs steht an Listenposition '+m[1]+'.'),
+   'Part of the split infinitive phrase stays in the middle field. '+(m[1]==='0'?'The higher verb adds no complement.':'The higher verb’s complement occupies slot '+m[1]+'.'));
+ }
+ if((m=/^lockere-apposition-(?:(casagr|nomin)-)?rule(1|2-1|2-2)-(nodash|dash)$/.exec(key))){
+  const [,agreement,shape,separator]=m;
+  const phrase=shape==='1'?L('Die Beifügung mit Artikel','The apposition with a determiner'):
+   shape==='2-1'?L('Die erweiterte Beifügung ohne Artikel','The expanded articleless apposition'):L('Die einfache Beifügung ohne Artikel','The bare apposition');
+  return phrase+(separator==='dash'?L(' ist mit Gedankenstrich abgesetzt.',' is set off by a dash.'):L(' steht ohne Gedankenstrich.',' appears without a dash.'))+
+   (agreement==='nomin'?L(' Sie steht im Nominativ.',' It takes the nominative.'):
+    agreement==='casagr'||shape==='1'?L(' Ihr Fall stimmt mit dem Bezugswort überein.',' It agrees in case with its host.'):'');
+ }
+ if((m=/^(object|series|remnant|periphery)-(und|oder|aber)$/.exec(key))){
+  const target={
+   object:['den zweiten Teil mit vorangestelltem Objekt','the second part with a fronted object'],
+   series:['ein weiteres Glied der Ellipsenreihe','another item in a series with omitted verbs'],
+   remnant:['die ausgesprochenen Satzglieder des verkürzten zweiten Teils','the overt phrases in the reduced second clause'],
+   periphery:['den zweiten Teil mit gemeinsamem Abschluss','the second part with a shared ending'],
+  }[m[1]];
+  return L('„'+m[2]+'“ leitet '+target[0]+' ein.','“'+m[2]+'” introduces '+target[1]+'.');
+ }
+ if((m=/^coord-(atb|final)-(internal|external)$/.exec(key))){
+  const order=m[1]==='atb'?L('Beide Verben teilen sich ein vorangestelltes Subjekt.','Both verbs share a fronted subject.'):L('Beide Verben in Endstellung teilen sich ein Subjekt.','Both final verbs share one subject.');
+  return order+(m[2]==='internal'?L(' Beim ersten Verb bezeichnet es den betroffenen Teilnehmer, beim zweiten das zugrunde liegende Subjekt.',' It corresponds to the affected participant of the first verb and the underlying subject of the second.'):
+    L(' Beim ersten Verb ist es das zugrunde liegende Subjekt, beim zweiten der betroffene Teilnehmer.',' It corresponds to the underlying subject of the first verb and the affected participant of the second.'));
+ }
+ if((m=/^(pers-passiv|participle-nerg)(-pp)?-lrule-([123])$/.exec(key.replace("nerg-lrule-pp-", "nerg-pp-lrule-")))){
+  const [,role,pp,i]=m;
+  const pos=L(['','erste','zweite','dritte'][i],['','first','second','third'][i]);
+  return (role==='pers-passiv'?
+   L('Die '+pos+' Ergänzung in der Valenzliste des Verbs wird zum Passivsubjekt.','The '+pos+' complement in the verb’s argument list becomes the passive subject.'):
+   L('Das Partizip II beschreibt die '+pos+' Ergänzung des Verbs, wie „gelesen“ das Buch in „das gelesene Buch“.','The past participle describes the '+pos+' complement of the verb, like “gelesen” describing the book in “das gelesene Buch”.'))+
+   (pp?L(' „Von“ oder „durch“ führt den Handelnden ein.',' “Von” or “durch” introduces the agent.'):L(' Der Handelnde bleibt offen.',' The agent is left implicit.'));
+ }
+ if((m=/^participle-zu-inf(-sep)?(?:-pp([12]))?$/.exec(key))){
+  return (m[1]?L('Bildet ein Partizip mit getrenntem „zu“, etwa „das zu lesende Buch“.','Forms a participle with a separate “zu”, as in “das zu lesende Buch”.'):
+   L('Bildet ein Partizip mit eingebautem „zu“, etwa „die aufzuräumende Wohnung“.','Forms a participle with embedded “zu”, as in “die aufzuräumende Wohnung”.'))+
+   (m[2]?L(' Die handelnde Person wird genannt. Bezug auf Ergänzung '+m[2]+' des Verbs.',' The agent is stated. The participle refers to complement '+m[2]+' of the verb.'):'');
+ }
+ if((m=/^eps-vcomp-([0-3])(-nosubj)?$/.exec(key))){
+  const n=+m[1];
+  const link=L('Verknüpft die leere Verbposition mit dem vorangestellten Verb. ',
+               'Links the silent verb position to the fronted verb. ');
+  if(!n)return link+L('Die Liste der Ergänzungen des rechten Prädikatsteils bleibt unverändert.',
+                      'The complement list of the right-hand predicate stays unchanged.');
+  return link+(m[2]?
+   L('Die Dativergänzung steht in der gemeinsamen Liste an Stelle '+n+'. Ein inhaltliches Subjekt fehlt.',
+     'The dative complement occupies position '+n+' in the shared list. There is no referential subject.'):
+   L('Die Ergänzung des vorangestellten Verbs steht in der gemeinsamen Liste an Stelle '+n+'. Das Subjekt im Nominativ zählt separat.',
+     'The fronted verb’s complement occupies position '+n+' in the shared list. The nominative subject is counted separately.'));
+ }
+ if((m=/^(vcomp-h|h-vc-rule)-([0-4])$/.exec(key))){
+  const left=m[1]==='vcomp-h',n=+m[2];
+  return (left?L('Das abhängige Verb steht vor dem übergeordneten Verb.','The dependent verb precedes the higher verb.'):
+   L('Das übergeordnete Verb steht vor dem abhängigen Verb.','The higher verb precedes the dependent verb.'))+
+   (n?L(' Die eigene Ergänzung des übergeordneten Verbs steht in der gemeinsamen Liste an Stelle '+n+'.',' The higher verb’s own complement occupies position '+n+' in the shared list.'):
+    L(' Es übernimmt die Ergänzungen des abhängigen Verbs ohne eine eigene hinzuzufügen.',' The higher verb inherits the dependent verb’s complements without adding one of its own.'));
+ }
+ if((m=/^bare-(.*druck)$/.exec(key))){
+  const word=m[1][0].toUpperCase()+m[1].slice(1);
+  return L('„'+word+'“ bezeichnet eine Belastung. In dieser Bedeutung darf es im Singular ohne Artikel stehen.',
+           '“'+word+'” denotes pressure or strain. This sense permits a singular noun without an article.');
+ }
+ if((m=/^bind-anc-([123])$/.exec(key)))return L('Verknüpft den ausgelagerten Relativsatz mit dem möglichen Bezugswort an Stelle '+m[1]+' der Liste.','Links the extraposed relative clause to candidate '+m[1]+' in the list of antecedents.');
+ if((m=/^(clocktime|year|month|day|time)-(v|n)-mod$/.exec(key))){
+  const what={clocktime:['Uhrzeit','clock time'],year:['Jahreszahl','year'],month:['Monatsangabe','month'],day:['Tagesangabe','day'],time:['Zeitangabe','time expression']}[m[1]];
+  return m[2]==='n'?L('Die '+what[0]+' bestimmt ein Nomen zeitlich näher.','The '+what[1]+' modifies a noun.'):
+   L('Die '+what[0]+' gibt an, wann etwas geschieht.','The '+what[1]+' specifies when the event happens.');
+ }
+}
+
 function ruleHint(t){
+ t=t.toLowerCase();
+ const operation=specificRule(t);
+ if(operation)return operation;
  if(t.endsWith('-day-part'))return L('Der Tag und die Tageszeit bilden eine gemeinsame Zeitangabe wie „heute Abend“.','The day and the part of the day form a single time expression, as in “heute Abend”.');
  if(/^degree-(viel|wenig)-det$/.test(t))return L('„Sehr“ verstärkt die Mengenangabe zum Nomen.','“Sehr” intensifies the quantity specified for the noun.');
  if(t.startsWith('periphery-')||t==='coord-particle-edge'||t==='coord-verbal-edge')return L('Am Schluss stehen Wörter, die zu beiden Satzteilen gehören. Die zwei Adjektive beschreiben verschiedene Dinge.','The words at the end belong to both clauses. The adjectives describe different things.');
@@ -1011,6 +1595,14 @@ function semanticHint(el){
  return [term+' '+v,[feature(term)||L('Weitere Angabe zur Bedeutung.','Additional semantic information.'),ref,...properties].filter(Boolean).join(' '),props];
 }
 
+function treeDefinition(label,display,rules,full){
+ const title=display?display+' · GG '+label:label;
+ const category=treeHint(label,display);
+ const operation=rules&&!rules.includes(' → ')&&specificRule(rules);
+ if(full&&operation)return [rules,operation,title+' · '+category];
+ return [title,operation?category+' '+operation:category,rules];
+}
+
 function initDefinitions(){
  const tip=document.getElementById('definition');
  const selector='[data-label],[data-term],[data-attr],[data-type],[data-seq],[data-toggle],[data-tag],[data-more],[data-go]';
@@ -1028,7 +1620,7 @@ function initDefinitions(){
   if(!el)return;
   const {label,display,rules,term}=el.dataset;
   const full=el.classList.contains('node')&&document.getElementById('mode').value==='full';
-  const [title,body,extra]=label!==undefined?[display?display+' · GG '+label:label,treeHint(label,display)+(full?' '+ruleHint(rules):''),rules]:
+  const [title,body,extra]=label!==undefined?treeDefinition(label,display,rules,full):
    term?semanticHint(el):el.closest('.matrix-reader').explain(el);
   active=el;
   tip.replaceChildren();

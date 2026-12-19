@@ -195,6 +195,7 @@ function initLanguage(){
   document.documentElement.lang=language;
   document.querySelectorAll('.languages button').forEach(b=>b.setAttribute('aria-pressed',b.lang===language));
   translateUI();
+  document.querySelectorAll('[data-rule-note]').forEach(el=>el.textContent=specificRule(el.dataset.ruleNote));
   document.querySelectorAll('[data-count]').forEach(el=>el.textContent=number(+el.dataset.count));
   resizeInput();
  }

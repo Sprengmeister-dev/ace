@@ -1258,9 +1258,11 @@ async function inspect(side,t,pos=0){
  $('drawer').classList.toggle('left',p&&window.innerWidth>980&&p.stage.getBoundingClientRect().left+p.x+t.x*p.scale>window.innerWidth/2);
  $('drawer').hidden=false;d.scrollTop=0;
  const other=comparing&&structure(rows[ranks[1-side]]);
+ const explanation=n.word?'':specificRule(n.rule);
  d.innerHTML='<div class="detail-intro"><h2>'+esc(words(t.node))+'</h2><div class="meta">'+(n.word?'Lexikoneintrag · ':'')+'Analyse '+rank+' · <span tabindex="0" data-label="'+esc(n.label)+'">'+esc(n.label)+'</span> · <span tabindex="0" data-term="edge">Kante '+n.id+'</span> · <span tabindex="0" data-term="score">Score '+n.score.toFixed(3)+'</span></div><div class="detail-controls">'+
- '<select aria-label="Regel der Phrase">'+t.chain.map((k,i)=>'<option value="'+i+'" '+(pos===i?'selected':'')+'>'+esc((other&&!other.has(signature(k))?'◆ ':'')+k.rule)+'</option>').join('')+'</select>'+
- '<div class="flex">'+(t.branch?'<button id="foldDetail">'+(t.folded?'Phrase ausklappen':'Phrase einklappen')+'</button>':'')+'<button id="copyAVM" data-term="AVM" disabled>AVM kopieren</button></div></div></div>'+
+ '<select aria-label="Regel der Phrase"'+(explanation?' aria-describedby="rule-note"':'')+'>'+t.chain.map((k,i)=>'<option value="'+i+'" '+(pos===i?'selected':'')+'>'+esc((other&&!other.has(signature(k))?'◆ ':'')+k.rule)+'</option>').join('')+'</select>'+
+ '<div class="flex">'+(t.branch?'<button id="foldDetail">'+(t.folded?'Phrase ausklappen':'Phrase einklappen')+'</button>':'')+'<button id="copyAVM" data-term="AVM" disabled>AVM kopieren</button></div></div>'+
+ (explanation?'<div class="rule-note" id="rule-note" data-rule-note="'+esc(n.rule)+'">'+esc(explanation)+'</div>':'')+'</div>'+
  '<p class="meta">Merkmale werden geladen …</p><div class="avm"></div>';
  if(t.node.source){
   const note=document.createElement('div');note.className='meta projection-note';
@@ -1361,7 +1363,7 @@ $('export').onclick=()=>{
    svg.querySelectorAll('[data-label]').forEach(el=>{
     const title=document.createElementNS(svg.namespaceURI,'title');
     const {label,display,rules}=el.dataset;
-    title.textContent=(display?display+' · GG '+label+' · ':'')+treeHint(label,display)+' · '+rules;
+    title.textContent=treeDefinition(label,display,rules,$('mode').value==='full'&&el.classList.contains('node')).filter(Boolean).join(' · ');
     el.prepend(title);el.removeAttribute('aria-describedby');
    });
    download('ACE-'+(ranks[side]+1)+'.svg',new XMLSerializer().serializeToString(svg),'image/svg+xml');
