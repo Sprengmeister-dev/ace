@@ -1,0 +1,16 @@
+GG 1330 | 31 | Version marker for the scope display update
+Modified by Nicolai Kilian on 2026-12-19.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index d18de5b..55d93f3 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+
+-(defparameter *grammar-version* "GG (1329)")
++(defparameter *grammar-version* "GG (1330)")

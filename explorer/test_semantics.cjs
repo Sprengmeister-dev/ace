@@ -60,7 +60,8 @@ const sequences=[
  ['Wann, wo, wie und warum schläft er?',['Zeitpunkt','Ort','Art und Weise','Grund'],['Time','Location','Manner','Reason']]
 ];
 const judge='Dem Ingenieur ist nichts zu schwer.', personal='Das ist mir allzu teuer.',plainDegree='Nichts ist zu schwer.';
-const samples=[...examples,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const proverb='Wer nicht fragt, bleibt dumm.';
+const samples=[...examples,proverb,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -80,6 +81,20 @@ function parseBatch(samples){
 }
 const out=parseBatch(samples);
 const model=(s,i=0)=>app.meaningMap(data.get(s)[i]);
+function checkState(label){
+ const m=data.get(proverb)[0],map=model(proverb);
+ const stay=map.cards.find(c=>c.v.name==='_bleiben_v_sein_rel');
+ const contents=stay.cols.filter(c=>c.kind==='clause');
+ assert.equal(contents.length,1);
+ const [node]=contents;
+ assert.equal(node.label,label);
+ assert.equal(node.text,'dumm');
+ assert.equal(node.id,stay.v.ARG2);
+ assert.equal(m.scope.get(node.id),stay.v.ARG1);
+ assert.ok(app.meaningEvidence(node,m).includes(node.id+' qeq '+stay.v.ARG1));
+ assert.equal(node.destinations[0].links.filter(link=>link.to===stay).length,1);
+}
+checkState('Was bleibt bestehen?');
 assert.deepEqual(Array.from(model(judge).cards[0].cols,n=>n.text),['nichts','zu schwer','Dem Ingenieur']);
 const perspective=model(judge).cards[0].cols[2];
 assert.equal(perspective.label,'Perspektive');
@@ -362,6 +377,7 @@ assert.ok(app.meaningMap(strange).ledger[1].text.includes('Mond'));
 assert.equal(app.meaningMap(strange).heading,'Bedeutung und Bezüge');
 
 vm.runInContext("language='en'",app);
+checkState('What stays the same?');
 assert.equal(model(judge).cards[0].cols[2].label,'Perspective');
 checkAsking(true);
 checkSilentHeads(true);

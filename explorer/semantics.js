@@ -711,17 +711,24 @@ function meaningMap(m,{withLedger=true}={}){
    return item('person',number?label+' · '+number:label,text,[info,explanation,detail].filter(Boolean).join(' '),[arg,v,determiner,prep,...modifiers,edge?.noun,edge?.copy],id);
   }
   if(/^h/.test(id)){
+   // Raising may expose both the predicate label and a handle qeq
+   // to that label. Keep the scoped argument for the evidence panel.
+   if(n===1&&!questions.has(v)&&scope.get(v.ARG2)===id)return;
    const branches=resolve(id).filter(o=>o.v!==v);
    if(!branches.length)return;
    const modal=v.frame.startsWith('modal');
    const result=v.frame.startsWith('result-');
    const text=pairedContent(branches)||branches.map(x=>eventName(x.v)).join(' · ');
-   const node=item('clause',result?L('Mit welchem Ergebnis?','With what result?'):modal?L('Welcher Vorgang?','Which event?'):L('Welcher Inhalt?','What content?'),text,
+   const state=v.name==='_bleiben_v_sein_rel'&&branches.every(x=>x.v.pos==='a');
+   const node=item('clause',state?L('Was bleibt bestehen?','What stays the same?'):result?L('Mit welchem Ergebnis?','With what result?'):modal?L('Welcher Vorgang?','Which event?'):L('Welcher Inhalt?','What content?'),text,
+    state?L('„'+text+'“ beschreibt die Eigenschaft, die bestehen bleibt.',
+      '“'+text+'” describes the property that persists.'):
     result?L(quote(text)+' beschreibt den Zustand, der durch die Handlung entsteht.',
       quote(text)+' describes the state caused by the action.'):
     L('Der Teil mit '+quote(text)+' gibt den Inhalt von '+quote(eventName(v))+' an.',
       'The part containing '+quote(text)+' gives the content of '+quote(eventName(v))+'.'),
     [v,...branches.flatMap(x=>[...x.path,x.v])],id);
+   if(state)node.linkLabel=L('Bleibende Eigenschaft bei','Continuing property of');
    node.targets=branches.map(x=>x.v);
    return node;
   }
@@ -973,7 +980,7 @@ function meaningMap(m,{withLedger=true}={}){
    }
     const hint=modal?L('Das Modalverb '+quote(card.action.text)+' bestimmt, wie der Vorgang '+quote(child.action.text)+' zu verstehen ist.',
                        'The modal '+quote(card.action.text)+' qualifies the event '+quote(child.action.text)+'.'):node.tip;
-    connect(card,child,card.v.frame.startsWith('result-')?L('Ergebnis von','Result of'):modal?L('Gehört zum Modalverb','Depends on the modal'):L('Inhalt von','Content of'),hint,node.proof,node.id);
+    connect(card,child,node.linkLabel||(card.v.frame.startsWith('result-')?L('Ergebnis von','Result of'):modal?L('Gehört zum Modalverb','Depends on the modal'):L('Inhalt von','Content of')),hint,node.proof,node.id);
    }
    node.destinations=children;
   }
