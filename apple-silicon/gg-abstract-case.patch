@@ -1,0 +1,542 @@
+GG 1333 | 34 | Case and selection of bare abstract nouns
+Modified by Nicolai Kilian on 2026-12-19.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index 6eef56e..2188b69 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1332)")
++(defparameter *grammar-version* "GG (1333)")
+diff --git a/le-types.tdl b/le-types.tdl
+index 4cba8cb..860c75f 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -1060,6 +1060,7 @@ actor-nonresult-le := cc-actor-le & nonresult-transitive-le.
+ 
+ ;;; The dative is a recipient, distinct from the external participant.
+ recipient-dative-verb-le := trans-nerg-lex-verb-le & cc-actor-le &
++  [ SYNSEM.LOC.CONT.KEY.ARG2.--BARE-LOAD - ] &
+   [ SYNSEM.LOC [ CAT.SUBCAT.LIST.FIRST.LOC.--BARE-SG-GENDER neu,
+                  CONT.RELS cc-selection & [ --SECOND-THEME.LOC.--BARE-SG-GENDER neu ] ] ].
+ 
+@@ -6277,3 +6278,21 @@ infinitive-event-le := deverbal-noun-le &
+  [ SYNSEM.LKEYS [ --SUBJOPT +, KEYAGR c-s-n, KEYSORT action_sit,
+                    MCLASS nclass-1_-u_-e ],
+    TOKENS.+LIST *native-trait-list* ].
++
++;;; A burden is neither a tradable item nor a spatial landmark.
++transferable-theme := sign &
++ [ SYNSEM.LOC.CONT.KEY.ARG2.--BARE-LOAD - ].
++spatial-ground := sign &
++ [ SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC.CONT.HOOK.INDEX.--BARE-LOAD - ].
++transferable-theme-actor-transitive-le := transferable-theme & actor-transitive-le.
++transferable-theme-ditrans-nerg-verb-le := transferable-theme & ditrans-nerg-verb-le.
++transferable-theme-trans-nerg-str-verb-le := transferable-theme & trans-nerg-str-verb-le.
++spatial-ground-wechsel-prep-le := spatial-ground & wechsel-prep-le.
++spatial-ground-prd-prep-le := spatial-ground & prd-prep-le.
++
++;;; Generic article-incorporating prepositions compete with free NPs.
++;;; Selected constructions have their own lexical selection.
++direct-pnc-le := mod-indef-prep-le &
++ [ SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC.CONT.HOOK.INDEX.--DIRECT-PNC + ].
++independent-np-noun-le := count-noun-le &
++ [ SYNSEM.LOC [ ADJUNCTION unmodified, CONT.HOOK.INDEX.--DIRECT-PNC - ] ].
+diff --git a/lexicon.tdl b/lexicon.tdl
+index dfc7cc1..d7e4d28 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -13295,7 +13295,7 @@ als-auch-fin-coord := fin-non_advers-coord-conj-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-als-contr-mod := mod-indef-prep-le &
++als-contr-mod := direct-pnc-le &
+  [ MORPH.LIST.FIRST.STEM < "als" >,
+    SYNSEM.LKEYS [ --COMPAGR nda-n-g,
+                     KEYREL als_rel,
+@@ -99540,7 +99540,7 @@ drosselung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-druck-n := count-noun-le &
++druck-n := independent-np-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Druck" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+@@ -99549,7 +99549,7 @@ druck-n := count-noun-le &
+                     MCLASS nclass-1_+u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-druck-print-n := count-noun-le &
++druck-print-n := independent-np-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Druck" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+@@ -164674,6 +164674,7 @@ geraten-in-v-3907 := np-pp-erg-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ geraten-unter-v-3911 := np-pp-erg-verb-le &
++ [ SYNSEM.LOC.CONT.KEY.ARG2.--BARE-LOAD - ] &
+  [ MORPH.LIST.FIRST.STEM < "gerat" >,
+    SYNSEM.LKEYS [ --COMPAGR a-n-g,
+                     --COMPFORM unter-pform,
+@@ -224232,7 +224233,7 @@ kaufbeuren-ne := proper-noun-le &
+                     KEYTAG "Kaufbeuren" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-kaufen-ditr := ditrans-nerg-verb-le &
++kaufen-ditr := transferable-theme-ditrans-nerg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "kauf" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --OCOMPAGR d-n-g,
+@@ -224252,7 +224253,7 @@ kaufen-v-4594 := intrans-nerg-verb-le &
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-kaufen-var := actor-transitive-le &
++kaufen-var := transferable-theme-actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "kauf" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -236387,7 +236388,7 @@ konkurrenz-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-konkurrenzdruck-n := count-noun-le &
++konkurrenzdruck-n := independent-np-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Konkurrenzdruck" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+@@ -239930,7 +239931,7 @@ kostendeckung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-kostendruck-n := count-noun-le &
++kostendruck-n := independent-np-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Kostendruck" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+@@ -255952,7 +255953,7 @@ leidenschaftslos-isect := intersect-adv-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-leidensdruck-n := count-noun-le &
++leidensdruck-n := independent-np-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Leidensdruck" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+@@ -256340,7 +256341,7 @@ leistungsdatum-n := count-noun-le &
+                     MCLASS nclass-3 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-leistungsdruck-n := count-noun-le &
++leistungsdruck-n := independent-np-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Leistungsdruck" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+@@ -277376,7 +277377,7 @@ mieteinnahmen-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-mieten-v13 := trans-nerg-str-verb-le &
++mieten-v13 := transferable-theme-trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "miet" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -280465,7 +280466,7 @@ mit-appr-prd := prd-prep-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-mit-contr-mod := mod-indef-prep-le &
++mit-contr-mod := direct-pnc-le &
+  [ MORPH.LIST.FIRST.STEM < "mit" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     KEYREL mit_rel,
+@@ -289220,7 +289221,7 @@ nacamar-ne := proper-noun-le &
+                     KEYTAG "Nacamar" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-nach-contr-mod := mod-indef-prep-le &
++nach-contr-mod := direct-pnc-le &
+  [ MORPH.LIST.FIRST.STEM < "nach" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     KEYREL nach_rel,
+@@ -289833,7 +289834,7 @@ nachfrage-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-nachfragedruck-n := count-noun-le &
++nachfragedruck-n := independent-np-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Nachfragedruck" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+@@ -304843,7 +304844,7 @@ ohne-appr-mod := mod-prep-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-ohne-contr-mod := mod-indef-prep-le &
++ohne-contr-mod := direct-pnc-le &
+  [ MORPH.LIST.FIRST.STEM < "ohne" >,
+    SYNSEM.LKEYS [ --COMPAGR a-n-g,
+                     KEYREL ohne_rel,
+@@ -375976,6 +375977,7 @@ setzen-auf-vvfin := trans-nerg-str-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ setzen-unter-v-6004 := np-np-acc-pp-verb-le &
++ [ SYNSEM.LOC.CONT.KEY.ARG3.--BARE-LOAD - ] &
+  [ MORPH.LIST.FIRST.STEM < "setz" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --OCOMPAGR a-n-g,
+@@ -390759,7 +390761,7 @@ spuerbar-att := adj-non-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-spueren-f := trans-nerg-str-verb-le &
++spueren-f := nonresult-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "spür" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -395728,6 +395730,7 @@ stehen-sp_-vc := prefix-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ stehen-unter-v-6299 := np-pp-verb-le &
++ [ SYNSEM.LOC.CONT.KEY.ARG2.--BARE-LOAD - ] &
+  [ MORPH.LIST.FIRST.STEM < "steh" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     --COMPFORM unter-pform,
+@@ -395749,6 +395752,7 @@ stehen-var := intrans-nerg-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ stehen-vor-v-6300 := np-pp-verb-le &
++ [ SYNSEM.LOC.CONT.KEY.ARG2.--BARE-LOAD - ] &
+  [ MORPH.LIST.FIRST.STEM < "steh" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     --COMPFORM vor-pform,
+@@ -422093,7 +422097,7 @@ trottoir-n := count-noun-le &
+ 
+ trotz-appr-mod := mod-prep-le &
+  [ MORPH.LIST.FIRST.STEM < "trotz" >,
+-   SYNSEM.LKEYS [ --COMPAGR d-n-g,
++   SYNSEM.LKEYS [ --COMPAGR gd-n-g,
+                     KEYREL trotz_rel,
+                     KEYSORT any-adj,
+                     MCLASS pclass ],
+@@ -438182,21 +438186,21 @@ unter-appr := comp-prep-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-unter-appr-dir-mod := wechsel-prep-le &
++unter-appr-dir-mod := spatial-ground-wechsel-prep-le &
+  [ MORPH.LIST.FIRST.STEM < "unter" >,
+    SYNSEM.LKEYS [ --COMPAGR a-n-g,
+                     KEYREL "_unter_p_dir_rel",
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-unter-appr-loc-mod := wechsel-prep-le &
++unter-appr-loc-mod := spatial-ground-wechsel-prep-le &
+  [ MORPH.LIST.FIRST.STEM < "unter" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     KEYREL "_unter_p_loc_rel",
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-unter-apprart-prd := prd-prep-le &
++unter-apprart-prd := spatial-ground-prd-prep-le &
+  [ MORPH.LIST.FIRST.STEM < "unter" >,
+    SYNSEM.LKEYS [ --COMPAGR da-n-g,
+                     KEYREL unter_rel,
+@@ -438205,6 +438209,7 @@ unter-apprart-prd := prd-prep-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ unter-scopal := scopal-adv-le &
++ [ SYNSEM.--LOAD-EDGE - ] &
+  [ MORPH.LIST.FIRST.STEM < "unter" >,
+    SYNSEM.LKEYS [ KEYREL "_unter_a_rel",
+                     MCLASS pclass ],
+@@ -450998,7 +451003,7 @@ verkauf-n := count-noun-le &
+                     MCLASS nclass-1_+u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-verkaufen-ditr := ditrans-nerg-verb-le &
++verkaufen-ditr := transferable-theme-ditrans-nerg-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "verkauf" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --OCOMPAGR d-n-g,
+@@ -451009,7 +451014,7 @@ verkaufen-ditr := ditrans-nerg-verb-le &
+                     MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-verkaufen-var := actor-transitive-le &
++verkaufen-var := transferable-theme-actor-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "verkauf" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -453469,7 +453474,7 @@ vermessung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-vermieten-v13 := trans-nerg-str-verb-le &
++vermieten-v13 := transferable-theme-trans-nerg-str-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "vermiet" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -457148,7 +457153,7 @@ versprechung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-verspueren-v-7326 := trans-nerg-str-verb-le &
++verspueren-v-7326 := nonresult-transitive-le &
+  [ MORPH.LIST.FIRST.STEM < "verspür" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -465199,14 +465204,14 @@ vor-adv := comp-prep-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-vor-adv-dir-mod := wechsel-prep-le &
++vor-adv-dir-mod := spatial-ground-wechsel-prep-le &
+  [ MORPH.LIST.FIRST.STEM < "vor" >,
+    SYNSEM.LKEYS [ --COMPAGR a-n-g,
+                     KEYREL "_vor_p_dir_rel",
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-vor-adv-loc-mod := wechsel-prep-le &
++vor-adv-loc-mod := spatial-ground-wechsel-prep-le &
+  [ MORPH.LIST.FIRST.STEM < "vor" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     KEYREL "_vor_p_loc_rel",
+@@ -465225,7 +465230,7 @@ vor-allem_scadv-adv := intersect-adv-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-vor-appr-prd := prd-prep-le &
++vor-appr-prd := spatial-ground-prd-prep-le &
+  [ MORPH.LIST.FIRST.STEM < "vor" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     --SUBJAGR *top*,
+@@ -480376,7 +480381,7 @@ wettbewerbsbeschränkung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-wettbewerbsdruck-n := count-noun-le &
++wettbewerbsdruck-n := independent-np-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Wettbewerbsdruck" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+@@ -492040,7 +492045,7 @@ zeitdilation-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-zeitdruck-n := count-noun-le &
++zeitdruck-n := independent-np-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Zeitdruck" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+diff --git a/morph.tdl b/morph.tdl
+index 535ebd2..6120654 100644
+--- a/morph.tdl
++++ b/morph.tdl
+@@ -994,7 +994,9 @@ neu := mas-neu &
+ ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+ 
+ 
+-case-val := *sort*.
++;;; A morphological genitive can demand modification from an articleless
++;;; projection. Only rules sharing this path with ADJUNCTION consult it.
++case-val := *sort* & [ --GEN-MOD adjunction ].
+ 
+ ;                          doc: "value of CASE-feature
+ ;				        nom = obl -, gov -
+@@ -1035,7 +1037,7 @@ nom-val 		:= nom-acc-val &
+                            nom-dat-val &
+                            nom-gen-val.
+ 
+-gen-val 		:= gen-dat-val &
++gen-val 		:= [ --GEN-MOD modified ] & gen-dat-val &
+                            acc-gen-val &
+                            nom-gen-val.
+ 
+diff --git a/mrsbasic.tdl b/mrsbasic.tdl
+index d2193dc..3c58b39 100644
+--- a/mrsbasic.tdl
++++ b/mrsbasic.tdl
+@@ -28,7 +28,7 @@ modal-type := *avm* &
+ ;;; ref-ind. Only refl_ind rules out an independent patient here.
+ individual :=
+ 	     handle_or_individual &
+-	     [ --INDEPENDENT-PATIENT bool, --TOPIC-FRAME bool, --FRAME-OK bool ] &
++	     [ --BARE-LOAD bool, --DIRECT-PNC bool, --INDEPENDENT-PATIENT bool, --TOPIC-FRAME bool, --FRAME-OK bool ] &
+ 	     --top-type &
+ 	     --bnd-type &
+ 	     sort-type &  [--sind *sort*,
+diff --git a/rule-types.tdl b/rule-types.tdl
+index d3b9da8..8c3de7f 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -4451,5 +4451,11 @@ singular-determination-rule :=
+   [ C-CONT.RELS <! [ PRED "udef_q_rel" ] !>,
+     ARGS.FIRST.SYNSEM.LOC [ CONT.KEY non_carg_rel, UNIAGR c-s-g ] ].
+ 
+-bare-abstract-subject-rule := singular-determination-rule &
+- [ ARGS.FIRST.SYNSEM.LOC [ UNIAGR n-s-g, CAT.SPR.FIRST.LOC.CAT.DROP-DET - ] ].
++;;; A non-count reading with independent quantification. Case remains
++;;; shared with the projection, including the morphology of its modifiers.
++bare-abstract-rule := singular-determination-rule &
++ [ ARGS.FIRST.SYNSEM.LOC [ CAT.SPR.FIRST.LOC.CAT.DROP-DET -,
++                            ADJUNCTION #mod, UNIAGR.CAS.MORPH-CASE.--GEN-MOD #mod ] ].
++
++bare-load-rule := bare-abstract-rule &
++ [ SYNSEM [ --LOAD-EDGE +, LOC.CONT.HOOK.INDEX.--BARE-LOAD + ] ].
+diff --git a/schemata.tdl b/schemata.tdl
+index 0894aa5..80c36fb 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -142,21 +142,21 @@ support-bezug := support-object-rule &
+ empty-det-sg := singular-determination-rule &
+  [ ARGS.FIRST.SYNSEM.LOC.CAT.SPR.FIRST.LOC.CAT.DROP-DET + ].
+ 
+-bare-druck := bare-abstract-subject-rule &
++bare-druck := bare-load-rule &
+  [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_druck_n_pressure_rel" ].
+-bare-zeitdruck := bare-abstract-subject-rule &
++bare-zeitdruck := bare-load-rule &
+  [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_zeitdruck_n_rel" ].
+-bare-kostendruck := bare-abstract-subject-rule &
++bare-kostendruck := bare-load-rule &
+  [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_kostendruck_n_pressure_rel" ].
+-bare-leistungsdruck := bare-abstract-subject-rule &
++bare-leistungsdruck := bare-load-rule &
+  [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_leistungsdruck_n_rel" ].
+-bare-konkurrenzdruck := bare-abstract-subject-rule &
++bare-konkurrenzdruck := bare-load-rule &
+  [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_konkurrenzdruck_n_rel" ].
+-bare-leidensdruck := bare-abstract-subject-rule &
++bare-leidensdruck := bare-load-rule &
+  [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_leidensdruck_n_pressure_rel" ].
+-bare-wettbewerbsdruck := bare-abstract-subject-rule &
++bare-wettbewerbsdruck := bare-load-rule &
+  [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_wettbewerbsdruck_n_pressure_rel" ].
+-bare-nachfragedruck := bare-abstract-subject-rule &
++bare-nachfragedruck := bare-load-rule &
+  [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_nachfragedruck_n_rel" ].
+ 
+ empty-det-pl :=
+@@ -180,8 +180,10 @@ n-mod-gen-name := noun-genitive-attachment &
+ np-to-det := np-to-det-rule-type.
+ 
+ 
+-h-subj := h-s-rule-type & [ SYNSEM [ --DIRECT-CP +, --PP-SITE + ] ] & [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ].
+-subj-h := s-h-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ].
++h-subj := [ HEAD-DTR.SYNSEM.--LOAD-EDGE #load, NON-HEAD-DTR.SYNSEM.--LOAD-EDGE #load ] &
++          h-s-rule-type & [ SYNSEM [ --DIRECT-CP +, --PP-SITE + ] ] & [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ].
++subj-h := [ SYNSEM.--LOAD-EDGE #load, NON-HEAD-DTR.SYNSEM.--LOAD-EDGE #load ] &
++          s-h-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX.SF prop-or-ques ].
+ imp-h-subj := h-s-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX [ E imp, SF comm ] ].
+ imp-subj-h := s-h-rule-type & [ SYNSEM.LOC.CONT.HOOK.INDEX [ E imp, SF comm ] ].
+ 
+@@ -192,7 +194,8 @@ comparative-standard := comparative-standard-rule-type.
+ 
+ ;;; An NP at the right edge keeps a local PP attachment available.
+ ;;; Do not infer locality across a completed embedded clause.
+-h-comp := [ HEAD-DTR.SYNSEM.--QUANTITY-EDGE #q, NON-HEAD-DTR.SYNSEM.--QUANTITY-EDGE #q ] &
++h-comp := [ HEAD-DTR.SYNSEM.--LOAD-EDGE #load, NON-HEAD-DTR.SYNSEM.--LOAD-EDGE #load ] &
++          [ HEAD-DTR.SYNSEM.--QUANTITY-EDGE #q, NON-HEAD-DTR.SYNSEM.--QUANTITY-EDGE #q ] &
+           [ SYNSEM [ --DIRECT-CP #v, LOC.CAT.HEAD.--V-INITIAL #v, --PP-SITE #np ],
+             NON-HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--NP-EDGE #np,
+             NON-HEAD-DTR.SYNSEM [ --LOCAL-BINDER #b, LOC.--BINDER-PNG #b ] ] & h-comp-rule-type.
+@@ -221,7 +224,8 @@ coord-comp-nonfin := coord-comp-nonfin-rule-type.
+ 
+ coord-comp-prd := coord-comp-prd-rule-type.
+ 
+-comp-h := [ SYNSEM.--QUANTITY-EDGE #q, NON-HEAD-DTR.SYNSEM.--QUANTITY-EDGE #q ] &
++comp-h := [ SYNSEM.--LOAD-EDGE #load, NON-HEAD-DTR.SYNSEM.--LOAD-EDGE #load ] &
++          [ SYNSEM.--QUANTITY-EDGE #q, NON-HEAD-DTR.SYNSEM.--QUANTITY-EDGE #q ] &
+           [ NON-HEAD-DTR.SYNSEM [ --LOCAL-BINDER #b, LOC.--BINDER-PNG #b ] ] & c-h-rule-type.
+ 
+ ucomp-h := uc-h-rule-type.
+@@ -298,12 +302,16 @@ isect-h := isect-h-rule &
+     [ SYNSEM.LOC.--LOW-ADJ #pp,
+       NON-HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--PP-ADJ #pp ].
+ 
+-scop-h := scop-h-rule.
++scop-h := scop-h-rule &
++ [ HEAD-DTR.SYNSEM.--LOAD-EDGE #edge, NON-HEAD-DTR.SYNSEM.--LOAD-EDGE #edge ].
+ 
+ h-extra-isect := h-extra-isect-rule.
+ h-extra-scop := h-extra-scop-rule.
+ 
++;;; A scalar adverb immediately adjacent to a bare load cannot
++;;; replace the preposition in the state/change-of-state construction.
+ v-scop := v-scop-rule &
++ [ SYNSEM.--LOAD-EDGE #edge, NON-HEAD-DTR.SYNSEM.--LOAD-EDGE #edge ] &
+  [ SYNSEM.--LAST-SCOPE < #pred >, NON-HEAD-DTR.SYNSEM.LOC.CONT.KEY.PRED #pred ].
+ 
+ v1-term-noscop := v_ini_term_no_scop_rule & [ SYNSEM.--LAST-SCOPE <> ].
+diff --git a/supplement.tdl b/supplement.tdl
+index 6e93759..0484ac1 100644
+--- a/supplement.tdl
++++ b/supplement.tdl
+@@ -1016,3 +1016,41 @@ veranlassen-inf-v := object-control-inf-str-verb-le &
+                   KEYREL "_veranlassen_v_n-a-h-haben_rel",
+                   KEYSORT situation, MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
++
++;;; State and change-of-state variants for the other load readings.
++unter-kostendruck-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_kostendruck_n_pressure_rel" ].
++unter-kostendruck-pnc-pred := state-pnc-pred-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_kostendruck_n_pressure_rel" ].
++unter-kostendruck-fvg := support-pressure-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_kostendruck_n_pressure_rel" ].
++unter-leistungsdruck-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_leistungsdruck_n_rel" ].
++unter-leistungsdruck-pnc-pred := state-pnc-pred-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_leistungsdruck_n_rel" ].
++unter-leistungsdruck-fvg := support-pressure-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_leistungsdruck_n_rel" ].
++unter-konkurrenzdruck-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_konkurrenzdruck_n_rel" ].
++unter-konkurrenzdruck-pnc-pred := state-pnc-pred-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_konkurrenzdruck_n_rel" ].
++unter-konkurrenzdruck-fvg := support-pressure-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_konkurrenzdruck_n_rel" ].
++unter-leidensdruck-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_leidensdruck_n_pressure_rel" ].
++unter-leidensdruck-pnc-pred := state-pnc-pred-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_leidensdruck_n_pressure_rel" ].
++unter-leidensdruck-fvg := support-pressure-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_leidensdruck_n_pressure_rel" ].
++unter-wettbewerbsdruck-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_wettbewerbsdruck_n_pressure_rel" ].
++unter-wettbewerbsdruck-pnc-pred := state-pnc-pred-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_wettbewerbsdruck_n_pressure_rel" ].
++unter-wettbewerbsdruck-fvg := support-pressure-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_wettbewerbsdruck_n_pressure_rel" ].
++unter-nachfragedruck-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_nachfragedruck_n_rel" ].
++unter-nachfragedruck-pnc-pred := state-pnc-pred-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_nachfragedruck_n_rel" ].
++unter-nachfragedruck-fvg := support-pressure-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_nachfragedruck_n_rel" ].
+diff --git a/synsem-types.tdl b/synsem-types.tdl
+index b611882..8cf0ff7 100644
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -209,7 +209,7 @@ synsem_min1 :=
+ 	     lkeys lexkeys_min].
+ 
+ synsem := synsem_min1 &
+-          [ --QUANTITY-EDGE bool, --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --DIRECT-CP bool, --PP-SITE bool, --CLUSTER-ADJ bool, --DASS-CUE bool, --LAST-SCOPE *top* ] &
++          [ --LOAD-EDGE bool, --QUANTITY-EDGE bool, --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --DIRECT-CP bool, --PP-SITE bool, --CLUSTER-ADJ bool, --DASS-CUE bool, --LAST-SCOPE *top* ] &
+ 	  [  ellipse      bool,
+ 	     lex-complete bool,
+ 	     cat-change   bool,
