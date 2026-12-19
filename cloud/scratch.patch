@@ -1,0 +1,30 @@
+--- dag.c
++++ dag.c
+@@ -137,7 +137,26 @@
+ 			perror("mmap hugetlb failed");
+ 			ptr = mmap(NULL, SLAB_SIZE, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0);
+ 		}*/
+-		void	*ptr = mmap(NULL, SLAB_SIZE, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0);
++		void *ptr;
++		if (getenv("ACE_BUILD_SCRATCH")) {
++			/* Back compiler slabs with a disposable file so Linux can
++			 * reclaim cold pages during lexicon expansion. */
++			static FILE *scratch;
++			static off_t end;
++			if (!scratch) scratch = tmpfile();
++			if (!scratch || end >= (24LL << 30) ||
++			    ftruncate(fileno(scratch), end + SLAB_SIZE)) {
++				perror("compiler scratch");
++				exit(1);
++			}
++			ptr = mmap(NULL, SLAB_SIZE, PROT_READ|PROT_WRITE,
++			           MAP_SHARED, fileno(scratch), end);
++			end += SLAB_SIZE;
++			if (!(end % (1LL << 30)))
++				fprintf(stderr, "compiler scratch: %ld GiB\n", (long)(end >> 30));
++		} else
++			ptr = mmap(NULL, SLAB_SIZE, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0);
++		if (ptr == MAP_FAILED) { perror("slab mmap"); exit(1); }
+ 		oldslabs[aoldslabs-1] = ptr;
+ 	}
+ 	slab = oldslabs[noldslabs-1];

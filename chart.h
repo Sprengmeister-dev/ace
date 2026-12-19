@@ -85,6 +85,10 @@ struct chart_cell
 };
 
 // general chart processing equipment
+#ifdef GG_DIAGNOSE
+void gg_start(struct lattice *lex);
+void gg_report(void);
+#endif
 int		combine(struct edge	*a, struct edge	*b);
 int	filter(struct edge	*a, struct edge	*b);
 int	unify_and_build1(struct edge	*a, struct edge	*b, struct edge	**Eout, int	force_noha);

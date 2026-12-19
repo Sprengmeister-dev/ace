@@ -792,6 +792,10 @@ int	filter(struct edge	*a, struct edge	*b)
 	return 1;
 }
 
+#ifdef GG_DIAGNOSE
+#include "gg-diagnose.h"
+#endif
+
 int	unify_and_build1(struct edge	*a, struct edge	*b, struct edge	**Eout, int	force_noha)
 {
 	int	i, arg, res;
@@ -897,6 +901,9 @@ int	unify_and_build1(struct edge	*a, struct edge	*b, struct edge	**Eout, int	for
 		main_unify_timer = new_timer("main unify");
 	IFCLOCK( start_timer(main_unify_timer); )
 	res = unify_dg_tmp(pdg, rdg, arg);
+#ifdef GG_DIAGNOSE
+    if(res) gg_clash(a, b, arg);
+#endif
 	IFCLOCK( stop_timer(main_unify_timer, 1); )
 //stop_timer(ut, 1);
 #ifdef	CLOCKCOUNT

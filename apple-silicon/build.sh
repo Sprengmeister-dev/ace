@@ -17,7 +17,10 @@ cp -R *.c *.h Makefile csaw post "$work/src/"
 tar xzf build/repp.tgz -C "$work"
 flags="-O3 -g -std=gnu11 -fpermissive -fcommon -fno-strict-aliasing -fno-omit-frame-pointer -funsigned-char -I../compat -DMACOSX_GCC -I$boost/include"
 out=ace
-if [[ ${1:-} == --profile ]]; then
+if [[ ${1:-} == --diagnose ]]; then
+    flags="$flags -DGG_DIAGNOSE"
+    out=ace-diagnose
+elif [[ ${1:-} == --profile ]]; then
     python3 apple-silicon/instrument.py "$work/src"
     flags="$flags -DTIM_IN"
     out=ace-profile

@@ -640,6 +640,9 @@ extern int	enable_ubertagging;
 	start_timer(chart_parsing_timer);
 
 	t_setup = timer();
+#ifdef GG_DIAGNOSE
+    gg_start(lexical_chart);
+#endif
 
 	// do the actual parsing
 	int	half = nwords/2;
@@ -656,6 +659,9 @@ extern int	enable_ubertagging;
 	}
 
 	compact_generalization_edges();
+#ifdef GG_DIAGNOSE
+    gg_report();
+#endif
 
 	enable_packing(0);
 

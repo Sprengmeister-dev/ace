@@ -1,0 +1,3315 @@
+GG 1336 | 37 | Productive infinitive conversion, nominal and PP repairs, time and quantity punctuation
+Modified by Nicolai Kilian on 2026-12-19.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index 9db7476..44a33c4 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1335)")
++(defparameter *grammar-version* "GG (1336)")
+diff --git a/ace/config.tdl b/ace/config.tdl
+index 3608140..224f6a9 100644
+--- a/ace/config.tdl
++++ b/ace/config.tdl
+@@ -12,7 +12,7 @@ variable-property-mapping := "../semi.vpm".
+ generation-trigger-rules  := "../trigger.mtr".
+ version                   := "../Version.lisp".
+ 
+-irregular-forms           := ../nx-irregs.tab ../nx-old.tab ../ax-pos-e-irregs.tab ../wiktionary.tab.
++irregular-forms           := ../vx-infinitive.tab ../nx-irregs.tab ../nx-old.tab ../ax-pos-e-irregs.tab ../wiktionary.tab.
+ irregular-form-rule-suffix := _INFL_RULE.
+ 
+ semantic-interface        := "../gg.smi".
+@@ -72,7 +72,9 @@ deleted-daughters :=
+ ;;; PP locality, role agreement and cluster attachment are checked
+ ;;; during full unification when unpacking. Keep the
+ ;;; transient signals out of chart packing, as with SLASH and argument roles.
+-parsing-packing-restrictor := --CLUSTER-ADJ --ROLE --ROLE-PN --PP-EXTRA --PP-SITE --NP-EDGE --PP-JUNCTION RELS HCONS SLASH  _CAS  V1  ALTKEY SELF ACTIVE INERT  LEE LOR --RELH --RELI --UCOMPS ARG2 ARG3 ARG4 MAL.
++;;; Compound sites are consumed in morphology. Genitive argument
++;;; sharing is checked in full when unpacking.
++parsing-packing-restrictor := --NN-SITE --INF-GEN --CLUSTER-ADJ --ROLE --ROLE-PN --PP-EXTRA --PP-SITE --NP-EDGE --PP-JUNCTION RELS HCONS SLASH  _CAS  V1  ALTKEY SELF ACTIVE INERT  LEE LOR --RELH --RELI --UCOMPS ARG2 ARG3 ARG4 MAL.
+ ;parsing-packing-restrictor := RELS HCONS SLASH  _CAS  V1  ALTKEY SELF ACTIVE INERT  LEE LOR --RELH --RELI --UCOMPS IBOT ARG2 ARG3 ARG4 MAL.
+ ;ORTH RELS HCONS RNAME.
+ ; parsing-packing-restrictor := HCONS RELS RNAME ORTH RCLSTR ONSET LTOP --SLTOP GENRE NEGPOL ARG-S TO KEY-ARG --TL FROM IDIOM FORM LKEYS ARG0 +STAG L-HNDL LBL DATIVE +ID IND KEYREL E DIALECT ARG3 HS-LEX LPRED GEN LARG CPNG +PRB +TAG +CASE PROG C-CONT TENSE CPUNCT PSF ND-AFF ASPECT INSTLOC CTX CFROM +INIIAL DTR2 HD-DTR CTO RCONJ-DTR DTR1 IFORM ALT2KEYREL SQPNCT --TPC ADVNGADD DTR CLEX ARG1 BODY RSTR PERF KCMP LNAME LCONJ-DTR PRF POSS L-INDEX RPAREN RFP ADVADD TOKENS +LAST META-PREFIX PASSIVE DTRA R-HNDL.
+diff --git a/common.tdl b/common.tdl
+index 30b1261..02c6299 100644
+--- a/common.tdl
++++ b/common.tdl
+@@ -40,6 +40,7 @@
+ :include "punctswitch.tdl".
+ :include "quoted-types.tdl".
+ :include "compound-types.tdl".
++:include "conversion-types.tdl".
+ :include "coord-ellipsis-types.tdl".
+ :end :type.
+ 
+@@ -84,6 +85,7 @@
+ :include "compound-inflr.tdl".
+ :include "compound-check-inflr.tdl".
+ :include "verb-inflr.tdl".
++:include "conversion-rules.tdl".
+ :include "irr-spelling-verb-inflr.tdl".
+ :include "participle-inflr-pet.tdl".
+ :include "adj-inflr.tdl".
+@@ -118,7 +120,6 @@
+ ;:include "tiger.tdl".
+ :include "lexicon.tdl".
+ :include "supplement.tdl".
+-:include "infinitives.tdl".
+ :include "wiktionary.tdl".
+ :include "quoted-lex.tdl".
+ :include "GG.main.new.tdl".
+diff --git a/compound-types.tdl b/compound-types.tdl
+index 3d0bd1a..322b319 100644
+--- a/compound-types.tdl
++++ b/compound-types.tdl
+@@ -59,3 +59,20 @@ unlicensed-join-lrule := spell-lrule & basic-punct-lrule &
+       [ --NN-SITE hook_min, LR #lr, MORPH <! [ HEAD #mh ] !>,
+         SYNSEM noun-synsem & [ LOC #loc & [ CONT.KEY reg-nom-rel ],
+                               LKEYS #keys & [ MCLASS nclass & [ U #u ] ] ] ] > ].
++
++;;; Negative evidence for generic name filtering. Preserve native alternatives.
++;;; Only the local information of an attested plural stem is shared. The
++;;; diagnostic receives its own SYNSEM and is discarded before syntax.
++mismatched-dative-synsem := noun-synsem.
++mismatched-dative-lrule := spell-lrule & basic-punct-lrule &
++ [ NEEDS-AFFIX +, --NN-SITE closed-join-site,
++   TOKENS.+LIST < [ +TRAIT native_trait, +CLASS alphabetic ] >,
++   LR [ LR_INFLECTED +, BASIC #basic, U - ],
++   MORPH <! [ HEAD #mh, STEM #st, --STEM #st ] !>,
++   SYNSEM mismatched-dative-synsem & [ LEX-COMPLETE +, LOC #loc, LKEYS #keys ],
++   ARGS < stem-or-lex-sign &
++       [ --NN-SITE hook_min, LR [ LR_INFLECTED -, BASIC #basic, U - ],
++         MORPH <! [ HEAD #mh ] !>,
++         SYNSEM noun-synsem &
++           [ LOC #loc & [ CONT.KEY reg-nom-rel ], LKEYS #keys &
++             [ MCLASS nclass & [ UNIAGR d-p-g ] ] ] ] > ].
+diff --git a/conversion-rules.tdl b/conversion-rules.tdl
+new file mode 100644
+index 0000000..67a8c27
+--- /dev/null
++++ b/conversion-rules.tdl
+@@ -0,0 +1,37 @@
++;;; Conversion of a bare infinitive after any separable particle.
++convert-intransitive := inf-simple-lrule &
++ [ SYNSEM inf-subject-synsem & nominalized-noun-synsem, ARGS.FIRST.SYNSEM.LOC.CAT.SUBCAT <! !> ].
++convert-pp := inf-pp-lrule.
++convert-transitive := inf-transitive-lrule.
++convert-reflexive-object := inf-simple-lrule &
++ [ SYNSEM inf-object-synsem & [ LOC.CONT.ALTKEY.ARG2 #theme ],
++   ARGS.FIRST.SYNSEM.LOC.CAT.SUBCAT <! lex-saturated-ref-comp-noun-synsem &
++      [ LOC.CONT.HOOK.INDEX #theme & ref-ind ], refl-pronoun-synsem !> ].
++convert-reflexive_infl_rule :=
++%prefix (* sich)
++ inf-sich-lrule & [ ARGS.FIRST.SYNSEM.LOC.CAT.SUBCAT <! refl-pronoun-synsem !> ].
++convert-reflexive-pp_infl_rule :=
++%prefix (* sich)
++ inf-sich-lrule & [ ARGS.FIRST.SYNSEM.LOC.CAT.SUBCAT <! comp-pp-synsem, refl-pronoun-synsem !> ].
++
++convert-sich-selected-pp_infl_rule :=
++%prefix (* sich)
++ inf-selected-pp-lrule &
++ [ NEEDS-AFFIX +,
++   ARGS.FIRST.SYNSEM.LOC.CAT.SUBCAT <! comp-pp-synsem, refl-pronoun-synsem !> ].
++
++;;; Overt reflexive with a remaining nominal complement.
++convert-reflexive-np_infl_rule :=
++%prefix (* sich)
++ inf-sich-lrule &
++ [ SYNSEM.LOC.CONT.ALTKEY.ARG2 #obj,
++   ARGS.FIRST.SYNSEM.LOC.CAT.SUBCAT <! lex-saturated-ref-comp-noun-synsem &
++     [ LOC.CONT.HOOK.INDEX #obj & ref-ind ], refl-pronoun-synsem !> ].
++
++;;; Productive direct reflexive. The same participant occupies both roles.
++convert-self_infl_rule :=
++%prefix (* sich)
++ inf-sich-lrule &
++ [ SYNSEM.LOC.CONT.ALTKEY [ ARG1 #self, ARG2 #self ],
++   ARGS.FIRST.SYNSEM.LOC.CAT.SUBCAT <! saturated-ref-comp-noun-synsem &
++     [ LOC [ CAT.HEAD.CAS struc-acc, CONT.HOOK.INDEX refl_ind ] ] !> ].
+diff --git a/conversion-types.tdl b/conversion-types.tdl
+new file mode 100644
+index 0000000..bc19d70
+--- /dev/null
++++ b/conversion-types.tdl
+@@ -0,0 +1,76 @@
++;;; Productive infinitive conversion. SPDX-License-Identifier: LGPLLR
++;;; Keep the complement list independent of the category change.
++inf-event-synsem := ref-comp-det-noun-synsem-syn &
++ nominalized-noun-synsem-sem & non-mass-unit-synsem.
++inf-conversion-synsem := inf-event-synsem &
++ [ LOC.CAT.HEAD.--INF-GEN inf-gen-frame ].
++inf-subject-synsem := inf-conversion-synsem &
++ [ LOC [ CAT.HEAD.--INF-GEN inf-subject-frame & [ GEN-ARG #a ], CONT.ALTKEY.ARG1 #a ] ].
++inf-pp-synsem := inf-subject-synsem & pp-noun-synsem-syn.
++inf-object-synsem := inf-conversion-synsem & nominalized-noun-synsem &
++ [ LOC [ CAT.HEAD.--INF-GEN inf-object-frame & [ GEN-ARG #o, AGENT-ARG #a ],
++         CONT.ALTKEY [ ARG1 #a, ARG2 #o ] ] ].
++inf-reflexive-synsem := inf-subject-synsem & nominalized-noun-synsem.
++inf-conversion-lrule := spell-lrule & basic-punct-lrule &
++ lexical-sign & lexical-nonloc-default & noun-flex &
++ reg-keysort-lex & reg-keyagr-lex & nom-reg-subjopt-lex &
++ reg-noun-morph-le & non-carg-noun-lex &
++ [ --NN-SITE #hook, LR [ LR_INFLECTED -, BASIC -, LR_STEM - ],
++   MORPH <! [ STEM #out, --STEM #out ] !>,
++   SYNSEM inf-event-synsem &
++    [ LKEYS [ --SUBJOPT +, KEYAGR c-s-n, KEYSORT action_sit,
++              ALTKEYREL #pred, MCLASS nclass-1_-u_-e ],
++      LOC [ CAT.HEAD [ MASS-NOUN -, --INF-GEN inf-gen-frame ], CONT [ HOOK #hook, KEY [ CFROM #from, CTO #to ],
++                    ALTKEY [ PRED #pred, ARG1 #actor, CFROM #from, CTO #to ] ] ] ],
++   ARGS < stem-or-lex-sign &
++    [ MORPH <! [ HEAD vx-sup-bare ] !>,
++      LR [ LR_INFLECTED +, BASIC + ],
++      SYNSEM [ LOC [ CAT [ HEAD verb-head, VCOMP <>, SUBJ < saturated-ref-comp-noun-synsem &
++                         [ LOC [ CAT.OPT -, CONT.HOOK.INDEX #actor & ref-ind ] ] > ],
++                     CONT.KEY.PRED #pred ] ] ] > ].
++
++inf-simple-lrule := inf-conversion-lrule &
++ [ NEEDS-AFFIX -, MORPH.LIST.FIRST.STEM #s,
++   ARGS.FIRST.MORPH.LIST.FIRST.STEM #s ].
++
++inf-transitive-lrule := inf-simple-lrule &
++ [ SYNSEM inf-object-synsem & [ LOC.CONT.ALTKEY.ARG2 #theme ],
++   ARGS.FIRST.SYNSEM.LOC.CAT.SUBCAT <! saturated-ref-comp-noun-synsem &
++      [ LOC [ CAT.HEAD.CAS struc-acc, CONT.HOOK.INDEX #theme & ref-ind ] ] !> ].
++
++inf-sich-lrule := inf-conversion-lrule &
++ [ NEEDS-AFFIX +, SYNSEM inf-reflexive-synsem ].
++
++;;; A preposition selected by the verb stays obligatory in this reading.
++;;; Share its agreement, PFORM and semantic argument.
++inf-selected-pp-lrule := inf-conversion-lrule &
++ [ SYNSEM inf-pp-synsem &
++    [ LOC [ CAT.SUBCAT <! #pp !>, CONT.ALTKEY.ARG2 #x ] ],
++   ARGS.FIRST.SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST #pp & comp-pp-synsem &
++      [ LOC [ CAT.OPT -, CONT.HOOK.INDEX #x & ref-ind ] ] ].
++
++inf-pp-lrule := inf-simple-lrule & inf-selected-pp-lrule &
++ [ ARGS.FIRST.SYNSEM.LOC.CAT.SUBCAT <! comp-pp-synsem !> ].
++
++;;; The subject remains accessible after the genitive is discharged.
++inf-object-gen-synsem := noun-synsem.
++inf-complete-synsem := noun-synsem.
++
++;;; Genitive arguments are coindexed with the event, not linked via poss.
++inf-genitive-projection := genitive-nominal-projection &
++ [ C-CONT [ RELS <! !>, HCONS <! !> ],
++   HEAD-DTR.SYNSEM.LOC [ CAT.HEAD.--INF-GEN inf-gen-frame & [ GEN-ARG #x ],
++                          CONT.KEY nominalize_rel ],
++   NON-HEAD-DTR.SYNSEM [ LPER +, LOC.CONT.HOOK.INDEX #x ] ].
++
++inf-agent-projection := self-less-rule-type & inher-anc-binary & head-first-rule &
++ head-mrs-constr-binary-rule & inher-nonloc2 & no-commapair-binary-rule-type &
++ [ SYNSEM inf-complete-synsem &
++    [ LOC [ CAT [ SPR #spr, SUBCAT <! !>, VCOMP <> ], COORD - ], LEX -, PHRASE + ],
++   C-CONT [ RELS <! !>, HCONS <! !> ],
++   ARGS < [ SYNSEM.LOC [ CAT [ HEAD.--INF-GEN inf-object-frame & [ AGENT-ARG #a ],
++                               SPR #spr & < synsem >, SUBCAT <! !>, VCOMP <> ],
++                         CONT.KEY nominalize_rel ] ],
++          [ SYNSEM comp-pp-synsem &
++            [ LOC [ CAT [ HEAD.PFORM durch-pform, SUBCAT <! !> ],
++                    CONT.HOOK.INDEX #a ] ] ] > ].
+diff --git a/core.smi b/core.smi
+index ddbabf7..a6c24a4 100644
+--- a/core.smi
++++ b/core.smi
+@@ -27007,7 +27007,7 @@ predicates:
+   "_mit+halten_v_n-haben_rel" : ARG0 e, ARG1 p.
+   "_mit+kommen_v_n-sein_rel" : ARG0 e, ARG1 p.
+   "_mit+kriegen_v_n-a-haben_rel" : ARG0 e, ARG1 p, ARG2 i.
+-  "_mit+lieferen_v_n-a-haben_rel" : ARG0 e, ARG1 p, ARG2 i.
++  "_mit+liefern_v_n-a-haben_rel" : ARG0 e, ARG1 p, ARG2 i.
+   "_mit+machen_v_n-a-haben_rel" : ARG0 e, ARG1 p, ARG2 i.
+   "_mit+machen_v_n-haben_rel" : ARG0 e, ARG1 p.
+   "_mit+mischen_v_n-haben_rel" : ARG0 e, ARG1 p.
+@@ -35404,6 +35404,7 @@ predicates:
+   "_teenageralter_n_rel" : ARG0 x { GEND n, NUM sg }.
+   "_teich_n_rel" : ARG0 x { GEND m }.
+   "_teig_n_rel" : ARG0 x { GEND m }.
++  "_teil+nehmen_v_n-haben_rel" : ARG0 e, ARG1 p.
+   "_teil+nehmen_v_n-an-haben_rel" : ARG0 e, ARG1 p, ARG2 i.
+   "_teil_n_rel" : ARG0 x { GEND m }.
+   "_teil_x_sel_rel" : ARG0 e, ARG1 i.
+diff --git a/infinitives.tdl b/infinitives.tdl
+deleted file mode 100644
+index 932a2d0..0000000
+--- a/infinitives.tdl
++++ /dev/null
+@@ -1,1641 +0,0 @@
+-;;; Generated by scripts/infinitives.py from GG. SPDX-License-Identifier: LGPLLR
+-
+-inf-nom-ackern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Ackern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_ackern_n_rel" ].
+-
+-inf-nom-altern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Altern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_altern_n_rel" ].
+-
+-inf-nom-anbelangen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Anbelangen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_anbelangen_n_rel" ].
+-
+-inf-nom-andauern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Andauern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_andauern_n_rel" ].
+-
+-inf-nom-antreten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Antreten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_antreten_n_rel" ].
+-
+-inf-nom-antworten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Antworten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_antworten_n_rel" ].
+-
+-inf-nom-babbeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Babbeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_babbeln_n_rel" ].
+-
+-inf-nom-basteln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Basteln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_basteln_n_rel" ].
+-
+-inf-nom-bauen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Bauen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_bauen_n_rel" ].
+-
+-inf-nom-baumeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Baumeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_baumeln_n_rel" ].
+-
+-inf-nom-beginnen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Beginnen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_beginnen_n_rel" ].
+-
+-inf-nom-begleiten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Begleiten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_begleiten_n_rel" ].
+-
+-inf-nom-beißen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Beißen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_beißen_n_rel" ].
+-
+-inf-nom-bellen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Bellen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_bellen_n_rel" ].
+-
+-inf-nom-beraten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Beraten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_beraten_n_rel" ].
+-
+-inf-nom-berichten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Berichten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_berichten_n_rel" ].
+-
+-inf-nom-beschließen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Beschließen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_beschließen_n_rel" ].
+-
+-inf-nom-bestimmen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Bestimmen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_bestimmen_n_rel" ].
+-
+-inf-nom-bestätigen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Bestätigen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_bestätigen_n_rel" ].
+-
+-inf-nom-beten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Beten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_beten_n_rel" ].
+-
+-inf-nom-bezahlen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Bezahlen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_bezahlen_n_rel" ].
+-
+-inf-nom-blasen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Blasen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_blasen_n_rel" ].
+-
+-inf-nom-blicken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Blicken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_blicken_n_rel" ].
+-
+-inf-nom-blinken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Blinken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_blinken_n_rel" ].
+-
+-inf-nom-blitzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Blitzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_blitzen_n_rel" ].
+-
+-inf-nom-bluffen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Bluffen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_bluffen_n_rel" ].
+-
+-inf-nom-blühen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Blühen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_blühen_n_rel" ].
+-
+-inf-nom-branden := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Branden" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_branden_n_rel" ].
+-
+-inf-nom-bremsen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Bremsen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_bremsen_n_rel" ].
+-
+-inf-nom-brennen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Brennen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_brennen_n_rel" ].
+-
+-inf-nom-brodeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Brodeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_brodeln_n_rel" ].
+-
+-inf-nom-brummen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Brummen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_brummen_n_rel" ].
+-
+-inf-nom-bröckeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Bröckeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_bröckeln_n_rel" ].
+-
+-inf-nom-brüten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Brüten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_brüten_n_rel" ].
+-
+-inf-nom-buchen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Buchen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_buchen_n_rel" ].
+-
+-inf-nom-bummeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Bummeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_bummeln_n_rel" ].
+-
+-inf-nom-campen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Campen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_campen_n_rel" ].
+-
+-inf-nom-chatten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Chatten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_chatten_n_rel" ].
+-
+-inf-nom-dampfbaden := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Dampfbaden" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_dampfbaden_n_rel" ].
+-
+-inf-nom-dauern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Dauern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_dauern_n_rel" ].
+-
+-inf-nom-denken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Denken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_denken_n_rel" ].
+-
+-inf-nom-dringen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Dringen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_dringen_n_rel" ].
+-
+-inf-nom-drohen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Drohen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_drohen_n_rel" ].
+-
+-inf-nom-drucken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Drucken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_drucken_n_rel" ].
+-
+-inf-nom-drängeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Drängeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_drängeln_n_rel" ].
+-
+-inf-nom-drängen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Drängen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_drängen_n_rel" ].
+-
+-inf-nom-dröhnen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Dröhnen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_dröhnen_n_rel" ].
+-
+-inf-nom-drücken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Drücken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_drücken_n_rel" ].
+-
+-inf-nom-dudeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Dudeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_dudeln_n_rel" ].
+-
+-inf-nom-duften := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Duften" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_duften_n_rel" ].
+-
+-inf-nom-düsen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Düsen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_düsen_n_rel" ].
+-
+-inf-nom-eilen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Eilen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_eilen_n_rel" ].
+-
+-inf-nom-einfahren := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Einfahren" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_einfahren_n_rel" ].
+-
+-inf-nom-emailen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Emailen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_emailen_n_rel" ].
+-
+-inf-nom-enden := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Enden" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_enden_n_rel" ].
+-
+-inf-nom-entbrennen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Entbrennen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_entbrennen_n_rel" ].
+-
+-inf-nom-entfallen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Entfallen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_entfallen_n_rel" ].
+-
+-inf-nom-entkommen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Entkommen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_entkommen_n_rel" ].
+-
+-inf-nom-entrinnen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Entrinnen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_entrinnen_n_rel" ].
+-
+-inf-nom-entscheiden := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Entscheiden" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_entscheiden_n_rel" ].
+-
+-inf-nom-entschlafen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Entschlafen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_entschlafen_n_rel" ].
+-
+-inf-nom-entschuldigen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Entschuldigen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_entschuldigen_n_rel" ].
+-
+-inf-nom-entspringen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Entspringen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_entspringen_n_rel" ].
+-
+-inf-nom-entstehen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Entstehen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_entstehen_n_rel" ].
+-
+-inf-nom-erfolgen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Erfolgen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_erfolgen_n_rel" ].
+-
+-inf-nom-erklingen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Erklingen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_erklingen_n_rel" ].
+-
+-inf-nom-erklären := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Erklären" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_erklären_n_rel" ].
+-
+-inf-nom-erkranken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Erkranken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_erkranken_n_rel" ].
+-
+-inf-nom-erlahmen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Erlahmen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_erlahmen_n_rel" ].
+-
+-inf-nom-erlöschen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Erlöschen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_erlöschen_n_rel" ].
+-
+-inf-nom-ermitteln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Ermitteln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_ermitteln_n_rel" ].
+-
+-inf-nom-ermutigen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Ermutigen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_ermutigen_n_rel" ].
+-
+-inf-nom-erstarren := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Erstarren" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_erstarren_n_rel" ].
+-
+-inf-nom-ersticken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Ersticken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_ersticken_n_rel" ].
+-
+-inf-nom-erstrahlen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Erstrahlen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_erstrahlen_n_rel" ].
+-
+-inf-nom-ertrinken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Ertrinken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_ertrinken_n_rel" ].
+-
+-inf-nom-ertönen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Ertönen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_ertönen_n_rel" ].
+-
+-inf-nom-erwachen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Erwachen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_erwachen_n_rel" ].
+-
+-inf-nom-erzittern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Erzittern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_erzittern_n_rel" ].
+-
+-inf-nom-eröffnen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Eröffnen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_eröffnen_n_rel" ].
+-
+-inf-nom-fackeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Fackeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_fackeln_n_rel" ].
+-
+-inf-nom-fahren := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Fahren" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_fahren_n_rel" ].
+-
+-inf-nom-fallen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Fallen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_fallen_n_rel" ].
+-
+-inf-nom-fechten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Fechten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_fechten_n_rel" ].
+-
+-inf-nom-fehlen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Fehlen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_fehlen_n_rel" ].
+-
+-inf-nom-feiern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Feiern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_feiern_n_rel" ].
+-
+-inf-nom-feuern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Feuern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_feuern_n_rel" ].
+-
+-inf-nom-finden := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Finden" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_finden_n_rel" ].
+-
+-inf-nom-flattern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Flattern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_flattern_n_rel" ].
+-
+-inf-nom-fliehen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Fliehen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_fliehen_n_rel" ].
+-
+-inf-nom-fließen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Fließen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_fließen_n_rel" ].
+-
+-inf-nom-flimmern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Flimmern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_flimmern_n_rel" ].
+-
+-inf-nom-flüchten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Flüchten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_flüchten_n_rel" ].
+-
+-inf-nom-folgen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Folgen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_folgen_n_rel" ].
+-
+-inf-nom-forschen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Forschen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_forschen_n_rel" ].
+-
+-inf-nom-fressen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Fressen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_fressen_n_rel" ].
+-
+-inf-nom-funkeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Funkeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_funkeln_n_rel" ].
+-
+-inf-nom-führen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Führen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_führen_n_rel" ].
+-
+-inf-nom-gackern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Gackern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_gackern_n_rel" ].
+-
+-inf-nom-gedeihen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Gedeihen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_gedeihen_n_rel" ].
+-
+-inf-nom-gehen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Gehen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_gehen_n_rel" ].
+-
+-inf-nom-gelangen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Gelangen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_gelangen_n_rel" ].
+-
+-inf-nom-gelten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Gelten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_gelten_n_rel" ].
+-
+-inf-nom-geschehen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Geschehen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_geschehen_n_rel" ].
+-
+-inf-nom-gewinnen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Gewinnen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_gewinnen_n_rel" ].
+-
+-inf-nom-gießen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Gießen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_gießen_n_rel" ].
+-
+-inf-nom-gleiten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Gleiten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_gleiten_n_rel" ].
+-
+-inf-nom-glotzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Glotzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_glotzen_n_rel" ].
+-
+-inf-nom-glänzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Glänzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_glänzen_n_rel" ].
+-
+-inf-nom-glühen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Glühen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_glühen_n_rel" ].
+-
+-inf-nom-greifen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Greifen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_greifen_n_rel" ].
+-
+-inf-nom-grinsen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Grinsen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_grinsen_n_rel" ].
+-
+-inf-nom-gucken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Gucken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_gucken_n_rel" ].
+-
+-inf-nom-gähnen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Gähnen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_gähnen_n_rel" ].
+-
+-inf-nom-haften := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Haften" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_haften_n_rel" ].
+-
+-inf-nom-hallen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Hallen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_hallen_n_rel" ].
+-
+-inf-nom-halten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Halten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_halten_n_rel" ].
+-
+-inf-nom-hecheln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Hecheln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_hecheln_n_rel" ].
+-
+-inf-nom-heiraten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Heiraten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_heiraten_n_rel" ].
+-
+-inf-nom-heißen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Heißen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_heißen_n_rel" ].
+-
+-inf-nom-helfen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Helfen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_helfen_n_rel" ].
+-
+-inf-nom-herrschen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Herrschen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_herrschen_n_rel" ].
+-
+-inf-nom-hetzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Hetzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_hetzen_n_rel" ].
+-
+-inf-nom-heulen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Heulen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_heulen_n_rel" ].
+-
+-inf-nom-hinken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Hinken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_hinken_n_rel" ].
+-
+-inf-nom-hocken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Hocken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_hocken_n_rel" ].
+-
+-inf-nom-hungern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Hungern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_hungern_n_rel" ].
+-
+-inf-nom-husten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Husten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_husten_n_rel" ].
+-
+-inf-nom-hängen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Hängen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_hängen_n_rel" ].
+-
+-inf-nom-irren := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Irren" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_irren_n_rel" ].
+-
+-inf-nom-jammern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Jammern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_jammern_n_rel" ].
+-
+-inf-nom-jauchzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Jauchzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_jauchzen_n_rel" ].
+-
+-inf-nom-jetten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Jetten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_jetten_n_rel" ].
+-
+-inf-nom-joggen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Joggen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_joggen_n_rel" ].
+-
+-inf-nom-jubeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Jubeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_jubeln_n_rel" ].
+-
+-inf-nom-kacken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Kacken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_kacken_n_rel" ].
+-
+-inf-nom-kalben := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Kalben" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_kalben_n_rel" ].
+-
+-inf-nom-kaufen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Kaufen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_kaufen_n_rel" ].
+-
+-inf-nom-kicken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Kicken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_kicken_n_rel" ].
+-
+-inf-nom-klaffen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Klaffen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_klaffen_n_rel" ].
+-
+-inf-nom-klappen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Klappen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_klappen_n_rel" ].
+-
+-inf-nom-klatschen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Klatschen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_klatschen_n_rel" ].
+-
+-inf-nom-kleben := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Kleben" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_kleben_n_rel" ].
+-
+-inf-nom-klettern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Klettern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_klettern_n_rel" ].
+-
+-inf-nom-klicken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Klicken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_klicken_n_rel" ].
+-
+-inf-nom-klingeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Klingeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_klingeln_n_rel" ].
+-
+-inf-nom-knacken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Knacken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_knacken_n_rel" ].
+-
+-inf-nom-knallen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Knallen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_knallen_n_rel" ].
+-
+-inf-nom-kneifen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Kneifen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_kneifen_n_rel" ].
+-
+-inf-nom-kneten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Kneten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_kneten_n_rel" ].
+-
+-inf-nom-knirschen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Knirschen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_knirschen_n_rel" ].
+-
+-inf-nom-knobeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Knobeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_knobeln_n_rel" ].
+-
+-inf-nom-kontern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Kontern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_kontern_n_rel" ].
+-
+-inf-nom-kotzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Kotzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_kotzen_n_rel" ].
+-
+-inf-nom-krachen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Krachen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_krachen_n_rel" ].
+-
+-inf-nom-kreiseln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Kreiseln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_kreiseln_n_rel" ].
+-
+-inf-nom-kriechen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Kriechen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_kriechen_n_rel" ].
+-
+-inf-nom-kränkeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Kränkeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_kränkeln_n_rel" ].
+-
+-inf-nom-kämpfen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Kämpfen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_kämpfen_n_rel" ].
+-
+-inf-nom-köcheln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Köcheln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_köcheln_n_rel" ].
+-
+-inf-nom-kühlen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Kühlen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_kühlen_n_rel" ].
+-
+-inf-nom-lachen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Lachen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_lachen_n_rel" ].
+-
+-inf-nom-lagern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Lagern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_lagern_n_rel" ].
+-
+-inf-nom-lahmen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Lahmen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_lahmen_n_rel" ].
+-
+-inf-nom-landen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Landen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_landen_n_rel" ].
+-
+-inf-nom-lauern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Lauern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_lauern_n_rel" ].
+-
+-inf-nom-laufen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Laufen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_laufen_n_rel" ].
+-
+-inf-nom-lauten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Lauten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_lauten_n_rel" ].
+-
+-inf-nom-leuchten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Leuchten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_leuchten_n_rel" ].
+-
+-inf-nom-liefern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Liefern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_liefern_n_rel" ].
+-
+-inf-nom-liegen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Liegen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_liegen_n_rel" ].
+-
+-inf-nom-locken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Locken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_locken_n_rel" ].
+-
+-inf-nom-läuten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Läuten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_läuten_n_rel" ].
+-
+-inf-nom-lügen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Lügen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_lügen_n_rel" ].
+-
+-inf-nom-mahnen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Mahnen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_mahnen_n_rel" ].
+-
+-inf-nom-mailen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Mailen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_mailen_n_rel" ].
+-
+-inf-nom-malen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Malen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_malen_n_rel" ].
+-
+-inf-nom-mauern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Mauern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_mauern_n_rel" ].
+-
+-inf-nom-meckern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Meckern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_meckern_n_rel" ].
+-
+-inf-nom-meeten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Meeten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_meeten_n_rel" ].
+-
+-inf-nom-meinen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Meinen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_meinen_n_rel" ].
+-
+-inf-nom-messen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Messen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_messen_n_rel" ].
+-
+-inf-nom-meutern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Meutern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_meutern_n_rel" ].
+-
+-inf-nom-misslingen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Misslingen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_misslingen_n_rel" ].
+-
+-inf-nom-modern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Modern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_modern_n_rel" ].
+-
+-inf-nom-motzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Motzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_motzen_n_rel" ].
+-
+-inf-nom-murmeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Murmeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_murmeln_n_rel" ].
+-
+-inf-nom-nicken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Nicken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_nicken_n_rel" ].
+-
+-inf-nom-nutzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Nutzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_nutzen_n_rel" ].
+-
+-inf-nom-nächtigen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Nächtigen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_nächtigen_n_rel" ].
+-
+-inf-nom-obliegen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Obliegen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_obliegen_n_rel" ].
+-
+-inf-nom-parken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Parken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_parken_n_rel" ].
+-
+-inf-nom-passen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Passen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_passen_n_rel" ].
+-
+-inf-nom-patzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Patzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_patzen_n_rel" ].
+-
+-inf-nom-peilen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Peilen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_peilen_n_rel" ].
+-
+-inf-nom-pendeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Pendeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_pendeln_n_rel" ].
+-
+-inf-nom-pfeifen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Pfeifen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_pfeifen_n_rel" ].
+-
+-inf-nom-piepsen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Piepsen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_piepsen_n_rel" ].
+-
+-inf-nom-pilgern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Pilgern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_pilgern_n_rel" ].
+-
+-inf-nom-planen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Planen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_planen_n_rel" ].
+-
+-inf-nom-plätschern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Plätschern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_plätschern_n_rel" ].
+-
+-inf-nom-pochen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Pochen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_pochen_n_rel" ].
+-
+-inf-nom-prallen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Prallen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_prallen_n_rel" ].
+-
+-inf-nom-prangen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Prangen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_prangen_n_rel" ].
+-
+-inf-nom-predigen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Predigen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_predigen_n_rel" ].
+-
+-inf-nom-proben := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Proben" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_proben_n_rel" ].
+-
+-inf-nom-punkten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Punkten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_punkten_n_rel" ].
+-
+-inf-nom-puzzeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Puzzeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_puzzeln_n_rel" ].
+-
+-inf-nom-radeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Radeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_radeln_n_rel" ].
+-
+-inf-nom-ragen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Ragen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_ragen_n_rel" ].
+-
+-inf-nom-rasen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rasen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rasen_n_rel" ].
+-
+-inf-nom-rasten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rasten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rasten_n_rel" ].
+-
+-inf-nom-raten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Raten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_raten_n_rel" ].
+-
+-inf-nom-rauchen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rauchen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rauchen_n_rel" ].
+-
+-inf-nom-rauschen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rauschen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rauschen_n_rel" ].
+-
+-inf-nom-raven := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Raven" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_raven_n_rel" ].
+-
+-inf-nom-rechnen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rechnen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rechnen_n_rel" ].
+-
+-inf-nom-reisen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Reisen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_reisen_n_rel" ].
+-
+-inf-nom-reiten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Reiten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_reiten_n_rel" ].
+-
+-inf-nom-rennen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rennen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rennen_n_rel" ].
+-
+-inf-nom-ringen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Ringen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_ringen_n_rel" ].
+-
+-inf-nom-rollen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rollen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rollen_n_rel" ].
+-
+-inf-nom-rudern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rudern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rudern_n_rel" ].
+-
+-inf-nom-rufen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rufen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rufen_n_rel" ].
+-
+-inf-nom-ruhen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Ruhen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_ruhen_n_rel" ].
+-
+-inf-nom-rumpeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rumpeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rumpeln_n_rel" ].
+-
+-inf-nom-rutschen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rutschen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rutschen_n_rel" ].
+-
+-inf-nom-rätseln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rätseln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rätseln_n_rel" ].
+-
+-inf-nom-rücken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rücken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rücken_n_rel" ].
+-
+-inf-nom-rülpsen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rülpsen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rülpsen_n_rel" ].
+-
+-inf-nom-rüsten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Rüsten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_rüsten_n_rel" ].
+-
+-inf-nom-sacken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Sacken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_sacken_n_rel" ].
+-
+-inf-nom-sammeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Sammeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_sammeln_n_rel" ].
+-
+-inf-nom-saufen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Saufen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_saufen_n_rel" ].
+-
+-inf-nom-saugen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Saugen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_saugen_n_rel" ].
+-
+-inf-nom-saunen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Saunen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_saunen_n_rel" ].
+-
+-inf-nom-sausen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Sausen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_sausen_n_rel" ].
+-
+-inf-nom-schaukeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schaukeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schaukeln_n_rel" ].
+-
+-inf-nom-scheitern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Scheitern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_scheitern_n_rel" ].
+-
+-inf-nom-schießen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schießen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schießen_n_rel" ].
+-
+-inf-nom-schillern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schillern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schillern_n_rel" ].
+-
+-inf-nom-schimmern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schimmern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schimmern_n_rel" ].
+-
+-inf-nom-schlafen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schlafen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schlafen_n_rel" ].
+-
+-inf-nom-schlagen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schlagen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schlagen_n_rel" ].
+-
+-inf-nom-schleichen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schleichen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schleichen_n_rel" ].
+-
+-inf-nom-schlendern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schlendern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schlendern_n_rel" ].
+-
+-inf-nom-schleudern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schleudern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schleudern_n_rel" ].
+-
+-inf-nom-schließen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schließen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schließen_n_rel" ].
+-
+-inf-nom-schlittern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schlittern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schlittern_n_rel" ].
+-
+-inf-nom-schlummern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schlummern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schlummern_n_rel" ].
+-
+-inf-nom-schlüpfen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schlüpfen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schlüpfen_n_rel" ].
+-
+-inf-nom-schmecken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schmecken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schmecken_n_rel" ].
+-
+-inf-nom-schmelzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schmelzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schmelzen_n_rel" ].
+-
+-inf-nom-schmoren := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schmoren" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schmoren_n_rel" ].
+-
+-inf-nom-schmökern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schmökern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schmökern_n_rel" ].
+-
+-inf-nom-schnarchen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schnarchen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schnarchen_n_rel" ].
+-
+-inf-nom-schneien := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schneien" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schneien_n_rel" ].
+-
+-inf-nom-schnellen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schnellen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schnellen_n_rel" ].
+-
+-inf-nom-schreien := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schreien" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schreien_n_rel" ].
+-
+-inf-nom-schreiten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schreiten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schreiten_n_rel" ].
+-
+-inf-nom-schrumpfen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schrumpfen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schrumpfen_n_rel" ].
+-
+-inf-nom-schuften := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schuften" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schuften_n_rel" ].
+-
+-inf-nom-schwanken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schwanken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schwanken_n_rel" ].
+-
+-inf-nom-schweben := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schweben" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schweben_n_rel" ].
+-
+-inf-nom-schweifen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schweifen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schweifen_n_rel" ].
+-
+-inf-nom-schweigen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schweigen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schweigen_n_rel" ].
+-
+-inf-nom-schwinden := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schwinden" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schwinden_n_rel" ].
+-
+-inf-nom-schwirren := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schwirren" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schwirren_n_rel" ].
+-
+-inf-nom-schwitzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schwitzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schwitzen_n_rel" ].
+-
+-inf-nom-schwäbeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schwäbeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schwäbeln_n_rel" ].
+-
+-inf-nom-schwören := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schwören" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schwören_n_rel" ].
+-
+-inf-nom-schöpfen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Schöpfen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_schöpfen_n_rel" ].
+-
+-inf-nom-senden := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Senden" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_senden_n_rel" ].
+-
+-inf-nom-seufzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Seufzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_seufzen_n_rel" ].
+-
+-inf-nom-sickern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Sickern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_sickern_n_rel" ].
+-
+-inf-nom-sinken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Sinken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_sinken_n_rel" ].
+-
+-inf-nom-sitzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Sitzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_sitzen_n_rel" ].
+-
+-inf-nom-smsen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Smsen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_smsen_n_rel" ].
+-
+-inf-nom-snowboarden := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Snowboarden" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_snowboarden_n_rel" ].
+-
+-inf-nom-sparen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Sparen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_sparen_n_rel" ].
+-
+-inf-nom-speien := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Speien" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_speien_n_rel" ].
+-
+-inf-nom-speisen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Speisen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_speisen_n_rel" ].
+-
+-inf-nom-spinnen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Spinnen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_spinnen_n_rel" ].
+-
+-inf-nom-spotten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Spotten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_spotten_n_rel" ].
+-
+-inf-nom-sprechen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Sprechen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_sprechen_n_rel" ].
+-
+-inf-nom-springen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Springen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_springen_n_rel" ].
+-
+-inf-nom-sprudeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Sprudeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_sprudeln_n_rel" ].
+-
+-inf-nom-spurten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Spurten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_spurten_n_rel" ].
+-
+-inf-nom-stapfen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Stapfen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_stapfen_n_rel" ].
+-
+-inf-nom-starren := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Starren" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_starren_n_rel" ].
+-
+-inf-nom-starten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Starten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_starten_n_rel" ].
+-
+-inf-nom-stehen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Stehen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_stehen_n_rel" ].
+-
+-inf-nom-stehlen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Stehlen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_stehlen_n_rel" ].
+-
+-inf-nom-steigen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Steigen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_steigen_n_rel" ].
+-
+-inf-nom-stempeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Stempeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_stempeln_n_rel" ].
+-
+-inf-nom-sterben := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Sterben" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_sterben_n_rel" ].
+-
+-inf-nom-stimmen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Stimmen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_stimmen_n_rel" ].
+-
+-inf-nom-stinken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Stinken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_stinken_n_rel" ].
+-
+-inf-nom-stocken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Stocken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_stocken_n_rel" ].
+-
+-inf-nom-stolpern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Stolpern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_stolpern_n_rel" ].
+-
+-inf-nom-strahlen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Strahlen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_strahlen_n_rel" ].
+-
+-inf-nom-straucheln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Straucheln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_straucheln_n_rel" ].
+-
+-inf-nom-streiken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Streiken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_streiken_n_rel" ].
+-
+-inf-nom-streiten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Streiten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_streiten_n_rel" ].
+-
+-inf-nom-streunen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Streunen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_streunen_n_rel" ].
+-
+-inf-nom-stricken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Stricken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_stricken_n_rel" ].
+-
+-inf-nom-strömen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Strömen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_strömen_n_rel" ].
+-
+-inf-nom-stöhnen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Stöhnen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_stöhnen_n_rel" ].
+-
+-inf-nom-stürmen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Stürmen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_stürmen_n_rel" ].
+-
+-inf-nom-stürzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Stürzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_stürzen_n_rel" ].
+-
+-inf-nom-sündigen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Sündigen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_sündigen_n_rel" ].
+-
+-inf-nom-tagen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Tagen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_tagen_n_rel" ].
+-
+-inf-nom-tanken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Tanken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_tanken_n_rel" ].
+-
+-inf-nom-tappen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Tappen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_tappen_n_rel" ].
+-
+-inf-nom-taugen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Taugen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_taugen_n_rel" ].
+-
+-inf-nom-taumeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Taumeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_taumeln_n_rel" ].
+-
+-inf-nom-thronen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Thronen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_thronen_n_rel" ].
+-
+-inf-nom-titeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Titeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_titeln_n_rel" ].
+-
+-inf-nom-toben := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Toben" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_toben_n_rel" ].
+-
+-inf-nom-touren := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Touren" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_touren_n_rel" ].
+-
+-inf-nom-trauern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Trauern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_trauern_n_rel" ].
+-
+-inf-nom-treiben := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Treiben" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_treiben_n_rel" ].
+-
+-inf-nom-treten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Treten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_treten_n_rel" ].
+-
+-inf-nom-trinken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Trinken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_trinken_n_rel" ].
+-
+-inf-nom-trocknen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Trocknen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_trocknen_n_rel" ].
+-
+-inf-nom-träumen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Träumen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_träumen_n_rel" ].
+-
+-inf-nom-tummeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Tummeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_tummeln_n_rel" ].
+-
+-inf-nom-tönen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Tönen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_tönen_n_rel" ].
+-
+-inf-nom-töten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Töten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_töten_n_rel" ].
+-
+-inf-nom-tüfteln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Tüfteln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_tüfteln_n_rel" ].
+-
+-inf-nom-unterbleiben := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Unterbleiben" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_unterbleiben_n_rel" ].
+-
+-inf-nom-unterliegen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Unterliegen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_unterliegen_n_rel" ].
+-
+-inf-nom-verblassen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verblassen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verblassen_n_rel" ].
+-
+-inf-nom-verbleiben := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verbleiben" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verbleiben_n_rel" ].
+-
+-inf-nom-verbrennen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verbrennen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verbrennen_n_rel" ].
+-
+-inf-nom-verdampfen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verdampfen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verdampfen_n_rel" ].
+-
+-inf-nom-verdienen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verdienen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verdienen_n_rel" ].
+-
+-inf-nom-verenden := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verenden" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verenden_n_rel" ].
+-
+-inf-nom-verfallen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verfallen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verfallen_n_rel" ].
+-
+-inf-nom-verfliegen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verfliegen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verfliegen_n_rel" ].
+-
+-inf-nom-verhandeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verhandeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verhandeln_n_rel" ].
+-
+-inf-nom-verharren := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verharren" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verharren_n_rel" ].
+-
+-inf-nom-verhungern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verhungern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verhungern_n_rel" ].
+-
+-inf-nom-verjähren := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verjähren" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verjähren_n_rel" ].
+-
+-inf-nom-verkehren := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verkehren" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verkehren_n_rel" ].
+-
+-inf-nom-verkommen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verkommen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verkommen_n_rel" ].
+-
+-inf-nom-verkürzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verkürzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verkürzen_n_rel" ].
+-
+-inf-nom-verlangen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verlangen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verlangen_n_rel" ].
+-
+-inf-nom-verlocken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verlocken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verlocken_n_rel" ].
+-
+-inf-nom-verlängern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verlängern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verlängern_n_rel" ].
+-
+-inf-nom-verpuffen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verpuffen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verpuffen_n_rel" ].
+-
+-inf-nom-verreisen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verreisen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verreisen_n_rel" ].
+-
+-inf-nom-verrotten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verrotten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verrotten_n_rel" ].
+-
+-inf-nom-versalzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Versalzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_versalzen_n_rel" ].
+-
+-inf-nom-verschlafen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verschlafen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verschlafen_n_rel" ].
+-
+-inf-nom-verschmutzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verschmutzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verschmutzen_n_rel" ].
+-
+-inf-nom-verschwimmen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verschwimmen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verschwimmen_n_rel" ].
+-
+-inf-nom-verschwinden := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verschwinden" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verschwinden_n_rel" ].
+-
+-inf-nom-versiegen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Versiegen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_versiegen_n_rel" ].
+-
+-inf-nom-versinken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Versinken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_versinken_n_rel" ].
+-
+-inf-nom-verstehen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verstehen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verstehen_n_rel" ].
+-
+-inf-nom-versterben := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Versterben" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_versterben_n_rel" ].
+-
+-inf-nom-verstreichen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verstreichen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verstreichen_n_rel" ].
+-
+-inf-nom-verstummen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verstummen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verstummen_n_rel" ].
+-
+-inf-nom-versumpfen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Versumpfen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_versumpfen_n_rel" ].
+-
+-inf-nom-verunglücken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verunglücken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verunglücken_n_rel" ].
+-
+-inf-nom-verwaisen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verwaisen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verwaisen_n_rel" ].
+-
+-inf-nom-verweilen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verweilen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verweilen_n_rel" ].
+-
+-inf-nom-verwittern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verwittern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verwittern_n_rel" ].
+-
+-inf-nom-verwundern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verwundern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verwundern_n_rel" ].
+-
+-inf-nom-verzweifeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Verzweifeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_verzweifeln_n_rel" ].
+-
+-inf-nom-vollaufen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Vollaufen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_vollaufen_n_rel" ].
+-
+-inf-nom-wachsen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Wachsen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_wachsen_n_rel" ].
+-
+-inf-nom-wackeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Wackeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_wackeln_n_rel" ].
+-
+-inf-nom-wandeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Wandeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_wandeln_n_rel" ].
+-
+-inf-nom-wandern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Wandern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_wandern_n_rel" ].
+-
+-inf-nom-wechseln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Wechseln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_wechseln_n_rel" ].
+-
+-inf-nom-wedeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Wedeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_wedeln_n_rel" ].
+-
+-inf-nom-weiden := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Weiden" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_weiden_n_rel" ].
+-
+-inf-nom-weinen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Weinen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_weinen_n_rel" ].
+-
+-inf-nom-werben := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Werben" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_werben_n_rel" ].
+-
+-inf-nom-wetten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Wetten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_wetten_n_rel" ].
+-
+-inf-nom-wiederholen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Wiederholen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_wiederholen_n_rel" ].
+-
+-inf-nom-wimmeln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Wimmeln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_wimmeln_n_rel" ].
+-
+-inf-nom-winken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Winken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_winken_n_rel" ].
+-
+-inf-nom-wirken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Wirken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_wirken_n_rel" ].
+-
+-inf-nom-wohnen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Wohnen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_wohnen_n_rel" ].
+-
+-inf-nom-wollen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Wollen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_wollen_n_rel" ].
+-
+-inf-nom-wählen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Wählen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_wählen_n_rel" ].
+-
+-inf-nom-währen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Währen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_währen_n_rel" ].
+-
+-inf-nom-zahlen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Zahlen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_zahlen_n_rel" ].
+-
+-inf-nom-zelten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Zelten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_zelten_n_rel" ].
+-
+-inf-nom-zerbröseln := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Zerbröseln" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_zerbröseln_n_rel" ].
+-
+-inf-nom-zerfallen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Zerfallen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_zerfallen_n_rel" ].
+-
+-inf-nom-zittern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Zittern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_zittern_n_rel" ].
+-
+-inf-nom-zucken := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Zucken" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_zucken_n_rel" ].
+-
+-inf-nom-zumachen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Zumachen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_zumachen_n_rel" ].
+-
+-inf-nom-zurücksetzen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Zurücksetzen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_zurücksetzen_n_rel" ].
+-
+-inf-nom-zählen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Zählen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_zählen_n_rel" ].
+-
+-inf-nom-zögern := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Zögern" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_zögern_n_rel" ].
+-
+-inf-nom-öffnen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Öffnen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_öffnen_n_rel" ].
+-
+-inf-nom-üben := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Üben" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_üben_n_rel" ].
+-
+-inf-nom-übernachten := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Übernachten" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_übernachten_n_rel" ].
+-
+-inf-nom-überragen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Überragen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_überragen_n_rel" ].
+-
+-inf-nom-überraschen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Überraschen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_überraschen_n_rel" ].
+-
+-inf-nom-übertreiben := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Übertreiben" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_übertreiben_n_rel" ].
+-
+-inf-nom-überweisen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Überweisen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_überweisen_n_rel" ].
+-
+-inf-nom-überwiegen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Überwiegen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_überwiegen_n_rel" ].
+-
+-inf-nom-überzeugen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Überzeugen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_überzeugen_n_rel" ].
+-
+-inf-nom-überziehen := infinitive-event-le &
+- [ MORPH.LIST.FIRST.STEM < "Überziehen" >,
+-   SYNSEM.LKEYS.ALTKEYREL "_überziehen_n_rel" ].
+diff --git a/le-types.tdl b/le-types.tdl
+index ff77411..0f3a13e 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -3041,7 +3041,13 @@ moechte-modal-flip-verb-le :=
+ 
+ 
+ 
++;;; The possessor's object denotes a holding (including abstract knowledge).
++;;; A productive infinitive denotes the performance of the event.
++possessive-trans-verb-le := trans-nerg-str-verb-le &
++ [ SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC.CAT.HEAD.--INF-GEN ordinary-nominal-frame ].
++
+ deverbal-noun-le :=
++                   [ SYNSEM.LOC.CAT.HEAD.--INF-GEN ordinary-nominal-frame ] &
+ 		   nominalized-noun-lex &
+ 		   reg-keysort-lex &
+ 		   reg-keyagr-lex &
+@@ -3107,7 +3113,14 @@ count-noun-mass-unit-le :=
+ 			   [synsem.loc.cont.hook.index.mass-unit +].
+ 
+ 
+-time-count-noun-mass-unit-le := 
++time-count-noun-mass-unit-le := temporal-unit-base-le &
++ [ SYNSEM.LOC.CAT.HEAD.--DURATION-UNIT - ].
++
++;;; A day is a unit of duration, a named holiday need not be one.
++duration-unit-le := temporal-unit-base-le &
++ [ SYNSEM [ --MEASURE-BOUND -, LOC.CAT.HEAD.--DURATION-UNIT + ] ].
++
++temporal-unit-base-le :=
+ 			   time-count-noun-lex &
+ 			   nom-reg-key-lex &
+ 			   reg-noun-morph-le &
+@@ -6264,21 +6277,17 @@ state-pnc-synsem := prd-preposition-synsem & indef-preposition-synsem &
+                                CAT.SPR.FIRST.LOC.CAT.DROP-DET - ] ] !>,
+          CONT indef-preposition-sem-type & [ HOOK.LTOP #h,
+                                               KEY [ LBL #h, ARG2 #x ] ] ] ].
+-state-pnc-pred-le := px-p-prfx-form & prep-sign & reg-comp-lex &
+- [ MORPH.LIST.FIRST.STEM < "unter" >,
+-   SYNSEM state-pnc-synsem &
++state-pnc-pred-le := bare-state-pred-le &
++ [ MORPH.LIST.FIRST.STEM < "unter" >, SYNSEM.LOC.CONT.KEY pnc-state-rel ].
++
++bare-state-pred-le := px-p-prfx-form & prep-sign & reg-comp-lex &
++ [ SYNSEM state-pnc-synsem &
+     [ LKEYS [ MCLASS pclass, --COMPOPT -, --COMPAGR d-s-g, --SUBJAGR #agr,
+               --SUBJSORT #sort, --COMPSORT #nsort ],
+-      LOC.CONT.KEY pnc-state-rel &
++      LOC.CONT.KEY prep-mod-rel &
+        [ ARG1 [ PNG #agr, SORT #sort ], ARG2.SORT #nsort ] ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-;;; Simple infinitives denote event kinds, including bare singulars.
+-infinitive-event-le := deverbal-noun-le &
+- [ SYNSEM.LKEYS [ --SUBJOPT +, KEYAGR c-s-n, KEYSORT action_sit,
+-                   MCLASS nclass-1_-u_-e ],
+-   TOKENS.+LIST *native-trait-list* ].
+-
+ ;;; A burden is neither a tradable item nor a spatial landmark.
+ transferable-theme := sign &
+  [ SYNSEM.LOC.CONT.KEY.ARG2.--BARE-LOAD - ].
+@@ -6309,3 +6318,140 @@ abstract-common-noun-le := form-noun-flex & lexical-sign & nocomma-sign &
+      LOC [ ADJUNCTION unmodified, UNIAGR.CAS.MORPH-CASE.--GEN-MOD #gen,
+            CAT.SPR.FIRST.LOC.--ABSTRACT-MOD #gen,
+            CONT [ KEY std_nom_rel, HOOK.INDEX [ MASS-UNIT -, --DIRECT-PNC - ] ] ] ] ].
++
++;;; A temporal P licenses the unsaturated singular only for a particular
++;;; lexical anchor. Keep the index of the landmark as ARG2 of the P.
++temporal-pnc-le := pnc-le &
++ [ SYNSEM.LKEYS.--COMPAGR d-s-g ].
++
++in-time-bare-rel := prep-mod-rel & [ PRED "_in_p_time_rel" ].
++in-time-bare-le := temporal-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "in" >,
++   SYNSEM.LKEYS [ KEYREL in-time-bare-rel, --COMPAGR d-s-g ] ].
++
++zu-time-bare-rel := prep-mod-rel & [ PRED "_zu_p_time_rel" ].
++zu-time-bare-le := temporal-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "zu" >,
++   SYNSEM.LKEYS [ KEYREL zu-time-bare-rel, --COMPAGR d-s-g ] ].
++
++vor-time-bare-rel := prep-mod-rel & [ PRED "_vor_p_time_rel" ].
++vor-time-bare-le := temporal-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "vor" >,
++   SYNSEM.LKEYS [ KEYREL vor-time-bare-rel, --COMPAGR d-s-g ] ].
++
++seit-time-bare-rel := prep-mod-rel & [ PRED "_seit_p_time_rel" ].
++seit-time-bare-le := temporal-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "seit" >,
++   SYNSEM.LKEYS [ KEYREL seit-time-bare-rel, --COMPAGR d-s-g ] ].
++
++bei-time-bare-rel := prep-mod-rel & [ PRED "_bei_p_time_rel" ].
++bei-time-bare-le := temporal-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "bei" >,
++   SYNSEM.LKEYS [ KEYREL bei-time-bare-rel, --COMPAGR d-s-g ] ].
++
++vor-audience-bare-rel := prep-mod-rel & [ PRED "_vor_p_audience_rel" ].
++vor-audience-bare-le := pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "vor" >,
++   SYNSEM.LKEYS [ KEYREL vor-audience-bare-rel, --COMPAGR d-s-g ] ].
++
++auf-trigger-bare-rel := prep-mod-rel & [ PRED "_auf_p_trigger_rel" ].
++auf-trigger-bare-le := pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "auf" >,
++   SYNSEM.LKEYS [ KEYREL auf-trigger-bare-rel, --COMPAGR a-s-g ] ].
++
++in-circumstance-bare-rel := prep-mod-rel & [ PRED "_in_p_circumstance_rel" ].
++in-circumstance-bare-le := expanded-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "in" >,
++   SYNSEM.LKEYS [ KEYREL in-circumstance-bare-rel, --COMPAGR d-s-g ] ].
++
++auf-domain-bare-rel := prep-mod-rel & [ PRED "_auf_p_domain_rel" ].
++auf-domain-bare-le := expanded-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "auf" >,
++   SYNSEM.LKEYS [ KEYREL auf-domain-bare-rel, --COMPAGR d-s-g ] ].
++
++in-extent-bare-rel := prep-mod-rel & [ PRED "_in_p_extent_rel" ].
++in-extent-bare-le := expanded-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "in" >,
++   SYNSEM.LKEYS [ KEYREL in-extent-bare-rel, --COMPAGR d-s-g ] ].
++
++auf-location-bare-rel := prep-mod-rel & [ PRED "_auf_p_loc_rel" ].
++auf-location-bare-le := expanded-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "auf" >,
++   SYNSEM.LKEYS [ KEYREL auf-location-bare-rel, --COMPAGR d-s-g ] ].
++
++in-hoehe-von-rel := prep-mod-rel & [ PRED "_in+höhe+von_p_rel" ].
++
++;;; The deprivation-of-liberty reading is measured in time. It has
++;;; no independent null determiner and does not denote a building.
++duration-content-synsem := intr-det-ref-comp-noun-synsem-syn &
++ common-noun-synsem-sem.
++duration-content-le := form-noun-flex & lexical-sign & nocomma-sign &
++ nom-reg-key-lex & reg-noun-morph-le & non-carg-noun-lex &
++ [ SYNSEM duration-content-synsem &
++   [ LKEYS [ --SUBJOPT -, KEYSORT time_sit_poly ], NONLOC undef-nonlocs_min, QUE <! !>,
++     LOC [ CAT.HEAD.--SPEC-SELECTION measure-spec-selection & [ --DIMENSION time ],
++           CONT [ KEY std_nom_rel, HOOK.INDEX [ SORT mass, MASS-UNIT -, --DIRECT-PNC - ] ] ] ] ].
++
++;;; Fixed preposition and nominal head. The selected pform keeps the
++;;; bare complement inside its governing verb's argument structure.
++fixed-support-le := support-pnc-le &
++ [ SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC.ADJUNCTION unmodified ].
++fixed-transitive-support-le := np-np-acc-pp-verb-le &
++ [ SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, --OCOMPOPT -, --OCOMPAGR a-n-g,
++                  KEYSORT situation ], TOKENS.+LIST *native-trait-list* ].
++in-state-bare-rel := prep-mod-rel & [ PRED "_in_p_state_rel" ].
++zu-result-bare-rel := prep-mod-rel & [ PRED "_zu_p_result_rel" ].
++;;; The PP resolves the sense of stellen. Share the transitive frame
++;;; until the nominal complement is known, including under extraction.
++stellen-support-pform := pform &
++ [ --SUPPORT-PRED predsort, --SUPPORT-RESULT bool ].
++billing-pform := stellen-support-pform &
++ [ --SUPPORT-PRED "_stellen_v_n-a-billing-haben_rel", --SUPPORT-RESULT - ].
++penalty-pform := stellen-support-pform &
++ [ --SUPPORT-PRED "_stellen_v_n-a-penalty-haben_rel" ].
++acceptance-pform := pform.
++overboard-pform := pform.
++heel-pform := pform.
++completion-pform := pform.
++conflict-pform := pform.
++meal-pform := pform.
++memory-pform := pform.
++
++meal-support-le := fixed-support-le &
++ [ MORPH.LIST.FIRST.STEM < "zu" >,
++   SYNSEM.LKEYS [ KEYFORM meal-pform, --COMPAGR d-s-g, KEYREL _zu_p_sel_rel ] ].
++
++;;; An overt dative alongside a selected PP. Keep the structurally
++;;; accusative theme last on SUBCAT, so the standard passive promotes it.
++recipient-support-synsem := log-subj-nerg-tritrans-verb-synsem & aux-haben-verb-synsem &
++   no-particle-verb-synsem & main-verb-synsem-sem.
++recipient-support-le := subcat-closed-verb-lex & verb-reg-subj-lex &
++ reg-ocomp-lex & reg-comp3-lex &
++ [ SYNSEM recipient-support-synsem &
++   [ LKEYS [ --SUBJOPT -, --OCOMPOPT -, --COMPOPT -, --OCOMPFORM #form ],
++     LOC [ CAT [ SUBJ < saturated-ref-comp-noun-synsem & [ LOC.CONT.HOOK.INDEX #a ] >,
++                 SUBCAT <! comp-pp-synsem &
++                            [ LOC [ CAT.HEAD.PFORM #form, CONT.HOOK.INDEX #p ] ],
++                           lex-saturated-ref-comp-noun-synsem &
++                            [ LOC [ UNIAGR d-n-g, CAT.OPT -, CONT.HOOK.INDEX #r ] ],
++                           saturated-ref-comp-noun-synsem &
++                            [ LOC [ UNIAGR a-n-g & [ CAS struc-acc ],
++                                    CAT [ HEAD.CAS struc-acc, GF gf-obj ],
++                                    CONT.HOOK.INDEX #t ] ] !> ],
++           CONT.KEY [ ARG1 #a, ARG2 #t, ARG3 #p, ARG4 #r ] ] ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Dative experiencer of a state with auxiliary sein.
++experiencer-support-synsem := log-subj-nerg-intr-or-lex-verb-synsem & aux-sein-verb-synsem &
++   no-particle-verb-synsem & main-verb-synsem-sem.
++experiencer-support-le := subcat-closed-verb-lex & verb-reg-subj-lex &
++ reg-ocomp-comp-lex &
++ [ SYNSEM experiencer-support-synsem &
++   [ LKEYS [ --SUBJOPT -, --OCOMPOPT -, --COMPOPT -, --OCOMPFORM #form ],
++     LOC [ CAT [ SUBJ < saturated-ref-comp-noun-synsem & [ LOC.CONT.HOOK.INDEX #a ] >,
++                 SUBCAT <! comp-pp-synsem &
++                           [ LOC [ CAT.HEAD.PFORM #form, CONT.HOOK.INDEX #p ] ],
++                           lex-saturated-ref-comp-noun-synsem &
++                           [ LOC [ UNIAGR d-n-g, CONT.HOOK.INDEX #r ] ] !> ],
++           CONT.KEY [ ARG1 #a, ARG2 #r, ARG3 #p ] ] ],
++   TOKENS.+LIST *native-trait-list* ].
+diff --git a/lexicon.tdl b/lexicon.tdl
+index 68b5a15..daefc2a 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -56486,7 +56486,8 @@ beruecksichtigen-v13 := trans-nerg-str-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ beruecksichtigung-n3 := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Berücksichtigung" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Berücksichtigung" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_berücksichtigung_n_rel",
+@@ -58810,7 +58811,7 @@ besitzanspruch-n := count-noun-le &
+                     MCLASS nclass-1_+u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-besitzen-v13 := trans-nerg-str-verb-le &
++besitzen-v13 := possessive-trans-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "besitz" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -84530,12 +84531,12 @@ cox-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ cpu-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Cpu" >,
++ [ MORPH.LIST.FIRST.STEM < "CPU" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_cpu_n_rel",
+                     KEYSORT instrument,
+-                    MCLASS nclass-9 ],
++                    MCLASS nclass-10 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ crack-n := count-noun-le &
+@@ -102820,7 +102821,8 @@ ebenda-adv := intersect-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ebene-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Ebene" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Ebene" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_ebene_n_rel",
+@@ -127512,12 +127514,12 @@ essen-tr-v := actor-transitive-le &
+                     MCLASS vclass-irr ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-essen_cn-n := deverbal-noun-le &
++essen_cn-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Essen" >,
+    SYNSEM.LKEYS [ --SUBJOPT +,
+-                    ALTKEYREL "_essen_n_rel",
++                    KEYREL "_essen_n_rel",
+                     KEYAGR c-n-n,
+-                    KEYSORT anything,
++                    KEYSORT food,
+                     MCLASS nclass-2_-u_-e ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+@@ -169749,7 +169751,8 @@ gewaesserschutz-n := abstract-common-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ gewahrsam-n := mass-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Gewahrsam" >,
++ [ SYNSEM.LOC.CAT.HEAD.--SPEC-SELECTION.--DIMENSION time,
++   MORPH.LIST.FIRST.STEM < "Gewahrsam" >,
+    SYNSEM.LKEYS [ KEYAGR c-n-m,
+                     KEYREL "_gewahrsam_n_rel",
+                     KEYSORT nongeo_location,
+@@ -214662,7 +214665,7 @@ jahr-feier-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-jahr-n := time-count-noun-mass-unit-le &
++jahr-n := duration-unit-le &
+  [ MORPH.LIST.FIRST.STEM < "Jahr" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-n,
+@@ -220196,7 +220199,7 @@ kalender-n := count-noun-le &
+                     MCLASS nclass-2_-u_-e ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-kalenderjahr-n := time-count-noun-mass-unit-le &
++kalenderjahr-n := duration-unit-le &
+  [ MORPH.LIST.FIRST.STEM < "Kalenderjahr" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-n,
+@@ -278925,7 +278928,7 @@ mimik-n := abstract-common-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-min-n := time-count-noun-mass-unit-le &
++min-n := duration-unit-le &
+  [ MORPH.LIST.FIRST.STEM < "Min." >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+@@ -279897,7 +279900,7 @@ minuszeichen-n := count-noun-le &
+                     MCLASS nclass-2_-u_-e ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-minute-n := time-count-noun-mass-unit-le &
++minute-n := duration-unit-le &
+  [ MORPH.LIST.FIRST.STEM < "Minute" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+@@ -281191,14 +281194,14 @@ mitleidig-isect := intersect-adv-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-mitlieferen-i := trans-nerg-str-particle-verb-le &
++mitliefern-i := trans-nerg-str-particle-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "liefer" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+                     --VCOMPFORM mit-sp-form,
+                     --VCOMPKEY "_mit_x_sel_rel",
+                     KEYFORM haben-auxf,
+-                    KEYREL "_mit+lieferen_v_n-a-haben_rel",
++                    KEYREL "_mit+liefern_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+                     MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+@@ -284273,7 +284276,7 @@ monastisch-isect := intersect-adv-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-monat-n := time-count-noun-mass-unit-le &
++monat-n := duration-unit-le &
+  [ MORPH.LIST.FIRST.STEM < "Monat" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+@@ -322072,7 +322075,8 @@ polizeigesetze-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ polizeigewahrsam-n := mass-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Polizeigewahrsam" >,
++ [ SYNSEM.LOC.CAT.HEAD.--SPEC-SELECTION.--DIMENSION time,
++   MORPH.LIST.FIRST.STEM < "Polizeigewahrsam" >,
+    SYNSEM.LKEYS [ KEYAGR c-n-m,
+                     KEYREL "_polizeigewahrsam_n_rel",
+                     KEYSORT nongeo_location,
+@@ -364663,12 +364667,11 @@ schmults-ne := proper-noun-le &
+                     KEYTAG "Schmults" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-schmunzeln-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Schmunzeln" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
+-                    KEYAGR c-n-g,
+-                    KEYREL "_schmunzeln_n_rel",
+-                    KEYSORT anything ],
++schmunzeln-v := intrans-nerg-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "schmunzel" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYFORM haben-auxf,
++                    KEYREL "_schmunzeln_v_n-haben_rel",
++                    KEYSORT action_sit, MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ schmusekater-n := count-noun-le &
+@@ -372756,7 +372759,8 @@ seite-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ seite-nn := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Seite" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Seite" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_seite_n_rel",
+@@ -400918,7 +400922,8 @@ streben_nach-tsnlp := np-pp-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ strecke-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Strecke" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Strecke" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_strecke_n_rel",
+@@ -403491,7 +403496,7 @@ stumpfecker-ne := proper-noun-name-le &
+                     KEYTAG "stumpfecker" ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-stunde-n := time-count-noun-mass-unit-le &
++stunde-n := duration-unit-le &
+  [ MORPH.LIST.FIRST.STEM < "Stunde" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+@@ -407912,7 +407917,7 @@ tafelwasser-n := mass-noun-le &
+                     MCLASS nclass-2_+u ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-tag_cn-n := time-count-noun-mass-unit-le &
++tag_cn-n := duration-unit-le &
+  [ MORPH.LIST.FIRST.STEM < "Tag" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+@@ -411286,6 +411291,18 @@ teilnahmevoraussetzung-n := count-noun-le &
+                     MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
++;;; Contextually understood event, E-VALBU teilnehmen 1, example 11.
++teilnehmen-i-abs := intrans-nerg-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "nehm" >,
++   SYNSEM.LKEYS [ --SUBJOPT -,
++                   --VCOMPFORM teil-sp-form,
++                   --VCOMPKEY "_teil_x_sel_rel",
++                   KEYFORM haben-auxf,
++                   KEYREL "_teil+nehmen_v_n-haben_rel",
++                   KEYSORT situation,
++                   MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
+ teilnehmen_an-i-var := np-pp-particle-verb-le &
+  [ MORPH.LIST.FIRST.STEM < "nehm" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+@@ -427600,7 +427617,8 @@ umfallen-i-v1 := intrans-erg-particle-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ umfang-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Umfang" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Umfang" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+                     KEYREL "_umfang_n_rel",
+@@ -427796,7 +427814,8 @@ umgeben-f := trans-nerg-str-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ umgebung-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Umgebung" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Umgebung" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_umgebung_n_rel",
+@@ -440305,7 +440324,8 @@ untersuchungsgegenstand-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ untersuchungshaft-n := abstract-common-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Untersuchungshaft" >,
++ [ SYNSEM.LOC.CAT.HEAD.--SPEC-SELECTION.--DIMENSION time,
++   MORPH.LIST.FIRST.STEM < "Untersuchungshaft" >,
+    SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_untersuchungshaft_n_rel",
+@@ -448615,7 +448635,8 @@ verfasserin-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verfassung-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Verfassung" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Verfassung" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_verfassung_n_rel",
+@@ -485766,7 +485787,7 @@ wobei_dra-pwav := q-pron-adv-sym-le &
+                     MCLASS pclass ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+-woche-n := time-count-noun-mass-unit-le &
++woche-n := duration-unit-le &
+  [ MORPH.LIST.FIRST.STEM < "Woche" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+diff --git a/lfr.tdl b/lfr.tdl
+index 2965434..f16bb88 100644
+--- a/lfr.tdl
++++ b/lfr.tdl
+@@ -51,6 +51,19 @@ native_stag_null+native_stag_cons := lexical_filtering_rule &
+ 
+ 
+ 
++;;; Block an invented name after a determiner only when there is
++;;; morphological evidence for the wrong suffix on a known stem.
++unlikely_dative_guess_lfr := lexical_filtering_rule &
++[ +CONTEXT < [ SYNSEM.LOC.CAT.HEAD det-head ],
++             [ SYNSEM mismatched-dative-synsem & [ LEX-COMPLETE + ] ] >,
++  +INPUT < [ SYNSEM.LOC.CAT.HEAD noun-head,
++             TOKENS.+LIST < [ +TRAIT generic_trait, +FORM ^[[:upper:]][[:lower:]]+[[:punct:]]?$ ] > ] >,
++  +OUTPUT < >, +POSITION "C1<I1, C2@I1, I1@C2" ].
++
++discard_dative_diagnostic_lfr := lexical_filtering_rule &
++[ +INPUT < [ SYNSEM mismatched-dative-synsem & [ LEX-COMPLETE + ] ] >,
++  +OUTPUT < > ].
++
+ ;;
+ ;; A missing or extra s in a high-confidence family is evidence against
+ ;; a guessed nominal after a determiner. Preserve native entries, genuine
+@@ -404,6 +417,39 @@ strict_case_lower_guess_lfr := lexical_filtering_rule &
+ strict_case_initial_lfr := lower_case_filter &
+ [ +INPUT < [ ORTH.CLASS.+INITIAL + ] > ].
+ 
++;;; A stored event paraphrase is redundant where productive conversion
++;;; succeeds. Ordinary result and object nouns remain independent.
++productive_event_before_stored_lfr := lexical_filtering_rule &
++[ +CONTEXT < [ SYNSEM inf-conversion-synsem & [ LOC.CONT.ALTKEY.PRED ^_.*_v_.*_rel$ ] ] >,
++  +INPUT < [ SYNSEM nominalized-noun-synsem & [ LOC.CONT.ALTKEY.PRED ^_.*_n_rel$ ] ] >,
++  +OUTPUT < >, +POSITION "I1@C1, C1@I1" ].
++
++;;; The outer compound changes SYNSEM but shares its head with the
++;;; converted stem. Case applies to the entire orthographic word.
++strict_case_conversion_lfr := lower_case_filter &
++[ +INPUT < [ SYNSEM inf-event-synsem ] > ].
++
++strict_case_event_compound_lfr := lower_case_filter &
++[ +INPUT < [ SYNSEM compound-noun-synsem &
++    [ LOC.CONT.RELS.LIST < [ PRED "nominalization_rel" ], ... > ] ] > ].
++
++;;; A licensed full verb (including a selected particle) wins over
++;;; reinterpreting its prefix as an independent nominal modifier.
++conversion_before_split_lfr := lexical_filtering_rule &
++[ +CONTEXT < [ SYNSEM inf-event-synsem ] >,
++  +INPUT < [ SYNSEM compound-noun-synsem & [ LOC.CAT.HEAD.--INF-GEN inf-gen-frame ] ] >,
++  +OUTPUT < >, +POSITION "I1@C1, C1@I1" ].
++
++;;; The same preference for verbal events inside a compound. Match the
++;;; immediate left predicate as well as the full token.
++converted_compound_before_stored_lfr := lexical_filtering_rule &
++[ +CONTEXT < [ SYNSEM compound-noun-synsem &
++    [ LOC [ CAT.HEAD.--INF-GEN inf-gen-frame,
++            CONT.RELS.LIST < [ ], [ ], [ ], [ PRED #left ], ... > ] ] ] >,
++  +INPUT < [ SYNSEM compound-noun-synsem &
++    [ LOC.CONT.RELS.LIST < [ ], [ PRED ^_.*_n_rel$ ], [ ], [ PRED #left ], ... > ] ] >,
++  +OUTPUT < >, +POSITION "I1@C1, C1@I1" ].
++
+ strict_case_noun_lfr := lower_case_filter &
+ [ +INPUT < [ SYNSEM common-noun-synsem ] > ].
+ 
+@@ -591,7 +637,7 @@ address_before_title_lfr := lexical_filtering_rule &
+                TOKENS.+LIST < [ +TRAIT native_trait ] > ] >,
+    +OUTPUT < >, +POSITION "I1@C1, C1@I1, I1<C2" ].
+ 
+-;;; The acronym keeps its capitals before inflectional -s (PCs).
++;;; Retain capitals on initialisms with inflectional -s (PCs, CPUs).
+ ordinary_case_acronym_lfr := case_filter &
+  [ +INPUT < [ ORTH.CLASS.+CASE capitalized+lower,
+-              SYNSEM common-noun-synsem-sem & [ LKEYS.KEYREL ^_pc_n_rel$ ] ] > ].
++              SYNSEM common-noun-synsem-sem & [ LKEYS.KEYREL ^_(pc|cpu|jdk|ta)_n_rel$ ] ] > ].
+diff --git a/mw-rules.tdl b/mw-rules.tdl
+index 6d3707e..4b1f543 100644
+--- a/mw-rules.tdl
++++ b/mw-rules.tdl
+@@ -190,6 +190,7 @@ von-bis :=
+ 
+ 
+ cardinal-noun :=
++  contiguous-mw-rule &
+ 		cle-binary-rule-collect-constr-2-liszt &
+ 		[synsem complete-ref-comp-noun-synsem &
+ 			[ LOC [anc [self <! !>,
+diff --git a/mw-types.tdl b/mw-types.tdl
+index 73f3e9d..c23fca2 100644
+--- a/mw-types.tdl
++++ b/mw-types.tdl
+@@ -176,6 +176,11 @@ complete-cle-binary-rule-collect-2-liszt :=
+          ]
+   ].
+ 
++;;; Only tight combinations exclude punctuation at the internal boundary.
++;;; Date supplements and other loose time expressions can take a comma.
++contiguous-mw-rule := cle-binary-rule &
++ [ ARGS.FIRST.SIGNPUNCT.RPUNCT no_punct_min & [ --OVERT-COMMA - ] ].
++
+ cle-binary-rule-collect-constr-2-liszt :=
+   cle-binary-rule &
+   collect-constr-2-liszt.
+@@ -908,6 +913,7 @@ uhrzeit-3-3 :=
+ |#
+ 
+ anfang-naechster-woche-1-type :=
++  contiguous-mw-rule &
+   inher-anc-binary &
+   inher-nonloc2 &				
+   cle-binary-rule-collect-constr-2-liszt & 
+@@ -946,6 +952,7 @@ anfang-naechster-woche-1-type :=
+ 
+ 
+ anfang-naechster-woche-2-type :=
++  contiguous-mw-rule &
+ 				inher-nonloc2 &				
+ 				inher-anc-binary &				
+ 				cle-binary-rule-collect-constr-2-liszt & 
+@@ -1386,6 +1393,7 @@ mw-complex-underived-3-rule-prep-2-rule :=
+ ;;; A relative calendar day restricts the nominal time interval.
+ ;;; The complex adjunct locates the event within that interval.
+ deictic-day-part-rule :=
++  contiguous-mw-rule &
+  cle-binary-rule-collect-constr-2-liszt &
+  [ SYNSEM complete-mod-adv-synsem &
+    [ --DASS-CUE #cue, QUE <! !>, NONLOC undef-nonlocs,
+@@ -1407,8 +1415,11 @@ deictic-day-part-rule :=
+ ;;; Intensify the amount predication in the determiner, preserving
+ ;;; the quantifier, its restriction and the selected noun's agreement.
+ degree-quantity-det-rule :=
++  contiguous-mw-rule &
+  cle-binary-rule-collect-2-liszt &
+- [ SYNSEM det-synsem &
++ ; The determiner also needs its noun immediately after the quantity.
++ [ SIGNPUNCT.RPUNCT no_punct_min & [ --OVERT-COMMA - ],
++   SYNSEM det-synsem &
+     [ LEX -, NONLOC undef-nonlocs, QUE <! !>,
+       LOC [ CAT #cat, UNIAGR #agr, CONT [ HOOK #hook, KEY #q ] ] ],
+    ARGS < [ SYNSEM intersect-a-adv-v-grad-part-synsem &
+diff --git a/noun-inflr.tdl b/noun-inflr.tdl
+index ff3ffbd..7029adf 100644
+--- a/noun-inflr.tdl
++++ b/noun-inflr.tdl
+@@ -151,12 +151,13 @@ nx-gda-s+c-p_infl_rule :=
+ 						[mclass nclass-6 &
+ 							[uniagr gda-n-m+c-p-m ]]] !>]>].
+ 
++; The dative of e-plurals ends in -en, also in Spielen and Fällen.
+ nx-d-p_infl_rule :=
+-%suffix (e en) (!l !len) (!m !men) (h hen)  (!i !ien) (e!r e!rn) (ier ieren) (nis nissen) 
++%suffix (!c !cen) (e en) (!i !ien) (nis nissen)
+ 		     nx_final_infl_lrule &
+ 		     [needs-affix +,
+ 		      args <[morph <! [head nxmorph-head & 
+-					    [mclass nclass-1+7+8 &
++					    [mclass nclass-pl-1 &
+ 						    [uniagr d-p-g ]]] !>]>].
+ 
+ nx-d-p_ern_infl_rule :=
+@@ -177,13 +178,14 @@ nx-c-p_en_infl_rule :=
+ 						    [uniagr c-p-g ]]] !>]>].
+ 
+ 
++; Zero plurals take -n (Lehrern, Müttern) once. Preserve final -n or -s.
+ nx-d-p_en_2_infl_rule :=
+-%suffix (* en) (e!r e!rn) (ier ieren) (e en) (en en) (!i!r !i!ren) (!c!r !c!ren) (decadeersatz decadeersatzn)		     
++%suffix (el eln) (er ern) (n n) (s s) (e en) (decadeersatz decadeersatzn)
+ 		     nx_final_infl_lrule &
+ 		     [needs-affix +,
+ 		      args <[morph <! [  head nxmorph-head & 
+-					      [mclass nclass-2 & 
+-						      [uniagr d-p-mn ]]]!>]>].
++					      [mclass nclass-pl-2 &
++						      [uniagr d-p-g ]]]!>]>].
+ 
+ nx-da-s_ns_infl_rule :=
+ %suffix (e en) 
+@@ -473,3 +475,14 @@ nx-labor-s_infl_rule :=
+  [ NEEDS-AFFIX +,
+    ARGS < [ MORPH <! [ HEAD nxmorph-head &
+       [ MCLASS nclass-labor & [ UNIAGR c-p-n ] ] ] !> ] > ].
++
++;;; Diagnostic rivals of the licensed forms, never syntactic daughters.
++nx-redundant-dative_infl_rule :=
++%suffix (er eren) (el elen) (en enen)
++    mismatched-dative-lrule &
++    [ ARGS < [ SYNSEM.LKEYS.MCLASS nclass-pl-2 ] > ].
++
++nx-short-dative_infl_rule :=
++%suffix (er ern) (el eln) (!r !renen)
++    mismatched-dative-lrule &
++    [ ARGS < [ SYNSEM.LKEYS.MCLASS nclass-pl-1 ] > ].
+diff --git a/part-inflr.tdl b/part-inflr.tdl
+index c1c9b59..87c0892 100644
+--- a/part-inflr.tdl
++++ b/part-inflr.tdl
+@@ -31,7 +31,7 @@ aufrecht_part_infl_rule :=
+ 							    cont.key.pred "_aufrecht_x_sel_rel"]], ...>]>].
+ 
+ fallen_part_infl_rule :=
+-%prefix (* hervor)
++%prefix (* fallen)
+ 	particle-lrule &
+ 			[args <[synsem.loc.cat.vcomp <[loc [cat.head.sp-form fallen-sp-form,
+ 							    cont.key.pred "_fallen_x_sel_rel"]], ...>]>].
+@@ -52,7 +52,7 @@ vorüber_part_infl_rule :=
+ %prefix (* vorüber)
+ 	particle-lrule &
+ 			[args <[synsem.loc.cat.vcomp <[loc [cat.head.sp-form vorüber-sp-form,
+-							    cont.key.pred "_vorueber_x_sel_rel"]], ...>]>].
++							    cont.key.pred "_vorüber_x_sel_rel"]], ...>]>].
+ 
+ wach_part_infl_rule :=
+ %prefix (* wach)
+@@ -98,7 +98,7 @@ allein_part_infl_rule :=
+ wiederher_part_infl_rule :=
+ %prefix (* wiederher)
+ 	particle-lrule &
+-			[args <[synsem.loc.cat.vcomp <[loc [cat.head.sp-form allein-sp-form,
++			[args <[synsem.loc.cat.vcomp <[loc [cat.head.sp-form wiederher-sp-form,
+ 							    cont.key.pred "_wiederher_x_sel_rel"]], ...>]>].
+ 
+ bekannt_part_infl_rule :=
+@@ -335,6 +335,12 @@ wunder_part_infl_rule :=
+ 	[args <[synsem.loc.cat.vcomp <[loc [cat.head.sp-form wunder-sp-form,
+ cont.key.pred "_wunder_x_sel_rel"]], ...>]>].
+ 
++wider_part_infl_rule :=
++%prefix (* wider)
++ particle-lrule &
++ [ ARGS.FIRST.SYNSEM.LOC.CAT.VCOMP.FIRST.LOC
++   [ CAT.HEAD.SP-FORM wider-sp-form, CONT.KEY.PRED "_wider_x_sel_rel" ] ].
++
+ wieder_part_infl_rule :=
+ %prefix (* wieder)
+ 	particle-lrule &
+diff --git a/rule-types.tdl b/rule-types.tdl
+index d19720c..56b726d 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -489,7 +489,10 @@ det-n1-head-rule-type :=
+ 
+ 
+ 
+-np-n1-head-rule-type :=
++np-n1-head-rule-type := measure-n1-head-rule-type &
++ [ ARGS.FIRST.SYNSEM [ PHRASE +, LOC.CONT.KEY std_nom_rel ] ].
++
++measure-n1-head-rule-type :=
+ 		       det-or-np-n1-head-rule-type & 
+ 		       [synsem.loc.CONT [hook.ltop #uhand],
+ 			C-CONT [ RELS <! udef_rel &
+@@ -512,10 +515,9 @@ np-n1-head-rule-type :=
+ 								 [mass-unit +,
+ 								  png 3-n-g
+ 									    ]],
+-						    key    std_nom_rel
++						    key    non_abstr_nom_rel
+ 							 ]
+-							  ],
+-				       phrase +
++							  ]
+ 					   ]
+ 				      ],
+ 			      [synsem.loc [ cat [ HEAD.cas #cas,
+@@ -642,22 +644,26 @@ empty-det-rule-type :=
+ 
+ 
+ 
+-noun-genitive-attachment :=
++noun-genitive-attachment := genitive-nominal-projection &
++ [ C-CONT [ RELS <! poss-rel & [ LBL #hand, ARG0 event,
++                                  ARG1 #possd, ARG2 #possr ] !>,
++            HCONS <! !> ],
++   ARGS < [ SYNSEM.LOC [ CAT.HEAD.--INF-GEN ordinary-nominal-frame, CONT.HOOK [ LTOP #hand, INDEX #possd ] ] ],
++          [ SYNSEM.LOC.CONT.HOOK.INDEX #possr ] > ].
++
++genitive-nominal-projection :=
+   self-less-rule-type & inher-anc-binary & head-first-rule &
+   head-mrs-constr-binary-rule & inher-nonloc2 & no-commapair-binary-rule-type &
+   [ SYNSEM noun-synsem &
+       [ LOC [ CAT [ SPR #spr, SUBCAT #sc, VCOMP <> ], COORD - ],
+         LEX -, PHRASE + ],
+-    C-CONT [ RELS <! poss-rel & [ LBL #hand, ARG0 event,
+-                                  ARG1 #possd, ARG2 #possr ] !>,
+-             HCONS <! !> ],
+     ARGS < [ SYNSEM noun-synsem &
+               [ LOC [ CAT [ SPR #spr & < synsem >, SUBCAT #sc, VCOMP <> ],
+-                      CONT.HOOK [ LTOP #hand, INDEX #possd ] ],
++                      CONT.HOOK hook_min ],
+                 PHRASE - ] ],
+            [ POSS-AFF +, KEY-ARG +,
+              SYNSEM complete-comp-noun-synsem &
+-              [ LOC [ CONT.HOOK.INDEX #possr, UNIAGR g-n-g ], LEX - ] ] > ].
++              [ LOC.UNIAGR g-n-g, LEX - ] ] > ].
+ 
+ np-to-det-rule-type :=
+ 		      unheaded-unary-rule & 
+diff --git a/schemata.tdl b/schemata.tdl
+index 0c98587..1cbdef0 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -31,10 +31,23 @@ v1-paren-twodash := v1-paren-twodash-rule-type &
+ ;quote-rule := quote-rule-type.
+ ;colon-quote-rule := colon-quote-rule-type.
+ 
+-np-nbar := np-n1-head-rule-type.
++np-nbar := np-n1-head-rule-type &
++ [ ARGS < [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT #unit ],
++          [ SYNSEM.LOC.CAT.HEAD.--SPEC-SELECTION measure-spec-selection &
++              [ --DIMENSION #unit ] ] > ].
++
++;;; Card-modified NPs can still be PHRASE - after empty-det-pl.
++;;; Match the saturated time unit directly and retain its case.
++;;; Only lexical duration senses license this extension of np-nbar.
++duration-nbar := measure-n1-head-rule-type &
++ [ ARGS < [ SYNSEM [ --MEASURE-BOUND +,
++               LOC [ CAT.HEAD.--DURATION-UNIT +,
++                     CONT [ KEY time_rel, HOOK.INDEX.SORT time ] ] ] ],
++          [ SYNSEM duration-content-synsem ] > ].
+ 
+ ;;; Retain the determiner's syncretism before syntactic case resolution.
+ det-nbar := det-n1-head-rule-type &
++ [ ARGS.REST.FIRST.SYNSEM.LOC.CAT.HEAD.--SPEC-SELECTION ordinary-spec-selection ] &
+  [ SYNSEM.LOC.UNIAGR.CAS.CASE-TYPE ordinary-case-sm ] &
+  [ ARGS.REST.FIRST.SYNSEM.--FREE-NAME + ] &
+  [ SYNSEM.--CASE-CUE #cue, ARGS.FIRST.SYNSEM.--CASE-CUE #cue ].
+@@ -160,7 +173,10 @@ bare-wettbewerbsdruck := bare-load-rule &
+ bare-nachfragedruck := bare-load-rule &
+  [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_nachfragedruck_n_rel" ].
+ 
++;;; A null plural determiner cannot alone supply a quantity. A numeral
++;;; or other restriction on the unit, or an overt determiner, can.
+ empty-det-pl :=
++  [ SYNSEM.--MEASURE-BOUND #bounded, ARGS.FIRST.SYNSEM.--MEASURE-BOUND #bounded ] &
+   [ SYNSEM.LOC.--ROLE-PN #pn, ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.--ROLE.--ROLE-PL #pn ] &
+   empty-det-rule-type &
+   [c-cont.rels <! [PRED "udef_q_rel"] !>, 
+@@ -708,6 +724,16 @@ reorder-2-1 :=
+                       args.first.synsem.loc.cat.subcat.list <#1,#2 . #sc> ].
+ 
+ 
++;;; With three obligatory complements a single transposition cannot
++;;; put the dative first and the selected PP last in V1/V2 clauses.
++;;; Keep the existing one-step REORDER discipline and all three indices.
++reorder-dat-acc-pp := reorder-lrule &
++ [ SYNSEM.LOC.CAT [ HEAD.--V-INITIAL +, SUBCAT.LIST < #dat, #acc, #pp > ],
++   ARGS.FIRST.SYNSEM.LOC.CAT.SUBCAT.LIST
++     < #pp & comp-pp-synsem & [ LOC.CAT.OPT - ],
++       #dat & lex-saturated-ref-comp-noun-synsem & [ LOC [ UNIAGR d-n-g, CAT.OPT - ] ],
++       #acc & saturated-ref-comp-noun-synsem & [ LOC.CAT [ HEAD.CAS struc-acc, OPT - ] ] > ].
++
+ reorder-3-1 := 
+                    reorder-lrule &
+                    [synsem.loc.cat.subcat.list <#3 & [loc.cat.opt -],#2,#1 .#sc> ,
+@@ -727,3 +753,13 @@ judge-zu := judge-pre-degree-rule & [ NON-HEAD-DTR.SYNSEM.LOC.CONT.KEY.PRED "_zu
+ judge-allzu := judge-pre-degree-rule & [ NON-HEAD-DTR.SYNSEM.LOC.CONT.KEY.PRED "_allzu_a_rel" ].
+ judge-genug := judge-post-degree-rule &
+  [ NON-HEAD-DTR.SYNSEM.LOC [ CAT.HEAD post-head-ad-adj-head, CONT.KEY.PRED "_genug_a_rel" ] ].
++
++inf-subject-genitive := inf-genitive-projection &
++ [ SYNSEM inf-complete-synsem,
++   HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--INF-GEN inf-subject-frame ].
++inf-object-genitive := inf-genitive-projection &
++ [ SYNSEM inf-object-gen-synsem,
++   HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--INF-GEN inf-object-frame ].
++inf-agent := inf-agent-projection & [ HEAD-DTR.SYNSEM.PHRASE - ].
++inf-genitive-agent := inf-agent-projection &
++ [ HEAD-DTR.SYNSEM inf-object-gen-synsem & [ PHRASE + ] ].
+diff --git a/supplement.tdl b/supplement.tdl
+index dcd72e1..4877f65 100644
+--- a/supplement.tdl
++++ b/supplement.tdl
+@@ -1369,3 +1369,517 @@ unter-eigentumsvorbehalt-pnc := pnc-state-le &
+  [ SYNSEM.LKEYS.--COMPKEY "_eigentumsvorbehalt_n_rel" ].
+ unter-vorbehalt-pnc := pnc-state-le &
+  [ SYNSEM.LKEYS.--COMPKEY "_vorbehalt_n_rel" ].
++
++;;; Lexicalized conversions, independent nominal stems and short forms.
++
++reviewed-lob-nom := mass-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Lob" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYREL "_lob_n_rel",
++                   KEYSORT communicat_info_poly, MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-einbau-nom := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Einbau" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-s-m, KEYREL "_einbau_n_rel",
++                   KEYSORT action_sit, MCLASS nclass-1_-u_-e ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-mitfahrt-nom := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Mitfahrt" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-f, KEYREL "_mitfahrt_n_rel",
++                   KEYSORT action_sit, MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-nachkomme-nom := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Nachkomme" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m, KEYREL "_nachkomme_n_rel",
++                   KEYSORT human, MCLASS nclass-6 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-aussehen-nom := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Aussehen" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-s-n, KEYREL "_aussehen_n_rel",
++                   KEYSORT property, MCLASS nclass-1_-u_-e ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-können-nom := mass-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Können" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYREL "_können_n_rel",
++                   KEYSORT property, MCLASS nclass-1_-u_-e ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-plus-nom := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Plus" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-s-n, KEYREL "_plus_n_rel",
++                   KEYSORT abstract, MCLASS nclass-1_-u_+e ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-soll-nom := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Soll" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-s-n, KEYREL "_soll_n_rel",
++                   KEYSORT abstract, MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-onliner-nom := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Onliner" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m, KEYREL "_onliner_n_rel",
++                   KEYSORT human, MCLASS nclass-2_-u_-e ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-ta-nom := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "TA" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m, KEYREL "_ta_n_rel",
++                   KEYSORT human, MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-jdk-nom := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "JDK" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-n, KEYREL "_jdk_n_rel",
++                   KEYSORT instrument, MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-mac-os-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Mac", "OS" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT instrument, KEYTAG "Mac OS" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-compuserve-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "CompuServe" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "CompuServe" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-erlangen-name := proper-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Erlangen" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT geo_location, KEYTAG "Erlangen" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-nasa-name := proper-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "NASA" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYSORT institution, KEYTAG "NASA" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-nsa-name := proper-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "NSA" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYSORT institution, KEYTAG "NSA" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-tu-name := proper-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "TU" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYSORT institution, KEYTAG "TU" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-abc-name := proper-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "ABC" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYSORT institution, KEYTAG "ABC" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-ifpi-name := proper-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "IFPI" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYSORT institution, KEYTAG "IFPI" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-obi-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "OBI" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "OBI" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-arm-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "ARM" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "ARM" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++reviewed-nec-name := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "NEC" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "NEC" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Orthographic alternatives for the locative adverb and the predicative.
++zu-hause-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "zu", "Hause" >,
++   SYNSEM.LKEYS [ KEYREL "_zuhause_a_rel", MCLASS pclass ],
++   TOKENS.+LIST *native-trait-list* ].
++zu-hause-prd := setting-pred-le &
++ [ MORPH.LIST.FIRST.STEM < "zu", "Hause" >,
++   SYNSEM.LKEYS [ KEYREL "_zuhause_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++zuhause-prd := setting-pred-le &
++ [ MORPH.LIST.FIRST.STEM < "zuhause" >,
++   SYNSEM.LKEYS [ KEYREL "_zuhause_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++in-zukunft-bare-mod := in-time-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_zukunft_n_rel" ].
++
++zu-beginn-bare-mod := zu-time-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_beginn_n_rel" ].
++
++zu-anfang-bare-mod := zu-time-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY _anfang_n_rel ].
++
++vor-beginn-bare-mod := vor-time-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_beginn_n_rel" ].
++
++vor-ende-bare-mod := vor-time-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_ende_n_rel" ].
++
++vor-einführung-bare-mod := vor-time-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_einführung_n_rel" ].
++
++vor-schluss-bare-mod := vor-time-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_schluss_n_rel" ].
++
++seit-beginn-bare-mod := seit-time-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_beginn_n_rel" ].
++
++seit-ende-bare-mod := seit-time-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_ende_n_rel" ].
++
++seit-einführung-bare-mod := seit-time-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_einführung_n_rel" ].
++
++bei-beginn-bare-mod := bei-time-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_beginn_n_rel" ].
++
++vor-publikum-bare-mod := vor-audience-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_publikum_n_rel" ].
++
++auf-knopfdruck-bare-mod := auf-trigger-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_knopfdruck_n_rel" ].
++
++in-umgebung-bare-mod := in-circumstance-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_umgebung_n_rel" ].
++
++in-verfassung-bare-mod := in-circumstance-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_verfassung_n_rel" ].
++
++auf-ebene-bare-mod := auf-domain-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_ebene_n_rel" ].
++
++auf-seite-bare-mod := auf-domain-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_seite_n_rel" ].
++
++auf-strecke-bare-mod := auf-location-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_strecke_n_rel" ].
++
++in-umfang-bare-mod := in-extent-bare-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_umfang_n_rel" ].
++
++unter-berücksichtigung-bare-mod := pnc-means-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_berücksichtigung_n_rel" ].
++
++;;; Fixed expressions. The complement of the complex preposition
++;;; retains the final preposition's dative government.
++in-erster-linie-adv := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "in", "erster", "Linie" >,
++   SYNSEM.LKEYS [ KEYREL "_in+erster+linie_a_rel", MCLASS pclass ],
++   TOKENS.+LIST *native-trait-list* ].
++
++in-hoehe-von-mod := mod-prep-le &
++ [ MORPH.LIST.FIRST.STEM < "in", "Höhe", "von" >,
++   SYNSEM.LKEYS [ --COMPAGR d-n-g, KEYREL in-hoehe-von-rel,
++                   KEYSORT any-adj, MCLASS pclass ],
++   TOKENS.+LIST *native-trait-list* ].
++
++gefaengnis-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Gefängnis" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYREL "_gefängnis_n_custody_rel", MCLASS nclass-1_-u_+e ],
++   TOKENS.+LIST *native-trait-list* ].
++
++arrest-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Arrest" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-m, KEYREL "_arrest_n_custody_rel", MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++haft-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Haft" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYREL "_haft_n_custody_rel", MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++knast-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Knast" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-m, KEYREL "_knast_n_custody_rel", MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++hausarrest-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Hausarrest" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-m, KEYREL "_hausarrest_n_custody_rel", MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++jugendarrest-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Jugendarrest" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-m, KEYREL "_jugendarrest_n_custody_rel", MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++stubenarrest-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Stubenarrest" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-m, KEYREL "_stubenarrest_n_custody_rel", MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++zuchthaus-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Zuchthaus" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYREL "_zuchthaus_n_custody_rel", MCLASS nclass-1_-u_+e ],
++   TOKENS.+LIST *native-trait-list* ].
++
++jugendhaft-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Jugendhaft" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYREL "_jugendhaft_n_custody_rel", MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++einzelhaft-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Einzelhaft" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYREL "_einzelhaft_n_custody_rel", MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++strafhaft-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Strafhaft" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYREL "_strafhaft_n_custody_rel", MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++beugehaft-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Beugehaft" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYREL "_beugehaft_n_custody_rel", MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++ordnungshaft-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Ordnungshaft" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYREL "_ordnungshaft_n_custody_rel", MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++auslieferungshaft-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Auslieferungshaft" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYREL "_auslieferungshaft_n_custody_rel", MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++abschiebehaft-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Abschiebehaft" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYREL "_abschiebehaft_n_custody_rel", MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++ersatzfreiheitsstrafe-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Ersatzfreiheitsstrafe" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYREL "_ersatzfreiheitsstrafe_n_custody_rel", MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++freiheitsstrafe-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Freiheitsstrafe" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYREL "_freiheitsstrafe_n_custody_rel", MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++haftstrafe-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Haftstrafe" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYREL "_haftstrafe_n_custody_rel", MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++jugendstrafe-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Jugendstrafe" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYREL "_jugendstrafe_n_custody_rel", MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++gewahrsam-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Gewahrsam" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-m, KEYREL "_gewahrsam_n_custody_rel", MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++polizeigewahrsam-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Polizeigewahrsam" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-m, KEYREL "_polizeigewahrsam_n_custody_rel", MCLASS nclass-1_-u ],
++   TOKENS.+LIST *native-trait-list* ].
++
++untersuchungshaft-custody-measured := duration-content-le &
++ [ MORPH.LIST.FIRST.STEM < "Untersuchungshaft" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYREL "_untersuchungshaft_n_custody_rel", MCLASS nclass-9 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Selected bare PPs. Keep both the nominal predicate and an
++;;; interpretation specific to the governing verb.
++
++billing-support-p := fixed-support-le &
++ [ MORPH.LIST.FIRST.STEM < "in" >,
++   SYNSEM.LKEYS [ KEYFORM billing-pform, --COMPAGR a-s-g,
++                  KEYREL _in_p_sel_rel, --COMPKEY "_rechnung_n_rel" ] ].
++penalty-support-p := fixed-support-le &
++ [ MORPH.LIST.FIRST.STEM < "unter" >,
++   SYNSEM.LKEYS [ KEYFORM penalty-pform, --COMPAGR a-s-g,
++                  KEYREL _unter_p_sel_rel, --COMPKEY "_strafe_n_rel" ] ].
++stellen-support-v := fixed-transitive-support-le &
++ [ MORPH.LIST.FIRST.STEM < "stell" >,
++   SYNSEM [ LOC.CONT.HOOK.INDEX.--STATE.--STATE-OK #result,
++            LKEYS [ --OCOMPFORM stellen-support-pform &
++                      [ --SUPPORT-PRED #pred, --SUPPORT-RESULT #result ],
++                    KEYREL #pred, MCLASS vclass-reg_+g ] ] ].
++
++acceptance-support-p := fixed-support-le &
++ [ MORPH.LIST.FIRST.STEM < "in" >,
++   SYNSEM.LKEYS [ KEYFORM acceptance-pform, --COMPAGR a-s-g,
++                  KEYREL _in_p_sel_rel, --COMPKEY "_kauf_n_rel" ] ].
++acceptance-support-v := fixed-transitive-support-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--STATE.--STATE-OK - ] &
++ [ MORPH.LIST.FIRST.STEM < "nehm" >,
++   SYNSEM.LKEYS [ --OCOMPFORM acceptance-pform,
++                  KEYREL "_nehmen_v_n-a-acceptance-haben_rel", MCLASS vclass-irr ] ].
++
++overboard-support-p := fixed-support-le &
++ [ MORPH.LIST.FIRST.STEM < "über" >,
++   SYNSEM.LKEYS [ KEYFORM overboard-pform, --COMPAGR a-s-g,
++                  KEYREL _ueber_p_sel_rel, --COMPKEY "_bord_n_rel" ] ].
++overboard-support-v := fixed-transitive-support-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.--STATE.--STATE-OK - ] &
++ [ MORPH.LIST.FIRST.STEM < "werf" >,
++   SYNSEM.LKEYS [ --OCOMPFORM overboard-pform,
++                  KEYREL "_werfen_v_n-a-overboard-haben_rel", MCLASS vclass-irr ] ].
++
++heel-support-p := fixed-support-le &
++ [ MORPH.LIST.FIRST.STEM < "bei" >,
++   SYNSEM.LKEYS [ KEYFORM heel-pform, --COMPAGR d-s-g,
++                  KEYREL _bei_p_sel_rel, --COMPKEY "_fuß_n_rel" ] ].
++heel-support-v := np-pp-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "geh" >,
++   SYNSEM.LKEYS [ --COMPAGR d-n-g, --COMPFORM heel-pform, --COMPOPT -, --SUBJOPT -,
++                  KEYFORM sein-auxf, KEYREL "_gehen_v_n-heel-sein_rel",
++                  KEYSORT situation, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++completion-support-p := fixed-support-le &
++ [ MORPH.LIST.FIRST.STEM < "zu" >,
++   SYNSEM.LKEYS [ KEYFORM completion-pform, --COMPAGR d-s-g,
++                  KEYREL _zu_p_sel_rel, --COMPKEY "_ende_n_rel" ] ].
++completion-support-v := np-pp-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "geh" >,
++   SYNSEM.LKEYS [ --COMPAGR d-n-g, --COMPFORM completion-pform, --COMPOPT -, --SUBJOPT -,
++                  KEYFORM sein-auxf, KEYREL "_gehen_v_n-completion-sein_rel",
++                  KEYSORT situation, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++conflict-support-p := fixed-support-le &
++ [ MORPH.LIST.FIRST.STEM < "in" >,
++   SYNSEM.LKEYS [ KEYFORM conflict-pform, --COMPAGR a-s-g,
++                  KEYREL _in_p_sel_rel, --COMPKEY "_konflikt_n_rel" ] ].
++conflict-support-v := np-pp-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "komm" >,
++   SYNSEM.LKEYS [ --COMPAGR a-n-g, --COMPFORM conflict-pform, --COMPOPT -, --SUBJOPT -,
++                  KEYFORM sein-auxf, KEYREL "_kommen_v_n-conflict-sein_rel",
++                  KEYSORT situation, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++in-treatment-pred := bare-state-pred-le &
++ [ MORPH.LIST.FIRST.STEM < "in" >,
++   SYNSEM [ LOC.CONT.KEY in-state-bare-rel, LKEYS.--COMPKEY "_behandlung_n_rel" ] ].
++zu-ende-pred := bare-state-pred-le &
++ [ MORPH.LIST.FIRST.STEM < "zu" >,
++   SYNSEM [ LOC [ CONT.KEY zu-result-bare-rel, CAT.SUBCAT.LIST.FIRST.LOC.ADJUNCTION unmodified ],
++            LKEYS.--COMPKEY "_ende_n_rel" ] ].
++
++;;; A change of location, also without a causing agent.
++overboard-go-v := np-pp-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "geh" >,
++   SYNSEM.LKEYS [ --COMPAGR a-n-g, --COMPFORM overboard-pform, --COMPOPT -, --SUBJOPT -,
++                  KEYFORM sein-auxf, KEYREL "_gehen_v_n-overboard-sein_rel",
++                  KEYSORT move_sit, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++memory-support-p := support-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "in" >,
++   SYNSEM.LKEYS [ KEYFORM memory-pform, --COMPAGR d-s-g,
++                  KEYREL _in_p_sel_rel, --COMPKEY "_erinnerung_n_rel" ] ].
++memory-support-v := np-pp-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "bleib" >,
++   SYNSEM.LKEYS [ --COMPAGR d-n-g, --COMPFORM memory-pform, --COMPOPT -, --SUBJOPT -,
++                  KEYFORM sein-auxf, KEYREL "_bleiben_v_n-memory-sein_rel",
++                  KEYSORT situation, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++evening-support-p := meal-support-le & [ SYNSEM.LKEYS.--COMPKEY "_Abend_n_rel" ].
++midday-support-p := meal-support-le & [ SYNSEM.LKEYS.--COMPKEY "_Mittag_n_rel" ].
++meal-eat-v := np-pp-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "ess" >,
++   SYNSEM.LKEYS [ --COMPAGR d-n-g, --COMPFORM meal-pform, --COMPOPT -, --SUBJOPT -,
++                  KEYFORM haben-auxf, KEYREL "_essen_v_n-meal-haben_rel",
++                  KEYSORT action_sit, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Internal function words belong to the stored title or name.
++
++title-university-of-florida-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "University", "of", "Florida" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYSORT institution, KEYTAG "University of Florida" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++title-massachusetts-institute-of-technology-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Massachusetts", "Institute", "of", "Technology" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Massachusetts Institute of Technology" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++title-international-federation-of-the-phonographic-industry-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "International", "Federation", "of", "the", "Phonographic", "Industry" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-f, KEYSORT institution, KEYTAG "International Federation of the Phonographic Industry" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++title-board-of-trade-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Board", "of", "Trade" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Board of Trade" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++title-world-of-warcraft-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "World", "of", "Warcraft" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT abstract, KEYTAG "World of Warcraft" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++title-source-of-kaos-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Source", "of", "Kaos" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Source of Kaos" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++title-child-online-protection-act-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Child", "Online", "Protection", "Act" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-m, KEYSORT abstract, KEYTAG "Child Online Protection Act" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++title-heise-online-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Heise", "Online" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Heise Online" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++title-wallstreet-online-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Wallstreet", "Online" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "Wallstreet Online" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++title-dies-academicus-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Dies", "Academicus" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-m, KEYSORT time, KEYTAG "Dies Academicus" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++title-master-of-arts-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "Master", "of", "Arts" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-m, KEYSORT abstract, KEYTAG "Master of Arts" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++title-world-wide-web-consortium-ne := proper-noun-name-le &
++ [ MORPH.LIST.FIRST.STEM < "World", "Wide", "Web", "Consortium" >,
++   SYNSEM.LKEYS [ KEYAGR c-s-n, KEYSORT institution, KEYTAG "World Wide Web Consortium" ],
++   TOKENS.+LIST *native-trait-list* ].
++
++billing-recipient-v := recipient-support-le &
++ [ MORPH.LIST.FIRST.STEM < "stell" >,
++   SYNSEM [ LOC.CONT.HOOK.INDEX.--STATE.--STATE-OK -,
++            LKEYS [ --OCOMPAGR a-n-g, --OCOMPFORM billing-pform,
++                    KEYREL "_stellen_v_n-a-d-billing-haben_rel",
++                    KEYSORT situation, MCLASS vclass-reg_+g ] ] ].
++
++memory-experiencer-v := experiencer-support-le &
++ [ MORPH.LIST.FIRST.STEM < "bleib" >,
++   SYNSEM.LKEYS [ --OCOMPAGR d-n-g, --OCOMPFORM memory-pform,
++                  KEYREL "_bleiben_v_n-d-memory-sein_rel",
++                  KEYSORT situation, MCLASS vclass-irr ] ].
++
++;;; Lexicalized abstract readings independent of verbal complementation.
++sein-existence-n := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Sein" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-s-n, KEYREL "_sein_n_existence_rel",
++                  KEYSORT abstract, MCLASS nclass-1_-u_-e ],
++   TOKENS.+LIST *native-trait-list* ].
++vermoegen-ability-n := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Vermögen" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-s-n, KEYREL "_vermögen_n_ability_rel",
++                  KEYSORT property, MCLASS nclass-1_-u_-e ],
++   TOKENS.+LIST *native-trait-list* ].
+diff --git a/synsem-types.tdl b/synsem-types.tdl
+index a99613d..e94af4e 100644
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -209,7 +209,7 @@ synsem_min1 :=
+ 	     lkeys lexkeys_min].
+ 
+ synsem := synsem_min1 &
+-          [ --LOAD-EDGE bool, --QUANTITY-EDGE bool, --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --DIRECT-CP bool, --PP-SITE bool, --CLUSTER-ADJ bool, --DASS-CUE bool, --LAST-SCOPE *top* ] &
++          [ --LOAD-EDGE bool, --MEASURE-BOUND bool, --QUANTITY-EDGE bool, --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --DIRECT-CP bool, --PP-SITE bool, --CLUSTER-ADJ bool, --DASS-CUE bool, --LAST-SCOPE *top* ] &
+ 	  [  ellipse      bool,
+ 	     lex-complete bool,
+ 	     cat-change   bool,
+diff --git a/types.tdl b/types.tdl
+index fc26cf9..6655bdc 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -626,7 +626,20 @@ noun-or-prd-adj-head := head.
+ role-selection := *avm* &
+  [ --ROLE-CASE case, --ROLE-ONLY bool,
+    --ROLE-MOD bool, --ROLE-BARE bool, --ROLE-SG pn, --ROLE-PL pn ].
+-noun-head := [ --NP-EDGE +, --ROLE *top* ] &
++;;; Distinguish ordinary determination from measurement of a substance
++;;; or eventuality. Only selected senses constrain the unit dimension.
++nominal-spec-selection := *avm* & [ --DIMENSION ontology ].
++ordinary-spec-selection := nominal-spec-selection.
++measure-spec-selection := nominal-spec-selection.
++;;; Carry argument indices through attributive modification. Only an
++;;; object genitive leaves an independent agent for a durch-PP.
++nominal-argument-frame := *avm*.
++ordinary-nominal-frame := nominal-argument-frame.
++inf-gen-frame := nominal-argument-frame & [ GEN-ARG ref-ind ].
++inf-subject-frame := inf-gen-frame.
++inf-object-frame := inf-gen-frame & [ AGENT-ARG ref-ind ].
++
++noun-head := [ --INF-GEN nominal-argument-frame, --NP-EDGE +, --ROLE *top*, --DURATION-UNIT bool, --SPEC-SELECTION nominal-spec-selection ] &
+   noun-or-prep-head &
+   cas-type          &
+   lpe-head          &
+@@ -2393,7 +2406,7 @@ full-preposition-or-postposition-synsem :=
+ nbar-preposition-synsem := 
+   preposition-synsem & [
+   loc.cat.subcat <! ref-comp-noun-synsem & [
+-                   loc [ cat [ head lpe_-_head,
++                   loc [ cat [ head lpe_-_head & [ --SPEC-SELECTION ordinary-spec-selection ],
+                                spr < det-synsem >,
+                                subcat <! !>
+                              ],
+diff --git a/vx-infinitive.tab b/vx-infinitive.tab
+new file mode 100644
+index 0000000..8d553c6
+--- /dev/null
++++ b/vx-infinitive.tab
+@@ -0,0 +1,11 @@
++"
++bescheren vx-sup-bare_suffix bescher
++beschweren vx-sup-bare_suffix beschwer
++beseelen vx-sup-bare_suffix beseel
++erschweren vx-sup-bare_suffix erschwer
++leeren vx-sup-bare_suffix leer
++scheren vx-sup-bare_suffix scher
++schwelen vx-sup-bare_suffix schwel
++feiern vx-sup-bare_suffix feier
++verschleiern vx-sup-bare_suffix verschleier
++"

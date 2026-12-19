@@ -1,8 +1,8 @@
 # ACE 0.9.34 for Apple Silicon
 
-This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. The independent [GG 1335 grammar](https://github.com/Sprengmeister-dev/gg/tree/gg-1335) is available as a separate source release.
+This branch builds Woodley Packard's [Answer Constraint Engine](https://github.com/delph-in/ace) from the upstream [0.9.34 tag](https://github.com/delph-in/ace/tree/ace-0.9.34). It includes a native macOS build, optional profiling counters and regression tests for the German grammar GG. The independent [GG 1336 grammar](https://github.com/Sprengmeister-dev/gg/tree/gg-1336) is available as a separate source release.
 
-**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The thirty-six GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
+**Licensing.** [ACE and included libraries](LICENSE) have their own terms. ACE proper uses the MIT license. The thirty-seven GG patches contain material from GG, copyright DFKI GmbH and contributors. The grammar and these patches are distributed under the [LGPLLR](apple-silicon/LICENSE.GG), without warranty. See the [change and attribution notices](apple-silicon/GG-NOTICE.md).
 
 ## Build and test
 
@@ -11,7 +11,7 @@ Use a native arm64 shell with Xcode Command Line Tools, Homebrew and Python 3. R
 ```sh
 brew install gcc@14 boost
 ./apple-silicon/build.sh
-git clone --depth 1 --branch gg-1335 https://github.com/Sprengmeister-dev/gg.git build/gg
+git clone --depth 1 --branch gg-1336 https://github.com/Sprengmeister-dev/gg.git build/gg
 python3 explorer/passive.py build/gg/lexicon.tdl
 build/ace -g build/gg/ace/config.parse.tdl -G build/gg.dat
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
@@ -20,7 +20,7 @@ python3 apple-silicon/test.py --benchmark
 
 The build downloads REPP 0.2.2 over HTTPS and checks its SHA-256 digest. To build offline, place the archive at `build/repp.tgz` first. The legacy C sources require permissive GNU C flags and emit warnings. The build uses a fresh copy of the source for each run. Temporary sources and binaries stay under `build/`.
 
-The GG 1335 tag includes patches 1–36. No additional patches are needed. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
+The GG 1336 tag includes patches 1–37. No additional patches are needed. Recompile the grammar for this binary. Frozen images include architecture-specific code and depend on the mapped address. The Apple Silicon build uses 0x8000000000. Other platforms retain the original release address.
 
 ### Alternative build from GG 1311
 
@@ -65,8 +65,9 @@ patch -p1 -d build/gg < apple-silicon/gg-infinitives.patch
 patch -p1 -d build/gg < apple-silicon/gg-abstract-case.patch
 patch -p1 -d build/gg < apple-silicon/gg-abstract-nouns.patch
 patch -p1 -d build/gg < apple-silicon/gg-nominal-heads.patch
+patch -p1 -d build/gg < apple-silicon/gg-infinitive-conversion.patch
 for file in wiktionary.tdl wiktionary.tab wiktionary-senses.tsv; do
-  curl -fLsS "https://raw.githubusercontent.com/Sprengmeister-dev/gg/gg-1335/$file" -o "build/gg/$file"
+  curl -fLsS "https://raw.githubusercontent.com/Sprengmeister-dev/gg/gg-1336/$file" -o "build/gg/$file"
 done
 ```
 
@@ -136,29 +137,31 @@ The [tenth grammar patch](apple-silicon/gg-swiss.patch) adds Swiss spelling alte
 
 The Explorer switch **Nur Sätze / Sentences only** limits ACE to `utterance-v-scnd utterance-turn-seq utterance-coord`, including for feature requests. It is off by default and saved in the browser. Standalone phrases and dependent questions are excluded when enabled. See [the tests](explorer/test_fragments.py).
 
-[Patch 36](apple-silicon/gg-nominal-heads.patch) adds [noun paradigms, independent nominal senses and hyphenated compounds](https://github.com/Sprengmeister-dev/gg/blob/gg-1335/docs/nominal-heads.md).
+[Patch 37](apple-silicon/gg-infinitive-conversion.patch) introduces [productive infinitive conversion](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/infinitive-conversion.md), improves [nominal and prepositional constructions](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/chart-repairs.md) and constrains punctuation inside quantities and time expressions.
 
-[Patch 35](apple-silicon/gg-abstract-nouns.patch) adds [bare abstract noun senses and inflection](https://github.com/Sprengmeister-dev/gg/blob/gg-1335/docs/abstract-nouns.md). Refresh the dictionary files as shown above.
+[Patch 36](apple-silicon/gg-nominal-heads.patch) adds [noun paradigms, independent nominal senses and hyphenated compounds](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/nominal-heads.md).
 
-[Patch 34](apple-silicon/gg-abstract-case.patch) adds [case and selection for bare abstract nouns](https://github.com/Sprengmeister-dev/gg/blob/gg-1335/docs/abstract-case.md).
+[Patch 35](apple-silicon/gg-abstract-nouns.patch) adds [bare abstract noun senses and inflection](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/abstract-nouns.md). Refresh the dictionary files as shown above.
 
-[Patch 33](apple-silicon/gg-infinitives.patch) adds [infinitive conversion, bare abstract subjects and the valence of *veranlassen*](https://github.com/Sprengmeister-dev/gg/blob/gg-1335/docs/infinitives.md).
+[Patch 34](apple-silicon/gg-abstract-case.patch) adds [case and selection for bare abstract nouns](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/abstract-case.md).
 
-[Patch 32](apple-silicon/gg-day-part.patch) adds [day parts and quantity determiners](https://github.com/Sprengmeister-dev/gg/blob/gg-1335/docs/day-part.md) and extends [bare singular constructions](https://github.com/Sprengmeister-dev/gg/blob/gg-1335/docs/pnc.md). Refresh the dictionary files as shown above to include the updated food entries.
+[Patch 33](apple-silicon/gg-infinitives.patch) adds [infinitive conversion, bare abstract subjects and the valence of *veranlassen*](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/infinitives.md).
 
-[Patch 31](apple-silicon/gg-scope-display.patch) updates the grammar version to GG 1330. The Explorer shows [the property selected by *bleiben*](https://github.com/Sprengmeister-dev/gg/blob/gg-1335/docs/stay.md#anzeige-im-ace-explorer) once and retains both scope references in the evidence panel.
+[Patch 32](apple-silicon/gg-day-part.patch) adds [day parts and quantity determiners](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/day-part.md) and extends [bare singular constructions](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/pnc.md). Refresh the dictionary files as shown above to include the updated food entries.
 
-[Patch 30](apple-silicon/gg-proper-names.patch) adds [names and contextual Roman numerals](https://github.com/Sprengmeister-dev/gg/blob/gg-1335/docs/proper-names.md) and constrains predication with *bleiben*.
+[Patch 31](apple-silicon/gg-scope-display.patch) updates the grammar version to GG 1330. The Explorer shows [the property selected by *bleiben*](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/stay.md#anzeige-im-ace-explorer) once and retains both scope references in the evidence panel.
 
-[Patch 29](apple-silicon/gg-bare-singular.patch) licenses selected bare singulars, constrains role predicates and handles the irregular comparative *besser*. See the [analysis and corpus results](https://github.com/Sprengmeister-dev/gg/blob/gg-1335/docs/bare-singular.md).
+[Patch 30](apple-silicon/gg-proper-names.patch) adds [names and contextual Roman numerals](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/proper-names.md) and constrains predication with *bleiben*.
 
-[Patch 28](apple-silicon/gg-lexical-residual.patch) expands lexical coverage, handles numeric compounds and preserves argument roles across particle-verb word orders. See the [study and tests](https://github.com/Sprengmeister-dev/gg/blob/gg-1335/docs/lexical-residual.md).
+[Patch 29](apple-silicon/gg-bare-singular.patch) licenses selected bare singulars, constrains role predicates and handles the irregular comparative *besser*. See the [analysis and corpus results](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/bare-singular.md).
 
-[Patch 27](apple-silicon/gg-lexical-coverage.patch) extends lexical coverage and licenses [dative judges](https://github.com/Sprengmeister-dev/gg/blob/gg-1335/docs/lexical-coverage.md). The Explorer shows whose perspective sets the threshold in *Dem Ingenieur ist nichts zu schwer.* Use the matching GG 1335 dictionary tables.
+[Patch 28](apple-silicon/gg-lexical-residual.patch) expands lexical coverage, handles numeric compounds and preserves argument roles across particle-verb word orders. See the [study and tests](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/lexical-residual.md).
 
-[Patch 26](apple-silicon/gg-wiktionary.patch) integrates the [German Wiktionary data and sense glosses](https://github.com/Sprengmeister-dev/gg/blob/gg-1335/docs/wiktionary.md) distributed under CC BY-SA 4.0 with GG 1335.
+[Patch 27](apple-silicon/gg-lexical-coverage.patch) extends lexical coverage and licenses [dative judges](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/lexical-coverage.md). The Explorer shows whose perspective sets the threshold in *Dem Ingenieur ist nichts zu schwer.* Use the matching GG 1336 dictionary tables.
 
-[Patch 25](apple-silicon/gg-wh-coordination.patch) links a reduced follow-up question to the overt event (see the [study and tests](https://github.com/Sprengmeister-dev/gg/blob/gg-1335/docs/wh-coordination.md)), as in *Wann schläft er, und wo?* It also licenses comma-separated question lists and mixed adverbial and prepositional questions. The Explorer connects the understood verb to the remnant and shows the open values on the same event card.
+[Patch 26](apple-silicon/gg-wiktionary.patch) integrates the [German Wiktionary data and sense glosses](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/wiktionary.md) distributed under CC BY-SA 4.0 with GG 1336.
+
+[Patch 25](apple-silicon/gg-wh-coordination.patch) links a reduced follow-up question to the overt event (see the [study and tests](https://github.com/Sprengmeister-dev/gg/blob/gg-1336/docs/wh-coordination.md)), as in *Wann schläft er, und wo?* It also licenses comma-separated question lists and mixed adverbial and prepositional questions. The Explorer connects the understood verb to the remnant and shows the open values on the same event card.
 
 The Explorer uses the variable bound by each question word to distinguish time, location, reason, manner, degree, origin and destination. For example, *Wann hast du ihn gestern gesehen?* asks for a time even though *gestern* already restricts the answer to a day.
 
@@ -297,3 +300,24 @@ The inspector renders ACE's LUI output as bracketed attribute–value matrices. 
 - Angle brackets abbreviate a list with a known end. An empty list and an underspecified list are distinct. A difference list is abbreviated only when its shared tail can be identified. Use the dots to inspect the underlying representation.
 - Click a boxed number to highlight shared values and list their explicit paths in ACE's serialization. Selecting a path opens it in the full view. Tags are local to one node's AVM.
 - Search by attribute, dotted path, type or tag such as `#18`. Full screen and font size controls are available for deep structures.
+
+## Optional GG chart diagnostics
+
+Run `bash apple-silicon/build.sh --diagnose` to build `build/ace-diagnose`.
+The normal ACE binary and grammar image can stay in place. The diagnostics
+are intended for single-process parsing per stream with GG. The companion
+GG script `scripts/chart_diagnosis.py` reads tab-separated stderr records
+beginning with `@G` before each ordinary reading count.
+
+* B gives the chart size and overflow count. X marks a skipped chart outside 2–96 vertices.
+* V gives a vertex, outgoing character start and incoming end (negative means unavailable or conflicting).
+* P gives start, end, active-in-the-chart passive edge count and up to 64 distinct HEAD types.
+* F gives start, split, end, observed conflict count for this split, rule, zero-based daughter, feature path and two unordered types.
+
+Only final daughter unifications of binary rules with a traceable path
+are sampled. Each split retains up to three different rules. The observer
+stores at most 32,768 splits, omits oversized strings and masks literal
+type values. Failed predictions, quick checks and unpacking are outside
+this trace. Paths are relative to the unified daughter. An observed type
+clash explains one rejected attempt. Successful parses can exhibit the
+same clash. Tracing adds work and may affect resource-limited outcomes.
