@@ -61,7 +61,8 @@ const sequences=[
 ];
 const judge='Dem Ingenieur ist nichts zu schwer.', personal='Das ist mir allzu teuer.',plainDegree='Nichts ist zu schwer.';
 const proverb='Wer nicht fragt, bleibt dumm.';
-const samples=[...examples,proverb,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const dinner='Ich esse heute Abend sehr viel Rotkraut.';
+const samples=[...examples,proverb,dinner,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
@@ -81,6 +82,17 @@ function parseBatch(samples){
 }
 const out=parseBatch(samples);
 const model=(s,i=0)=>app.meaningMap(data.get(s)[i]);
+function checkDinner(label){
+ const map=model(dinner);
+ assert.equal(data.get(dinner).length,1);
+ assert.deepEqual(Array.from(map.cards[0].cols,n=>n.text),['Ich','esse','sehr viel Rotkraut']);
+ const when=map.cards[0].action.children.filter(n=>n.label===label);
+ assert.equal(when.length,1);
+ assert.equal(when[0].text,'heute Abend');
+ assert.ok(map.cards[0].cols[2].proof.some(p=>p.name==='_sehr_a_rel'));
+ assert.ok(map.ledger.some(n=>n.text.includes('sehr')&&n.text.endsWith('→  viel')));
+}
+checkDinner('Wann?');
 function checkState(label){
  const m=data.get(proverb)[0],map=model(proverb);
  const stay=map.cards.find(c=>c.v.name==='_bleiben_v_sein_rel');
@@ -378,6 +390,7 @@ assert.equal(app.meaningMap(strange).heading,'Bedeutung und Bezüge');
 
 vm.runInContext("language='en'",app);
 checkState('What stays the same?');
+checkDinner('When?');
 assert.equal(model(judge).cards[0].cols[2].label,'Perspective');
 checkAsking(true);
 checkSilentHeads(true);

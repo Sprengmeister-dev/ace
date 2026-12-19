@@ -15,6 +15,10 @@ const attribute=glossary(`
 --ASK-TARGET|Kann man diesen Beteiligten befragen? In „Ich frage dich etwas“ ist das „dich“.|Can this participant be asked a question? In “Ich frage dich etwas” this is “dich”.
 --ASK-CONTENT|Kann dieser Ausdruck als zweiter Akkusativ sagen, was gefragt wird, etwa „die Uhrzeit“?|Can this expression be the second accusative describing what is asked, as in “die Uhrzeit”?
 --ASK-REL|Kennzeichnet eine kommaweise Aufzählung, die sonst die Grenze vor einer indirekten Frage verdecken kann.|Marks a comma-separated list that could otherwise obscure the boundary before an indirect question.
+--INTENSITY|Kann „sehr“ unmittelbar den Vorgang verstärken? Bei „sehr viel essen“ verstärkt es die Menge.|Can “sehr” intensify the event directly? In “sehr viel essen” it intensifies the quantity.
+--QUANTITY-ADV|„Viel“ oder „wenig“ kann sich auf einen Vorgang beziehen, etwa in „Er schläft viel“.|“Viel” or “wenig” can modify an event, as in “Er schläft viel”.
+--QUANTITY-EDGE|Prüft, ob die Mengenangabe unmittelbar neben einer Nominalgruppe steht und zu ihr gehört.|Checks whether a quantity expression is adjacent to a noun phrase and belongs to it.
+--FREE-QUANTITY|Bei einem Stoffnamen wie „Rotkraut“ gehört ein direkt vorangestelltes „viel“ zur Nominalgruppe.|With a substance noun such as “Rotkraut”, an immediately preceding “viel” belongs to the noun phrase.
 --AMOUNT-MOD|Kann „etwas“ hier den Grad angeben wie in „etwas später“? In „Er fragt mich etwas“ steht es für den Frageinhalt.|Can “etwas” express degree here, as in “etwas später”? In “Er fragt mich etwas” it expresses what is asked.
 --CLAIM|Kann dieser Ausdruck den Inhalt einer Überzeugung bezeichnen? Einer Person glaubt man im Dativ, eine Geschichte glaubt man im Akkusativ.|Can this expression be the content of a belief? German uses the dative for the person believed and the accusative for a story.
 --OCCURRENCE|Kann hier etwas geschehen? Bei „Der Fall tritt ein“ ist das Subjekt ein Ereignis. Eine Person kann dagegen einen Raum betreten.|Can this be something that happens? In “Der Fall tritt ein” the subject is an event. A person can instead enter a room.
@@ -882,6 +886,8 @@ function unitsFor(t){
  return t.replace('non-fin','nonfin').replace('non-prd','').split(/[-_]/).map(k=>names[k]).filter(Boolean).join(' · ');
 }
 function ruleHint(t){
+ if(t.endsWith('-day-part'))return L('Der Tag und die Tageszeit bilden eine gemeinsame Zeitangabe wie „heute Abend“.','The day and the part of the day form a single time expression, as in “heute Abend”.');
+ if(/^degree-(viel|wenig)-det$/.test(t))return L('„Sehr“ verstärkt die Mengenangabe zum Nomen.','“Sehr” intensifies the quantity specified for the noun.');
  if(t.startsWith('periphery-')||t==='coord-particle-edge'||t==='coord-verbal-edge')return L('Am Schluss stehen Wörter, die zu beiden Satzteilen gehören. Die zwei Adjektive beschreiben verschiedene Dinge.','The words at the end belong to both clauses. The adjectives describe different things.');
  if(/^coord-(atb|final)-(internal|external)$/.test(t))return L('Zwei Verben haben dasselbe Subjekt im Nominativ. Seine Rolle kann bei jedem Verb anders sein.','Two verbs share a nominative subject. Each may assign it a different role.');
  if(t.startsWith('cluster-'))return L('Hilfsverb und Partizip gelten für mehrere Aussagen im Nebensatz.','An auxiliary and a participle supply the perfect for multiple embedded events.');

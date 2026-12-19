@@ -1,0 +1,961 @@
+GG 1331 | 32 | Day parts, quantity determiners and bare singular constructions
+Modified by Nicolai Kilian on 2026-12-19.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index 55d93f3..da3db53 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+
+-(defparameter *grammar-version* "GG (1330)")
++(defparameter *grammar-version* "GG (1331)")
+diff --git a/le-types.tdl b/le-types.tdl
+index 95dd948..13c54eb 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -6157,3 +6157,117 @@ dict-singular-noun-le := form-noun-flex & lexical-sign & nocomma-sign &
+  [ SYNSEM dict-singular-synsem &
+    [ NONLOC undef-nonlocs_min, QUE <! !>, LOC.CONT [ KEY std_nom_rel,
+      HOOK.INDEX.MASS-UNIT - ] ] ].
++
++;;; Restricted bare singulars. P discharges the open specifier of N-bar
++;;; through indef-preposition-synsem. Its quantifier binds the noun index.
++;;; --COMPKEY targets the noun sense even underneath attributive modifiers.
++pnc-le := mod-indef-prep-le &
++ [ SYNSEM [ LKEYS [ MCLASS pclass, KEYSORT any-adj ],
++            LOC.CAT.SUBCAT.LIST.FIRST.LOC.CAT.SPR.FIRST.LOC.CAT.DROP-DET - ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Selected PPs have a dedicated PFORM. A change of dimension does not
++;;; select an ordinary locative, nor can a locative verb inherit this PP.
++scale-an-pform := pform.
++pressure-unter-pform := pform.
++ground-zu-pform := pform.
++support-pnc-synsem := complement-preposition-synsem & indef-preposition-synsem &
++  bare-comp-prep-synsem-sem.
++support-pnc-le := px-p-prfx-form & nocomma-sign & comp-prep-comp-lex &
++ [ VF -, SYNSEM support-pnc-synsem &
++       [ LKEYS [ KEYFORM #form, KEYREL #key, --COMPOPT -, MCLASS pclass ],
++         LOC [ CAT [ HEAD.PFORM #form,
++                     SUBCAT.LIST.FIRST.LOC.CAT.SPR.FIRST.LOC.CAT.DROP-DET - ],
++               CONT [ --KEY #key, KEY #rel, RELS.LIST.FIRST #rel ] ] ],
++   TOKENS.+LIST *native-trait-list* ].
++
++pnc-state-rel := prep-mod-rel & [ PRED "_unter_p_state_rel" ].
++pnc-state-le := pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "unter" >,
++   SYNSEM.LKEYS [ KEYREL pnc-state-rel, --COMPAGR d-s-g ] ].
++
++pnc-means-rel := prep-mod-rel & [ PRED "_unter_p_means_rel" ].
++;;; Relational readings require an expanded nominal projection.
++expanded-pnc-le := pnc-le &
++ [ SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC.ADJUNCTION modified ].
++pnc-means-le := expanded-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "unter" >,
++   SYNSEM.LKEYS [ KEYREL pnc-means-rel, --COMPAGR d-s-g ] ].
++
++pnc-manner-rel := prep-mod-rel & [ PRED "_in_p_manner_rel" ].
++pnc-manner-le := pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "in" >,
++   SYNSEM.LKEYS [ KEYREL pnc-manner-rel, --COMPAGR d-s-g ] ].
++
++pnc-request-rel := prep-mod-rel & [ PRED "_auf_p_request_rel" ].
++pnc-request-le := pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "auf" >,
++   SYNSEM.LKEYS [ KEYREL pnc-request-rel, --COMPAGR a-s-g ] ].
++
++pnc-condition-rel := prep-mod-rel & [ PRED "_bei_p_condition_rel" ].
++pnc-condition-le := pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "bei" >,
++   SYNSEM.LKEYS [ KEYREL pnc-condition-rel, --COMPAGR d-s-g ] ].
++
++support-scale-le := support-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "an" >,
++   SYNSEM.LKEYS [ KEYFORM scale-an-pform, --COMPAGR d-s-g,
++                  KEYREL _an_p_sel_rel ] ].
++
++support-pressure-le := support-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "unter" >,
++   SYNSEM.LKEYS [ KEYFORM pressure-unter-pform, --COMPAGR a-s-g,
++                  KEYREL _unter_p_sel_rel ] ].
++
++support-ground-le := support-pnc-le &
++ [ SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC.ADJUNCTION unmodified ] &
++ [ MORPH.LIST.FIRST.STEM < "zu" >,
++   SYNSEM.LKEYS [ KEYFORM ground-zu-pform, --COMPAGR d-s-g,
++                  KEYREL _zu_p_sel_rel ] ].
++
++;;; Restricted lexical accusative. Morphological agreement is ordinary
++;;; accusative, but the case assignment is licensed by a support frame.
++support-sm := case-type-sm.
++support-acc := case & [ CASE-TYPE support-sm, MORPH-CASE acc-val ].
++
++support-object-synsem := log-subj-nerg-ditrans-verb-synsem &
++  aux-haben-verb-synsem & no-particle-verb-synsem & np-np-acc-pp-verb-synsem-sem &
++  [ LOC [ CAT [ SUBJ < saturated-ref-comp-noun-synsem &
++                        [ LOC.CONT.HOOK.INDEX #actor ] >,
++                SUBCAT <! comp-pp-synsem & [ LOC.CONT.HOOK.INDEX #target ],
++                          saturated-ref-comp-noun-synsem &
++                          [ LOC [ UNIAGR a-s-g & [ CAS support-acc ],
++                                  CAT [ HEAD.CAS support-acc, GF gf-obj ],
++                                  CONT.HOOK.INDEX #x ] ] !> ],
++          CONT.KEY [ ARG1 #actor, ARG2 #x, ARG3 #target ] ] ].
++
++support-object-le := subcat-closed-verb-lex & verb-reg-subj-lex &
++  reg-ocomp-comp-lex &
++  [ SYNSEM support-object-synsem &
++      [ LKEYS [ --OCOMPFORM #form, --OCOMPOPT -, --COMPOPT -, --SUBJOPT - ],
++        LOC.CAT.SUBCAT.LIST.FIRST.LOC.CAT.HEAD.PFORM #form ],
++    TOKENS.+LIST *native-trait-list* ].
++
++release-auf-pform := pform.
++
++pnc-basis-rel := prep-mod-rel & [ PRED "_auf_p_basis_rel" ].
++pnc-basis-le := expanded-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "auf" >,
++   SYNSEM.LKEYS [ KEYREL pnc-basis-rel, --COMPAGR d-s-g ] ].
++
++pnc-origin-rel := prep-mod-rel & [ PRED "_aus_p_origin_rel" ].
++
++;;; State readings with the copula use the predicative PP valence.
++state-pnc-synsem := prd-preposition-synsem & indef-preposition-synsem &
++ [ LOC [ CAT.SUBCAT <! [ LOC [ CONT.HOOK.INDEX #x,
++                               CAT.SPR.FIRST.LOC.CAT.DROP-DET - ] ] !>,
++         CONT indef-preposition-sem-type & [ HOOK.LTOP #h,
++                                              KEY [ LBL #h, ARG2 #x ] ] ] ].
++state-pnc-pred-le := px-p-prfx-form & prep-sign & reg-comp-lex &
++ [ MORPH.LIST.FIRST.STEM < "unter" >,
++   SYNSEM state-pnc-synsem &
++    [ LKEYS [ MCLASS pclass, --COMPOPT -, --COMPAGR d-s-g, --SUBJAGR #agr,
++              --SUBJSORT #sort, --COMPSORT #nsort ],
++      LOC.CONT.KEY pnc-state-rel &
++       [ ARG1 [ PNG #agr, SORT #sort ], ARG2.SORT #nsort ] ],
++   TOKENS.+LIST *native-trait-list* ].
+diff --git a/lexicon.tdl b/lexicon.tdl
+index d3375bb..696ec96 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -38268,7 +38268,8 @@ ausschliesslichkeit-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ ausschluss-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Ausschluss" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Ausschluss" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+                     KEYREL "_ausschluss_n_rel",
+@@ -45597,7 +45598,8 @@ basinger-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ basis-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Basis" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Basis" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-s-f,
+                     KEYREL "_basis_n_rel",
+@@ -57076,7 +57078,8 @@ berufszweig-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ berufung-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Berufung" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Berufung" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_berufung_n_rel",
+@@ -60225,7 +60228,8 @@ beteiligte-n := adj-count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ beteiligung-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Beteiligung" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Beteiligung" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_beteiligung_n_rel",
+@@ -68532,7 +68536,8 @@ bodelschwingh-schule-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ boden-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Boden" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Boden" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+                     KEYREL "_boden_n_rel",
+@@ -106194,7 +106199,8 @@ einbeziehen-i-var := trans-nerg-str-particle-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ einbeziehung-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Einbeziehung" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Einbeziehung" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_einbeziehung_n_rel",
+@@ -106981,7 +106987,7 @@ einfliessen-in-i-v-2464 := np-pp-erg-particle-verb-le &
+
+ einfluss-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Einfluss" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_einfluss_n_rel",
+                     KEYSORT abstract,
+@@ -107745,7 +107751,8 @@ einhalten-i-v13 := trans-nerg-str-particle-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ einhaltung-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Einhaltung" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Einhaltung" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_einhaltung_n_rel",
+@@ -120719,7 +120726,7 @@ erfindung-n := count-noun-le &
+
+ erfolg-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Erfolg" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-m,
+                     KEYREL "_erfolg_n_rel",
+                     KEYSORT property,
+@@ -127495,6 +127502,7 @@ essen-sp_-vc := prefix-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ essen-tr-v := actor-transitive-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--INTENSITY - ] &
+  [ MORPH.LIST.FIRST.STEM < "ess" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -150351,6 +150359,7 @@ fressen-itr-v := intrans-nerg-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ fressen-tr-v := trans-nerg-str-verb-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--INTENSITY - ] &
+  [ MORPH.LIST.FIRST.STEM < "fress" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -179040,7 +179049,8 @@ grundkurs-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ grundlage-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Grundlage" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Grundlage" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_grundlage_n_rel",
+@@ -282600,7 +282610,8 @@ mitwirkende-n := adj-count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ mitwirkung-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Mitwirkung" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Mitwirkung" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_mitwirkung_n_rel",
+@@ -329092,7 +329103,7 @@ pronomen-babel := count-noun-le &
+
+ propaganda-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Propaganda" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-g,
+                     KEYREL "_propaganda_n_rel",
+                     KEYSORT info_content,
+@@ -372461,6 +372472,7 @@ sehr-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ sehr_sadx-adv := intersect-a-adv-v-grad-part-le &
++ [ SYNSEM.LOC.CAT.HEAD.MOD.LOC.CONT.HOOK.INDEX.SORT.--INTENSITY + ] &
+  [ SYNSEM [ --DASS-CUE #cue, LOC.CAT.HEAD.MOD.--DASS-CUE #cue ] ] &
+  [ SYNSEM.LOC.CAT.HEAD.MOD.LOC.--COMPARISON *undef* ] &
+  [ MORPH.LIST.FIRST.STEM < "sehr" >,
+@@ -392192,7 +392204,7 @@ stabilisierungsschritt-n := count-noun-le &
+
+ stabilitaet-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Stabilität" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_stabilität_n_rel",
+                     KEYSORT property,
+@@ -398238,7 +398250,8 @@ stihl-ne := proper-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ stil-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Stil" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Stil" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+                     KEYREL "_stil_n_rel",
+@@ -421432,6 +421445,7 @@ trinken-itr-var := intrans-nerg-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ trinken-tr-var := actor-transitive-le &
++ [ SYNSEM.LOC.CONT.HOOK.INDEX.SORT.--INTENSITY - ] &
+  [ MORPH.LIST.FIRST.STEM < "trink" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+@@ -427828,7 +427842,8 @@ umgehend-isect-att := adj-non-prd-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ umgehung-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Umgehung" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Umgehung" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_umgehung_n_rel",
+@@ -446094,7 +446109,7 @@ verantwortlichkeit-n := count-noun-le &
+
+ verantwortung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Verantwortung" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_verantwortung_n_rel",
+                     KEYSORT situation,
+@@ -460164,7 +460179,8 @@ verwenden-zu-v-7434 := np-np-acc-pp-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ verwendung-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Verwendung" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Verwendung" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-f,
+                     KEYREL "_verwendung_n_rel",
+@@ -460784,7 +460800,8 @@ verzerrung-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ verzicht-n := count-noun-le &
+- [ MORPH.LIST.FIRST.STEM < "Verzicht" >,
++ [ SYNSEM.LOC.ADJUNCTION unmodified,
++   MORPH.LIST.FIRST.STEM < "Verzicht" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYAGR c-n-m,
+                     KEYREL "_verzicht_n_rel",
+@@ -461816,6 +461833,7 @@ viel_qua-d := mass-grad-det-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ viel_sadx-d := intersect-adv-le &
++ [ SYNSEM.LOC.CAT.HEAD.--QUANTITY-ADV + ] &
+  [ MORPH.LIST.FIRST.STEM < "viel" >,
+    SYNSEM.LKEYS [ KEYREL "_viel_a_rel",
+                     MCLASS pclass ],
+@@ -470001,7 +470019,7 @@ wachsschicht-n := count-noun-le &
+
+ wachstum-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Wachstum" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-n,
+                     KEYREL "_wachstum_n_rel",
+                     KEYSORT situation,
+@@ -478394,6 +478412,7 @@ wenge-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+
+ wenig-d := intersect-adv-le &
++ [ SYNSEM.LOC.CAT.HEAD.--QUANTITY-ADV + ] &
+  [ MORPH.LIST.FIRST.STEM < "wenig" >,
+    SYNSEM.LKEYS [ KEYREL "_wenig_a_rel",
+                     MCLASS pclass ],
+@@ -478407,7 +478426,10 @@ wenig-d-att := adj-non-prd-le &
+                     MCLASS aclass_-u_-c ],
+    TOKENS.+LIST *native-trait-list* ].
+
++;;; A quantity can be predicated (Das ist wenig) but is not a
++;;; simultaneous condition of the eater or the food.
+ wenig-d-prd := adj-prd-le &
++ [ SYNSEM.LOC.CAT.HEAD.--DEPICTIVE - ] &
+  [ MORPH.LIST.FIRST.STEM < "wenig" >,
+    SYNSEM.LKEYS [ KEYREL "_wenig_a_rel",
+                     KEYSORT anything,
+@@ -479226,19 +479248,6 @@ wert-isect-att := adj-non-prd-le &
+                     MCLASS aclass_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+
+-wert-legen_auf-i-v13 := np-pp-particle-separat-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "leg" >,
+-   SYNSEM.LKEYS [ --COMPAGR a-n-g,
+-                    --COMPFORM auf-pform,
+-                    --COMPOPT -,
+-                    --SUBJOPT -,
+-                    --VCOMPFORM wert-sp-form,
+-                    --VCOMPKEY "_wert_x_sel_rel",
+-                    KEYFORM haben-auxf,
+-                    KEYREL "_wertlegen_v_n-auf-haben_rel",
+-                    KEYSORT move_sit,
+-                    MCLASS vclass-reg_+g ],
+-   TOKENS.+LIST *native-trait-list* ].
+
+ wert-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Wert" >,
+@@ -479249,12 +479258,6 @@ wert-n := count-noun-le &
+                     MCLASS nclass-1_-u ],
+    TOKENS.+LIST *native-trait-list* ].
+
+-wert-sp_-vc := prefix-le &
+- [ MORPH.LIST.FIRST.STEM < "wert" >,
+-   SYNSEM.LKEYS [ KEYFORM wert-sp-form,
+-                    KEYREL "_wert_x_sel_rel",
+-                    MCLASS pclass ],
+-   TOKENS.+LIST *native-trait-list* ].
+
+ wert-vorstand-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Wert-", "Vorstand" >,
+@@ -479487,7 +479490,7 @@ wertsache-n := count-noun-le &
+
+ wertschoepfung-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Wertschöpfung" >,
+-   SYNSEM.LKEYS [ --SUBJOPT -,
++   SYNSEM.LKEYS [ --SUBJOPT +,
+                     KEYAGR c-n-f,
+                     KEYREL "_wertschöpfung_n_rel",
+                     KEYSORT action_sit,
+diff --git a/lexsem-types.tdl b/lexsem-types.tdl
+index f6f2ac1..790a858 100644
+--- a/lexsem-types.tdl
++++ b/lexsem-types.tdl
+@@ -1,6 +1,6 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+
+ ;;; Authors: 
+@@ -1310,7 +1310,7 @@ comp-prep-synsem-sem :=
+ 					   PCASE #pcase ] ] ] ].
+
+
+-comp-prepd-sem-type := mrs &
++quantified-comp-prep-sem-type := mrs &
+ 		       [ hook [INDEX #ref,
+ 			       XARG #ev,
+ 			       LTOP #l],
+@@ -1321,22 +1321,30 @@ comp-prepd-sem-type := mrs &
+ 				ARG2 #ref ],
+ 			 RELS <! [] , quant-rel &
+                            [ARG0 #ref,
+-			    RSTR #h,
+-			     PRED "_def_q_rel"
++			    RSTR #h
+ 				  ] !>,
+ 			 HCONS <! qeq & [HARG #h] !> ].
+
+
+-comp-prepd-synsem-sem  :=
++quantified-comp-prep-synsem-sem :=
+ 			 synsem &
+ 			 [ LOC [ CAT [ HEAD.PFORM #pcase,
+ 				       SUBCAT <! [ LOC.CONT [hook [ INDEX #ind,
+ 								    LTOP #hand] ] ] !> ],
+-				 CONT comp-prepd-sem-type &
++				 CONT quantified-comp-prep-sem-type &
+ 				     [ hcons <! qeq & [LARG #hand] !> ,
+ 				       KEY [ ARG2 #ind,
+ 					     PCASE #pcase] ] ] ].
+
++comp-prepd-sem-type := quantified-comp-prep-sem-type &
++ [ RELS.LIST.REST.FIRST.PRED "_def_q_rel" ].
++
++comp-prepd-synsem-sem := quantified-comp-prep-synsem-sem &
++ [ LOC.CONT comp-prepd-sem-type ].
++
++bare-comp-prep-synsem-sem := quantified-comp-prep-synsem-sem &
++ [ LOC.CONT.RELS.LIST.REST.FIRST.PRED "udef_q_rel" ].
++
+ recip-prep-sem-type :=
+ 		      prep-sem-type &
+ 		      [ KEY #key &
+diff --git a/morph.tdl b/morph.tdl
+index 1824ec9..535ebd2 100644
+--- a/morph.tdl
++++ b/morph.tdl
+@@ -1,6 +1,6 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+
+-;;; Modified by Nicolai Kilian on 2026-12-13 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+
+ ;;; Authors: 
+@@ -260,8 +260,11 @@ p-s-f+p-p-fn := p-s-f+p-p-g & p-n-fn.
+
+
+ case-type-sm := *sort*.
+-lex-sm := case-type-sm.
+-str-sm := case-type-sm.
++;;; Ordinary NP licensing vs. a collocational accusative. A preposition
++;;; can supply ordinary case but cannot discharge a support-verb licence.
++ordinary-case-sm := case-type-sm.
++lex-sm := ordinary-case-sm.
++str-sm := ordinary-case-sm.
+
+
+ case := *avm* &
+diff --git a/mw-rules.tdl b/mw-rules.tdl
+index 3c26c14..6d3707e 100644
+--- a/mw-rules.tdl
++++ b/mw-rules.tdl
+@@ -1,5 +1,8 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
++
+ ;;; Authors: 
+ ;;; 1997-2000 Walter Kasper & Stefan Müller
+ ;;; 2000-2002 Stefan Müller
+@@ -874,3 +877,17 @@ in-ordnung :=
+               ] 
+           ].
+
++vorgestern-day-part := deictic-day-part-rule &
++ [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_vorgestern_a_rel" ].
++gestern-day-part := deictic-day-part-rule &
++ [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_gestern_a_rel" ].
++heute-day-part := deictic-day-part-rule &
++ [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_heute_a_rel" ].
++morgen-day-part := deictic-day-part-rule &
++ [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_morgen_a_rel" ].
++übermorgen-day-part := deictic-day-part-rule &
++ [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_übermorgen_a_rel" ].
++degree-viel-det := degree-quantity-det-rule &
++ [ ARGS.REST.FIRST.SYNSEM.LOC.CONT.ALTKEY.PRED "_viel_a_rel" ].
++degree-wenig-det := degree-quantity-det-rule &
++ [ ARGS.REST.FIRST.SYNSEM.LOC.CONT.ALTKEY.PRED "_wenig_a_rel" ].
+diff --git a/mw-types.tdl b/mw-types.tdl
+index 3a313a0..73f3e9d 100644
+--- a/mw-types.tdl
++++ b/mw-types.tdl
+@@ -1,5 +1,8 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
++;;; SPDX-License-Identifier: LGPLLR
++
+ ;;; Authors: 
+ ;;; 1997-2000 Walter Kasper & Stefan Müller
+ ;;; 2000-2002 Stefan Müller
+@@ -1380,4 +1383,36 @@ mw-complex-underived-3-rule-prep-2-rule :=
+          ], [] >
+   ].
+
+-
++;;; A relative calendar day restricts the nominal time interval.
++;;; The complex adjunct locates the event within that interval.
++deictic-day-part-rule :=
++ cle-binary-rule-collect-constr-2-liszt &
++ [ SYNSEM complete-mod-adv-synsem &
++   [ --DASS-CUE #cue, QUE <! !>, NONLOC undef-nonlocs,
++     LOC [ --LOCAL-HOST._V1-HD.--ADJ-PRD -,
++           CAT.HEAD.MOD [ --CLUSTER-ADJ -, --DASS-CUE #cue ],
++           CONT [ HOOK [ INDEX #i, XARG #ev, LTOP #h ],
++                  KEY #link, MODCONT [ --SCOPAL -, HOOK [ INDEX #ev, LTOP #h ] ] ] ] ],
++   C-CONT [ RELS <! #link & unspec_mod_rel &
++                       [ PRED "unspec_mod_rel", LBL #h, ARG0 #i & event & [ E no_tam ],
++                         ARG1 #ev, ARG2 #time ],
++                    udef_rel & [ PRED "udef_q_rel", ARG0 #time, RSTR #r ] !>,
++            HCONS <! qeq & [ HARG #r, LARG #l ] !> ],
++   ARGS < [ KEY-ARG +, SYNSEM intersect-adv-synsem &
++            [ LEX +, LOC.CONT.KEY [ ARG1 #time, LBL #l ] ] ],
++          [ SYNSEM count-noun-synsem &
++            [ LEX +, LOC [ UNIAGR.PNG 3-s-g, CAT.HEAD.CAS.MORPH-CASE acc-val,
++                           CONT.KEY day-part-rel & [ ARG0 #time, LBL #l ] ] ] ] > ].
++
++;;; Intensify the amount predication in the determiner, preserving
++;;; the quantifier, its restriction and the selected noun's agreement.
++degree-quantity-det-rule :=
++ cle-binary-rule-collect-2-liszt &
++ [ SYNSEM det-synsem &
++    [ LEX -, NONLOC undef-nonlocs, QUE <! !>,
++      LOC [ CAT #cat, UNIAGR #agr, CONT [ HOOK #hook, KEY #q ] ] ],
++   ARGS < [ SYNSEM intersect-a-adv-v-grad-part-synsem &
++            [ LEX +, LOC.CONT.KEY [ PRED "_sehr_a_rel", ARG1 #degree, LBL #l ] ] ],
++          [ KEY-ARG +, SYNSEM mass-grad-det-synsem &
++            [ LEX +, LOC [ CAT #cat, UNIAGR #agr,
++                           CONT [ HOOK #hook, KEY #q, ALTKEY [ ARG0 #degree, LBL #l ] ] ] ] ] > ].
+diff --git a/ont.tdl b/ont.tdl
+index 0765581..3931d8c 100644
+--- a/ont.tdl
++++ b/ont.tdl
+@@ -1,6 +1,6 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+
+-;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+
+ ;;; Authors: 
+@@ -17,7 +17,7 @@ relsort := sem-sort.
+ ;;; In the narrowly marked speech frames, people, information and fields
+ ;;; default to topics. Other sorts allow a source, path or channel reading.
+ ;;; Leave this open on the supertype. The test runs at adjunct attachment.
+-ontology := relsort & [ --CONTACT-RESULT bool, --FRAME-GROUND bool, --COURSE bool, --CLAIM bool, --OCCURRENCE bool, --ASK *top*, --AMOUNT-MOD bool ].
++ontology := relsort & [ --CONTACT-RESULT bool, --FRAME-GROUND bool, --COURSE bool, --CLAIM bool, --OCCURRENCE bool, --ASK *top*, --AMOUNT-MOD bool, --INTENSITY bool, --FREE-QUANTITY bool ].
+
+ ;;; Private restrictions on nominal arguments of fragen. A missing
+ ;;; value leaves the interpretation open for lexically underspecified NPs.
+@@ -204,7 +204,7 @@ count-thing := thing & count.
+ animal_food_poly := object.
+
+
+-food_subst_poly := non-agentive-object & mass.
++food_subst_poly := non-agentive-object & mass & [ --FREE-QUANTITY - ].
+
+ substance := food_subst_poly & abstr_subst_poly.
+
+diff --git a/rule-types.tdl b/rule-types.tdl
+index ea87418..1aaae73 100644
+--- a/rule-types.tdl
++++ b/rule-types.tdl
+@@ -4430,3 +4430,11 @@ judge-degree-rule := basic-h-isect-rule-type &
+ judge-pre-degree-rule := judge-degree-rule & head-last-rule &
+   [ NON-HEAD-DTR.SYNSEM.LOC.CAT.HEAD pre-head-ad-adj-head ].
+ judge-post-degree-rule := judge-degree-rule & head-first-rule.
++
++;;; Bare support objects must receive their constructional accusative
++;;; from a compatible lexical head. No independent fragment use.
++support-object-rule := empty-det-rule-type &
++ [ RESTR-COLL.EMBEDDED-ONLY +, SYNSEM.LOC [ UNIAGR a-s-g & [ CAS support-acc ],
++     CAT.HEAD.CAS support-acc ],
++   C-CONT.RELS <! [ PRED "udef_q_rel" ] !>,
++   ARGS.FIRST.SYNSEM.LOC [ CAT.SPR.FIRST.LOC.CAT.DROP-DET -, UNIAGR a-s-g ] ].
+diff --git a/schemata.tdl b/schemata.tdl
+index 4062c25..e237540 100644
+--- a/schemata.tdl
++++ b/schemata.tdl
+@@ -35,6 +35,7 @@ np-nbar := np-n1-head-rule-type.
+
+ ;;; Retain the determiner's syncretism before syntactic case resolution.
+ det-nbar := det-n1-head-rule-type &
++ [ SYNSEM.LOC.UNIAGR.CAS.CASE-TYPE ordinary-case-sm ] &
+  [ ARGS.REST.FIRST.SYNSEM.--FREE-NAME + ] &
+  [ SYNSEM.--CASE-CUE #cue, ARGS.FIRST.SYNSEM.--CASE-CUE #cue ].
+
+@@ -128,7 +129,18 @@ empty-det-proper-noun :=
+
+ ;;; Only a singular zero article relays the silent head's gender.
+ ;;; Plurals, lexical heads and overt determiners remain independent.
++;;; With a bare material noun, an immediately adjacent viel/wenig
++;;; is the determiner. Keep event quantity with other complements.
++;;; Lexical anchors for collocation-specific accusatives.
++support-wert := support-object-rule &
++ [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_wert_n_rel" ].
++support-abstand := support-object-rule &
++ [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_abstand_n_rel" ].
++support-bezug := support-object-rule &
++ [ ARGS.FIRST.SYNSEM.LOC.CONT.KEY.PRED "_bezug_n_rel" ].
++
+ empty-det-sg :=
++  [ SYNSEM [ --QUANTITY-EDGE #free, LOC.CONT.HOOK.INDEX.SORT.--FREE-QUANTITY #free ] ] &
+   [ SYNSEM.LOC.--ROLE-PN #pn, RESTR-COLL.EMBEDDED-ONLY #only,
+     ARGS.FIRST.SYNSEM.LOC.CAT.HEAD.--ROLE
+         [ --ROLE-CASE lex-nom, --ROLE-ONLY #only, --ROLE-SG #pn,
+@@ -177,7 +189,8 @@ comparative-standard := comparative-standard-rule-type.
+
+ ;;; An NP at the right edge keeps a local PP attachment available.
+ ;;; Do not infer locality across a completed embedded clause.
+-h-comp := [ SYNSEM [ --DIRECT-CP #v, LOC.CAT.HEAD.--V-INITIAL #v, --PP-SITE #np ],
++h-comp := [ HEAD-DTR.SYNSEM.--QUANTITY-EDGE #q, NON-HEAD-DTR.SYNSEM.--QUANTITY-EDGE #q ] &
++          [ SYNSEM [ --DIRECT-CP #v, LOC.CAT.HEAD.--V-INITIAL #v, --PP-SITE #np ],
+             NON-HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--NP-EDGE #np,
+             NON-HEAD-DTR.SYNSEM [ --LOCAL-BINDER #b, LOC.--BINDER-PNG #b ] ] & h-comp-rule-type.
+
+@@ -205,7 +218,8 @@ coord-comp-nonfin := coord-comp-nonfin-rule-type.
+
+ coord-comp-prd := coord-comp-prd-rule-type.
+
+-comp-h := [ NON-HEAD-DTR.SYNSEM [ --LOCAL-BINDER #b, LOC.--BINDER-PNG #b ] ] & c-h-rule-type.
++comp-h := [ SYNSEM.--QUANTITY-EDGE #q, NON-HEAD-DTR.SYNSEM.--QUANTITY-EDGE #q ] &
++          [ NON-HEAD-DTR.SYNSEM [ --LOCAL-BINDER #b, LOC.--BINDER-PNG #b ] ] & c-h-rule-type.
+
+ ucomp-h := uc-h-rule-type.
+
+@@ -273,9 +287,11 @@ vcomp-h-4 := vc-head-rule &
+                                                  vcomp <[loc.cat.subcat.list <#1,#2,#3 .#sc>]>]]].
+
+ ;;; A following modifier cannot supply a missing possessive affix.
+-h-isect := h-isect-rule & [ POSS-AFF #p, HEAD-DTR.POSS-AFF #p ].
++h-isect := h-isect-rule &
++    [ SYNSEM.--QUANTITY-EDGE #q, NON-HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--QUANTITY-ADV #q ] & [ POSS-AFF #p, HEAD-DTR.POSS-AFF #p ].
+
+ isect-h := isect-h-rule &
++    [ HEAD-DTR.SYNSEM.--QUANTITY-EDGE #q, NON-HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--QUANTITY-ADV #q ] &
+     [ SYNSEM.LOC.--LOW-ADJ #pp,
+       NON-HEAD-DTR.SYNSEM.LOC.CAT.HEAD.--PP-ADJ #pp ].
+
+diff --git a/supplement.tdl b/supplement.tdl
+index 1a6b3f4..3dbb65b 100644
+--- a/supplement.tdl
++++ b/supplement.tdl
+@@ -780,3 +780,212 @@ sap-company-ne := proper-noun-name-le &
+  [ MORPH.LIST.FIRST.STEM < "SAP" >,
+    SYNSEM.LKEYS [ KEYAGR c-s-g, KEYSORT institution, KEYTAG "SAP" ],
+    TOKENS.+LIST *native-trait-list* ].
++
++;;; Preposition-selected bare singulars and support predicates.
++unter-druck-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_druck_n_pressure_rel" ].
++unter-zeitdruck-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_zeitdruck_n_rel" ].
++unter-denkmalschutz-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_denkmalschutz_n_rel" ].
++unter-aufsicht-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_aufsicht_n_rel" ].
++unter-kontrolle-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_kontrolle_n_rel" ].
++unter-beobachtung-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_beobachtung_n_rel" ].
++unter-verdacht-pnc := pnc-state-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_verdacht_n_rel" ].
++unter-berufung-pnc := pnc-means-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_berufung_n_rel" ].
++unter-umgehung-pnc := pnc-means-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_umgehung_n_rel" ].
++unter-ausschluss-pnc := pnc-means-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_ausschluss_n_rel" ].
++unter-beteiligung-pnc := pnc-means-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_beteiligung_n_rel" ].
++unter-mitwirkung-pnc := pnc-means-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_mitwirkung_n_rel" ].
++unter-einbeziehung-pnc := pnc-means-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_einbeziehung_n_rel" ].
++unter-verwendung-pnc := pnc-means-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_verwendung_n_rel" ].
++unter-einhaltung-pnc := pnc-means-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_einhaltung_n_rel" ].
++unter-verzicht-pnc := pnc-means-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_verzicht_n_rel" ].
++in-kopie-pnc := pnc-manner-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_kopie_n_rel" ].
++in-gesellschaft-pnc := pnc-manner-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_gesellschaft_n_rel" ].
++in-stil-pnc := pnc-manner-le &
++ [ SYNSEM.LOC.CAT.SUBCAT.LIST.FIRST.LOC.ADJUNCTION modified ] &
++ [ SYNSEM.LKEYS.--COMPKEY "_stil_n_rel" ].
++in-einvernehmen-pnc := pnc-manner-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_einvernehmen_n_rel" ].
++auf-wunsch-pnc := pnc-request-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_wunsch_n_rel" ].
++auf-antrag-pnc := pnc-request-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_antrag_n_rel" ].
++auf-empfehlung-pnc := pnc-request-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_empfehlung_n_rel" ].
++auf-anordnung-pnc := pnc-request-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_anordnung_n_rel" ].
++auf-befehl-pnc := pnc-request-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_befehl_n_rel" ].
++bei-bedarf-pnc := pnc-condition-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_bedarf_n_rel" ].
++an-bedeutung-fvg := support-scale-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_bedeutung_n_rel" ].
++an-gewicht-fvg := support-scale-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_gewicht_n_rel" ].
++an-wert-fvg := support-scale-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_wert_n_rel" ].
++unter-druck-fvg := support-pressure-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_druck_n_pressure_rel" ].
++unter-zeitdruck-fvg := support-pressure-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_zeitdruck_n_rel" ].
++zu-boden-fvg := support-ground-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_boden_n_rel" ].
++
++gewinnen-fvg := np-pp-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "gewinn" >,
++   SYNSEM.LKEYS [ --COMPAGR d-n-g,
++                    --COMPFORM scale-an-pform,
++                    --COMPOPT -,
++                    --SUBJOPT -,
++                    KEYFORM haben-auxf,
++                    KEYREL "_gewinnen_v_n-scale-an-haben_rel",
++                    KEYSORT situation,
++                    MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++verlieren-fvg := np-pp-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "verlier" >,
++   SYNSEM.LKEYS [ --COMPAGR d-n-g,
++                    --COMPFORM scale-an-pform,
++                    --COMPOPT -,
++                    --SUBJOPT -,
++                    KEYFORM haben-auxf,
++                    KEYREL "_verlieren_v_n-scale-an-haben_rel",
++                    KEYSORT situation,
++                    MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++geraten-fvg := np-pp-erg-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "gerat" >,
++   SYNSEM.LKEYS [ --COMPAGR a-n-g,
++                    --COMPFORM pressure-unter-pform,
++                    --COMPOPT -,
++                    --SUBJOPT -,
++                    KEYREL "_geraten_v_n-pressure-unter-sein_rel",
++                    KEYSORT move_act_poly,
++                    MCLASS vclass-irr-no-ge ],
++   TOKENS.+LIST *native-trait-list* ].
++
++setzen-fvg := np-np-acc-pp-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "setz" >,
++   SYNSEM.LKEYS [ --COMPOPT -,
++                    --OCOMPAGR a-n-g,
++                    --OCOMPFORM pressure-unter-pform,
++                    --OCOMPOPT -,
++                    --SUBJOPT -,
++                    KEYREL "_setzen_v_n-a-pressure-unter-haben_rel",
++                    KEYSORT ment_act_poly,
++                    MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++gehen-fvg := np-pp-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "geh" >,
++   SYNSEM.LKEYS [ --COMPAGR d-n-g,
++                    --COMPFORM ground-zu-pform,
++                    --COMPOPT -,
++                    --SUBJOPT -,
++                    KEYFORM sein-auxf,
++                    KEYREL "_gehen_v_n-ground-zu-sein_rel",
++                    KEYSORT move_sit,
++                    MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++fallen-fvg := np-pp-erg-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "fall" >,
++   SYNSEM.LKEYS [ --COMPAGR d-n-g,
++                    --COMPFORM ground-zu-pform,
++                    --COMPOPT -,
++                    --SUBJOPT -,
++                    KEYREL "_fallen_v_n-ground-zu-sein_rel",
++                    KEYSORT situation,
++                    MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++legen-wert-fvg := support-object-le &
++ [ MORPH.LIST.FIRST.STEM < "leg" >,
++   SYNSEM.LKEYS [ --COMPKEY "_wert_n_rel", --OCOMPFORM auf-pform,
++                  --OCOMPAGR a-n-g, KEYREL "_legen_v_wert-auf_rel",
++                  KEYSORT situation, MCLASS vclass-reg_+g ] ].
++
++;;; Fixed adjective in the release idiom. Keep the noun inflected and
++;;; bind it to the verb. No productive article omission for body parts.
++auf-freien-fuss-fvg := support-pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "auf", "freien" >,
++   SYNSEM [ LKEYS [ KEYFORM release-auf-pform, --COMPAGR a-s-m,
++                    KEYREL _auf_p_sel_rel, --COMPKEY "_fuß_n_rel" ],
++            LOC.CAT.SUBCAT.LIST.FIRST.LOC.ADJUNCTION unmodified ] ].
++
++kommen-fvg := np-pp-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "komm" >,
++   SYNSEM.LKEYS [ --COMPAGR a-n-g, --COMPFORM release-auf-pform,
++                  --COMPOPT -, --SUBJOPT -, KEYFORM sein-auxf,
++                  KEYREL "_kommen_v_n-auf-freien-fuß-sein_rel",
++                  KEYSORT situation, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++setzen-frei-fvg := np-np-acc-pp-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "setz" >,
++   SYNSEM.LKEYS [ --COMPOPT -, --OCOMPAGR a-n-g, --OCOMPFORM release-auf-pform,
++                  --OCOMPOPT -, --SUBJOPT -,
++                  KEYREL "_setzen_v_n-a-auf-freien-fuß-haben_rel",
++                  KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Cultivation is an activity. The existing location entry remains countable.
++anbau-cultivation-n := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Anbau" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-s-m,
++                  KEYREL "_anbau_n_cultivation_rel", KEYSORT action_sit,
++                  MCLASS nclass-3 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++nehmen-abstand-fvg := support-object-le &
++ [ MORPH.LIST.FIRST.STEM < "nehm" >,
++   SYNSEM.LKEYS [ --COMPKEY "_abstand_n_rel", --OCOMPFORM von-pform,
++                  --OCOMPAGR d-n-g, KEYREL "_nehmen_v_abstand-von_rel",
++                  KEYSORT situation, MCLASS vclass-irr ] ].
++
++nehmen-bezug-fvg := support-object-le &
++ [ MORPH.LIST.FIRST.STEM < "nehm" >,
++   SYNSEM.LKEYS [ --COMPKEY "_bezug_n_rel", --OCOMPFORM auf-pform,
++                  --OCOMPAGR a-n-g, KEYREL "_nehmen_v_bezug-auf_rel",
++                  KEYSORT situation, MCLASS vclass-irr ] ].
++
++aus-anbau-pnc := pnc-le &
++ [ MORPH.LIST.FIRST.STEM < "aus" >,
++   SYNSEM.LKEYS [ KEYREL pnc-origin-rel, --COMPAGR d-s-g,
++                  --COMPKEY "_anbau_n_cultivation_rel" ] ].
++auf-basis-pnc := pnc-basis-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_basis_n_rel" ].
++auf-grundlage-pnc := pnc-basis-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_grundlage_n_rel" ].
++
++unter-druck-pnc-pred := state-pnc-pred-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_druck_n_pressure_rel" ].
++unter-zeitdruck-pnc-pred := state-pnc-pred-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_zeitdruck_n_rel" ].
++unter-aufsicht-pnc-pred := state-pnc-pred-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_aufsicht_n_rel" ].
++unter-beobachtung-pnc-pred := state-pnc-pred-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_beobachtung_n_rel" ].
++unter-kontrolle-pnc-pred := state-pnc-pred-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_kontrolle_n_rel" ].
++unter-verdacht-pnc-pred := state-pnc-pred-le &
++ [ SYNSEM.LKEYS.--COMPKEY "_verdacht_n_rel" ].
+diff --git a/synsem-types.tdl b/synsem-types.tdl
+index 0b1cf20..b611882 100644
+--- a/synsem-types.tdl
++++ b/synsem-types.tdl
+@@ -1,5 +1,5 @@
+ ;;; -*- Mode: TDL; Coding: utf-8 -*- 
+-;;; Modified by Nicolai Kilian on 2026-12-15 for the independent GG fork.
++;;; Modified by Nicolai Kilian on 2026-12-19 for the independent GG fork.
+ ;;; SPDX-License-Identifier: LGPLLR
+
+ ;;; Authors: 
+@@ -21,7 +21,7 @@ nf-pp-aux := nf-pp & nf-aux & [ --OVERT-FORM fin-sm ].
+ head := 
+ 	--zu-type &
+ 	[--NONSGF-TPC *top*,
+-	 --TIME-PRED bool, --DEPICTIVE bool,
++	 --QUANTITY-ADV bool, --TIME-PRED bool, --DEPICTIVE bool,
+ 	 --TIME-FRONT bool,
+ 	 --V-INITIAL bool,
+ 	 --PP-EXTRA bool,
+@@ -209,7 +209,7 @@ synsem_min1 :=
+ 	     lkeys lexkeys_min].
+
+ synsem := synsem_min1 &
+-          [ --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --DIRECT-CP bool, --PP-SITE bool, --CLUSTER-ADJ bool, --DASS-CUE bool, --LAST-SCOPE *top* ] &
++          [ --QUANTITY-EDGE bool, --LOCAL-BINDER *top*, --CASE-CUE bool, --NAME-MOD bool, --DIRECT-CP bool, --PP-SITE bool, --CLUSTER-ADJ bool, --DASS-CUE bool, --LAST-SCOPE *top* ] &
+ 	  [  ellipse      bool,
+ 	     lex-complete bool,
+ 	     cat-change   bool,
+diff --git a/types.tdl b/types.tdl
+index b3312eb..0be7878 100644
+--- a/types.tdl
++++ b/types.tdl
+@@ -2381,7 +2381,8 @@ prd-preposition-synsem :=
+
+ full-preposition-or-postposition-synsem :=
+   preposition-or-postposition-synsem & [
+-  loc.cat.subcat <! saturated-ref-comp-noun-synsem !>
++  loc.cat.subcat <! saturated-ref-comp-noun-synsem &
++    [ LOC.UNIAGR.CAS.CASE-TYPE ordinary-case-sm ] !>
+   ].
+
+ nbar-preposition-synsem := 

@@ -553,6 +553,14 @@ function meaningMap(m,{withLedger=true}={}){
   const modifiers=rels.filter(a=>a.pos==='a'&&a.word&&a.ARG1===r.ARG0&&a.LBL===r.LBL&&!neg(a));
   if(modifiers.length)silentHeads.set(r,modifiers.sort((a,b)=>a.a-b.a));
  }
+ // In a quantity determiner the quantifier carries the word span.
+ // The silent amount predicate links the noun to its degree modifier.
+ const amounts=new Map();
+ for(const amount of rels){
+  if(!['_viel_a_rel','_wenig_a_rel'].includes(amount.name)||amount.word)continue;
+  const degree=rels.find(r=>r.name==='_sehr_a_rel'&&r.ARG1===amount.ARG0&&r.LBL===amount.LBL);
+  if(degree)amounts.set(amount.ARG1,[degree,amount]);
+ }
  const entity=(r,seen=new Set())=>{
   if(coord(r)){
    if(seen.has(r))return '';
@@ -573,7 +581,8 @@ function meaningMap(m,{withLedger=true}={}){
   }
   const head=property||r;
   let a=head.a;
-  const parts=rels.filter(x=>x.a>=0&&x.a<a&&((x.pos==='q'&&x.ARG0===r.ARG0)||
+  const degree=amounts.get(r.ARG0)?.[0];
+  const parts=rels.filter(x=>x.a>=0&&x.a<a&&(x===degree||(x.pos==='q'&&x.ARG0===r.ARG0)||
     (x.pos==='a'&&x.ARG1===r.ARG0&&x.LBL===r.LBL))).sort((x,y)=>y.a-x.a);
   for(const p of parts)if(p.b<=a&&!chars.slice(p.b,a).join('').trim()&&!/[,;]$/.test(p.word))a=p.a;
   return a>=0?span(a,head.b):sentencePart(head);
@@ -708,7 +717,7 @@ function meaningMap(m,{withLedger=true}={}){
      'An adjective stands for the whole noun phrase here. There is no overt noun.'):null;
    const number=pairs.has(v)&&n===1&&arg.lemma==='pron'&&text.toLowerCase()==='sie'&&attr(id,'PERS')==='3'?
     {sg:L('Einzahl','Singular'),pl:L('Mehrzahl','Plural')}[attr(id,'NUM')]:null;
-   return item('person',number?label+' · '+number:label,text,[info,explanation,detail].filter(Boolean).join(' '),[arg,v,determiner,prep,...modifiers,edge?.noun,edge?.copy],id);
+   return item('person',number?label+' · '+number:label,text,[info,explanation,detail].filter(Boolean).join(' '),[arg,v,determiner,prep,...(amounts.get(id)||[]),...modifiers,edge?.noun,edge?.copy],id);
   }
   if(/^h/.test(id)){
    // Raising may expose both the predicate label and a handle qeq
@@ -912,6 +921,17 @@ function meaningMap(m,{withLedger=true}={}){
     continue;
    }
   }
+  if(r.name==='unspec_mod_rel'){
+   const anchor=anchorFor(r.ARG1,r),part=at(r.ARG2);
+   const day=part?.pos==='n'&&rels.find(d=>d.pos==='a'&&d.ARG1===part.ARG0&&d.LBL===part.LBL&&
+    ['vorgestern','gestern','heute','morgen','übermorgen'].includes(d.lemma));
+   if(anchor&&day){
+    const text=entity(part);
+    anchor.node.children.push(item('extra',L('Wann?','When?'),text,
+     L(quote(text)+' gibt an, wann der Vorgang stattfindet.',quote(text)+' specifies when the event takes place.'),
+     [r,day,part,anchor.ref],r.ARG1));
+   }
+  }
   if(r.name==='poss_rel'){
    const anchor=anchorFor(r.ARG1,r),owner=at(r.ARG2);
    if(anchor&&owner){
@@ -1111,7 +1131,7 @@ function meaningMap(m,{withLedger=true}={}){
   special[r.name]||titles[r.pos]||L('Weitere Beziehung','Additional relation');
  const source=r=>r.word?sentencePart(r):r.CARG?.replace(/^"|"$/g,'')||title(r);
  const nominal=r=>r.pos==='n'||r.name==='named_rel'||r.name==='abstr_nom_rel';
- const refName=r=>nominal(r)?entity(r):source(r);
+ const refName=r=>amounts.get(r.ARG1)?.[1]===r?r.lemma:nominal(r)?entity(r):source(r);
  const reference=(id,skip)=>{
   const match=rels.filter(r=>r!==skip&&(r.LBL===(scope.get(id)||id)||r.ARG0===id));
   // A handle names a whole set of relations. Give priority to the main
