@@ -84,6 +84,7 @@ extern int equivalence_packing_only;
 extern char	*transfer_config_path;
 
 int	max_chart_megabytes = 1200, max_unpack_megabytes = 1500;
+int eager_active = 0;
 int preexisting_lui_fd = -1;
 int input_from_lui = 0;
 
@@ -162,6 +163,7 @@ void	parse_args(int	argc, char	*argv[])
 		{"max-unpack-megabytes", 1, NULL, MAX_UNPACK_MEGABYTES_OPTION},
 #define	MAX_CHART_MEGABYTES_OPTION	1001
 		{"max-chart-megabytes", 1, NULL, MAX_CHART_MEGABYTES_OPTION},
+		{"eager-active", 0, &eager_active, 1},
 #define GENERATION_SERVER_OPTION	1002
 		{"generation-server", 1, NULL, GENERATION_SERVER_OPTION},
 #define LUI_FD_OPTION			1003

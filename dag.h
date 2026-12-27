@@ -166,8 +166,6 @@ static inline void	slab_warm_cache()
 	__builtin_prefetch(slab+slabu, 1);
 }
 
-//#define	DAG_ALIGNMENT	48
-#define	DAG_ALIGNMENT	40
 static inline	void	*slab_alloc(int	len)
 {
 	extern void	*last, *slab;
@@ -177,24 +175,13 @@ static inline	void	*slab_alloc(int	len)
 	assert(len>=0);
 	assert((len%4)==0);
 
-	// align these special cases
-	//if(len>=48 && len <=64)
-	if(len == sizeof(struct dg))	// dag node with no arcs
+	// Slabs are page-aligned. Align a leaf at the next free byte,
+	// not by the size or address of the previous allocation.
+	if(len == sizeof(struct dg))
 	{
-		if((unsigned long)last % DAG_ALIGNMENT)
-		{
-			slabu += DAG_ALIGNMENT - ((unsigned long)last % DAG_ALIGNMENT);
-			last += DAG_ALIGNMENT - ((unsigned long)last % DAG_ALIGNMENT);
-		}
+		const int align = __alignof__(void *);
+		slabu = (slabu + align - 1) & ~(long long)(align - 1);
 	}
-	/*else if(!(len&7))
-	{
-		if((unsigned int)last & 7)
-		{
-			slabu += 8 - ((unsigned int)last & 7);
-			last += 8 - ((unsigned int)last & 7);
-		}
-	}*/
 
 	if(len>currslabsize)
 	{

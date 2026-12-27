@@ -1,4 +1,5 @@
 #include	<stdio.h>
+#include	<limits.h>
 #include	<stdlib.h>
 #include	<string.h>
 #include	<assert.h>
@@ -173,9 +174,17 @@ void score_hypothesis(struct hypothesis *h)
 
 /*  high arity safe after this mark */
 
+// This test depends on a single daughter slot. Count exactly the
+// same alternatives we will enumerate without changing their order.
+static inline int usable_daughter(struct edge *edge, struct edge *rx, int slot)
+{
+	return !(rx->frozen && !rx->frosted) &&
+	       (!rx->rule || check_rf(edge->rule, rx->rule, slot));
+}
+
 struct decomposition *decompose_edge(struct edge	*edge, int *Ndecompositions)
 {
-	int	n = 1, i, j, orign;
+	int	n = 1, i, j;
 	struct decomposition *dec, *d;
 
 	if(!edge->lex && !edge->daughters)
@@ -197,7 +206,7 @@ struct decomposition *decompose_edge(struct edge	*edge, int *Ndecompositions)
 
 	for(i=0;i<edge->have;i++)
 	{
-		int	ngood = 1;
+		int	ngood = 0;
 		struct edge	*d = edge->daughters[i];
 		if(d->frozen && !d->frosted)
 		{
@@ -205,11 +214,20 @@ struct decomposition *decompose_edge(struct edge	*edge, int *Ndecompositions)
 			fprintf(stderr, "ERROR: tried to decompose edge #%d with frozen daughter #%d\n", edge->id, d->id);
 			exit(-1);
 		}
-		// count non-frozen alternatives for this daughter
+		ngood = usable_daughter(edge, d, i);
 		for(j=0;j<d->npack;j++)
-			if(!(d->pack[j]->frozen && !d->pack[j]->frosted))
-				ngood++;
-		n *= ngood + 1;
+			ngood += usable_daughter(edge, d->pack[j], i);
+		if(!ngood)
+		{
+			*Ndecompositions = 0;
+			return NULL;
+		}
+		if(n > INT_MAX / sizeof(struct decomposition) / ngood)
+		{
+			fprintf(stderr, "NOTE: decomposition memory limit exceeded\n");
+			longjmp(out_of_memory_jump, 3);
+		}
+		n *= ngood;
 	}
 	// this has been known to exceed the slab segment size:
 	int	len = sizeof(struct decomposition) * n;
@@ -249,8 +267,7 @@ struct decomposition *decompose_edge(struct edge	*edge, int *Ndecompositions)
 		{
 			int			ix = indices[x];
 			struct edge	*rx = (ix==0)?edge->daughters[x]:edge->daughters[x]->pack[ix-1];
-			if(rx->frozen && !rx->frosted)break;
-			if(rx->rule && !check_rf(edge->rule, rx->rule, x))break;
+			if(!usable_daughter(edge, rx, x))break;
 			rhs[x] = rx;
 		}
 		if(x==arity)
@@ -475,7 +492,11 @@ struct hypothesis *new_hypothesis(struct decomposition	*dec, struct hypagenda_it
 	for(i=0;i<h->arity;i++)
 		h->toklen += h->rhslist[i]->toklen;
 
-	build_hypothesis_surface(h);
+	// Parsing ranks a rule by its signs and scores. A speculative
+	// combination may never be visited, or fail on a daughter.
+	// instantiate_hypothesis builds the string from the surviving
+	// children before any result callback. Keep generation eager.
+	if(g_mode != PARSING)build_hypothesis_surface(h);
 
 	h->indexlist = slab_alloc(sizeof(int) * h->arity);
 	memcpy(h->indexlist, indexlist, sizeof(int) * h->arity);
@@ -1079,6 +1100,12 @@ int instantiate_hypothesis(struct hypothesis *h)
 			for(i=0;i<arity;i++)
 				if(unify_dg_tmp(h->rhslist[i]->dg, rdg, i))
 				{
+#ifdef GG_DIAGNOSE
+                    if (g_mode==PARSING) {
+                        extern void gg_unpack_clash(struct edge *, int);
+                        gg_unpack_clash(h->edge,i);
+                    }
+#endif
 					//printf("when combining edges #%d and #%d under rule %s\n",
 					//	h->edge->id, h->rhslist[i]->edge->id, h->edge->rule->name);
 					//unify_backtrace();

@@ -80,10 +80,12 @@ const moods={
  'Wenn er Zeit hätte, würde er kommen.':['subj2 would','subj2'],
  'Ich komme.':['present'],'Wir kommen.':['present'],'Er machte das.':['past']
 };
+const fraction='Drei Prozent der Stimmen fehlen.';
 const member='Einer der Männer schläft.';
 const march='Er kommt im März.',noon='Er kommt gegen Mittag.';
 const shopping='Er kauft fünf Kilo Kartoffeln.',shoes='Ein Paar Schuhe ist teuer.';
 const affiliations='Maria (ÖVP) liebt Peter (CDU).';
+const distance='Er ist drei Kilometer gegangen.',course='Er ist drei Kilometer gelaufen.';
 const flight='Die Drohne fliegt bis zu 40 Kilometer weit.';
 const durations=['Er schläft zwei Stunden lang.','Eine Stunde lang schläft er.','Er arbeitet mehr als 45 Jahre lang.'];
 const measuredBridge='Die mehr als drei Meter breite Brücke steht.';
@@ -91,10 +93,29 @@ const tallMan='Ein 60 Jahre alter Mann schläft.',heavy='Der Mann ist 70 Kilo sc
 const temperature='Das Wasser ist 22 Grad warm.';
 const ages='Peter (34) liebt Maria (27).';
 const reports=['Peter: „Er schläft.“','„Er schläft“, so Peter.'];
-const samples=[...examples,march,noon,shopping,shoes,affiliations,temperature,flight,...durations,measuredBridge,tallMan,heavy,ages,...reports,member,...Object.keys(moods),proverb,dinner,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,like,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const progress='Er ist dabei, das Buch zu lesen.';
+const ability='Er ist in der Lage, das Buch zu lesen.';
+const correlatedQuestion='Es kommt mir darauf an, wann Paul kommt.';
+const correlatedAction='Er rechnet damit, das Buch zu lesen.';
+const nominalContent='Er zieht die Möglichkeit in Betracht, dass er kommt.';
+const dateline='Wien – Der Mann schläft.',topicFrame='Die Wahl: Peter gewinnt.';
+const serialLabel='Er sieht das Haus Nummer zwei.';
+const outward='Er gibt sich überzeugt, dass sie kommt.';
+const inward='Er fühlt sich müde.';
+const clausalWas='Er schläft, was mich freut.';
+const clausalPrep='Er schläft, worüber ich mich freue.';
+const clausalCause='Er ist krank, weshalb er nicht kommt.';
+const nominalCause='Das ist der Grund, warum er geht.';
+const groupShare='Immer mehr von ihnen kommen.';
+const ordinalShare='Mehr als jeder zweite Mann schläft.';
+const silentShare='Mehr als jeder Zweite schläft.';
+const periodHost='Die Sitzung gestern Abend war lang.',periodPP='Seit gestern Abend schläft er.';
+const subsetLocal='Die Männer, darunter ein Arzt, kamen.',subsetFinal='Drei Männer kamen, darunter ein Arzt.';
+const exampleCity='Viele Städte wie zum Beispiel Berlin sind groß.';
+const samples=[...examples,periodHost,periodPP,subsetLocal,subsetFinal,exampleCity,groupShare,ordinalShare,silentShare,clausalWas,clausalPrep,clausalCause,nominalCause,outward,inward,serialLabel,dateline,topicFrame,nominalContent,progress,ability,correlatedQuestion,correlatedAction,march,noon,shopping,shoes,affiliations,temperature,flight,distance,course,...durations,measuredBridge,tallMan,heavy,ages,...reports,member,fraction,...Object.keys(moods),proverb,dinner,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,like,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
- const out=execFileSync('build/ace',['-g',process.argv[2]||'build/gg.dat','-T'],{
+ const out=execFileSync(process.env.ACE||'build/ace',['-g',process.argv[2]||'build/gg.dat','-T'],{
   cwd:path.join(__dirname,'..'),encoding:'utf8',env:{...process.env,LC_ALL:'en_US.UTF-8'},
   input:samples.join('\n')+'\n',maxBuffer:12e6,stdio:['pipe','pipe','pipe']
  });
@@ -111,6 +132,93 @@ function parseBatch(samples){
 }
 const out=parseBatch(samples);
 const model=(s,i=0)=>app.meaningMap(data.get(s)[i]);
+function checkReportFrames(datelineLabel,topicLabel){
+ for(const [sentence,label,word,relation] of [
+  [dateline,datelineLabel,'Wien','dateline_rel'],
+  [topicFrame,topicLabel,'Wahl','frame_topic_rel']]){
+  const entry=data.get(sentence).find(m=>m.rels.some(r=>r.name===relation));
+  assert.ok(entry,sentence);
+  assert.ok(app.meaningMap(entry).cards.some(c=>c.action.children.some(n=>
+   n.label===label&&n.text.includes(word)&&n.proof.some(r=>r.name===relation))),sentence);
+ }
+}
+function checkShares(group){
+ const item=model(groupShare).items.find(n=>n.text==='Immer mehr');
+ assert.ok(item.children.some(c=>c.label===group&&c.text==='von ihnen'&&
+  c.proof.some(p=>p.name==='member_of_rel')));
+ for(const text of [ordinalShare,silentShare]){
+  const subject=model(text).items.find(n=>n.text===text.split(' schläft')[0]);
+  assert.ok(subject,text);
+  assert.ok(!subject.children.some(c=>c.text==='Mehr als'));
+ }
+}
+function checkContinuations(antecedent,continuation,consequence,relative){
+ for(const text of [clausalWas,clausalPrep,clausalCause]){
+  const reading=data.get(text).find(m=>m.rels.some(r=>r.name==='continuation_rel'));
+  assert.ok(reading,text);
+  const view=app.meaningMap(reading);
+  const head=view.cards.find(c=>c.v.ARG0===reading.index);
+  const extra=view.cards.find(c=>c!==head);
+  assert.ok(extra.links.some(link=>link.to===head&&link.label===(text===clausalCause?consequence:continuation)));
+  if(text!==clausalCause)assert.ok(extra.cols.some(col=>col.text===antecedent&&
+   col.proof.some(r=>r.name==='clausal_antecedent_rel')));
+ }
+ const noun=model(nominalCause);
+ assert.ok(noun.items.some(n=>n.label===relative&&n.text==='der Grund'));
+ assert.ok(!noun.items.some(n=>n.label===consequence));
+}
+function checkStateContent(shown,felt,content){
+ const reading=(sentence,pred)=>data.get(sentence).find(m=>m.rels.some(r=>r.name===pred));
+ const shownPred='_geben_v_refl-state-haben_rel',feltPred='_fühlen_v_refl-haben_rel';
+ const view=app.meaningMap(reading(outward,shownPred));
+ const state=view.cards.find(c=>c.v.name==='_überzeugt_a_rel');
+ const report=view.cards.find(c=>c.v.name===shownPred);
+ assert.ok(report.cols.some(n=>n.label===shown&&n.destinations.includes(state)));
+ assert.ok(state.cols.some(n=>n.label===content&&n.destinations.some(c=>c.v.name==='_kommen_v_n-sein_rel')));
+ const experience=app.meaningMap(reading(inward,feltPred)).cards.find(c=>c.v.name===feltPred);
+ assert.ok(experience.cols.some(n=>n.label===felt&&n.text==='müde'));
+}
+function checkSerialLabel(label){
+ const house=model(serialLabel).cards.flatMap(c=>c.cols).find(n=>n.text.includes('Haus'));
+ assert.ok(house?.children.some(n=>n.label===label&&n.text==='Nummer zwei'&&
+   n.proof.some(r=>r.name==='serial_label_rel')&&n.proof.some(r=>r.name==='card_rel')));
+}
+function checkCorrelates(question,action,ongoing,possible){
+ for(const [text,pred,label,word] of [
+  [progress,'_sein_v_n-progress-h-sein_rel',ongoing,'lesen'],
+  [ability,'_sein_v_n-ability-h-sein_rel',possible,'lesen'],
+  [correlatedQuestion,'_an+kommen_v_d-auf-h-expl-sein_rel',question,'kommt'],
+  [correlatedAction,'_rechnen_v_n-mit-h-haben_rel',action,'lesen']
+ ]){
+  const m=data.get(text).find(m=>m.rels.some(r=>r.name===pred));
+  assert.ok(m,text);
+  const card=app.meaningMap(m).cards.find(c=>c.v.name===pred);
+  const slot=card.cols.find(c=>c.kind==='clause');
+  assert.equal(slot.id,card.v.ARG2);
+  assert.equal(slot.label,label);
+  assert.ok(slot.text.includes(word));
+  assert.ok(slot.destinations.some(c=>c.v.LBL===slot.id));
+  if(text===correlatedQuestion)assert.ok(card.cols.some(c=>c.text==='mir'));
+ }
+}
+function checkNominalContent(label){
+ const modelWithContent=data.get(nominalContent).find(m=>m.rels.some(r=>r.name==='nominal_content_rel'));
+ assert.ok(modelWithContent);
+ const child=app.meaningMap(modelWithContent).cards.find(c=>c.action.text==='kommt');
+ assert.ok(child?.links.some(n=>n.label===label&&n.text.includes('Möglichkeit')&&
+  n.proof.some(r=>r.name==='nominal_content_rel')));
+}
+function checkSettings(when,among,example){
+ for(const [sent,anchor,label,text,proof] of [
+  [periodHost,'Die Sitzung',when,'gestern Abend','unspec_mod_rel'],
+  [periodPP,'schläft',when,'Seit gestern Abend','_seit_p_setting_rel'],
+  [subsetLocal,'Die Männer',among,'ein Arzt','member_of_rel'],
+  [subsetFinal,'Drei Männer',among,'ein Arzt','member_of_rel'],
+  [exampleCity,'Viele Städte',example,'wie zum Beispiel Berlin','_wie_p_example_rel']]){
+  const host=model(sent).items.find(n=>n.text===anchor);
+  assert.ok(host?.children.some(n=>n.label===label&&n.text===text&&n.proof.some(r=>r.name===proof)),sent);
+ }
+}
 function checkDinner(label){
  const map=model(dinner);
  assert.equal(data.get(dinner).length,1);
@@ -148,6 +256,14 @@ function checkAffiliations(label){
  }
 }
 function checkFlight(label){
+ const race=model(course).cards[0].cols.find(n=>n.label===label);
+ assert.equal(race?.text,'drei Kilometer');
+ assert.ok(race.proof.some(r=>r.name==='_laufen_v_n-a_rel'));
+ const travelled=model(distance).cards[0].action.children.find(n=>n.label===label);
+ assert.equal(travelled?.text,'drei Kilometer');
+ for(const name of ['distance_rel','_kilometer_n_rel','_gehen_v_n-sein_rel']){
+  assert.ok(travelled.proof.some(r=>r.name===name));
+ }
  const node=model(flight).cards[0].action.children.find(n=>n.label===label);
  assert.equal(node?.text,'bis zu 40 Kilometer');
  for(const name of ['measure_degree_rel','_kilometer_n_rel','_weit_a_rel','_bis+zu_a_bound_rel']){
@@ -208,6 +324,14 @@ checkFlight('Strecke');
 checkDuration('Wie lange?');
 checkExtent('Alter','Gewicht');
 checkAges('Klammerangabe');
+checkReportFrames('Berichtsort','Thema');
+checkShares('Aus welcher Gruppe?');
+checkContinuations('Die vorherige Aussage','Bezug auf die ganze Aussage','Folge','Relativsatz zu');
+checkStateContent('Wie tritt die Person auf?','Wie fühlt sich die Person?','Inhalt zu „überzeugt“');
+checkSerialLabel('Kennzeichnung');
+checkCorrelates('Frage zu „darauf“','Inhalt zu „damit“','Was ist im Gang?','Was ist möglich?');
+checkNominalContent('Inhalt von');
+checkSettings('Wann?','Darunter','Beispiel');
 checkDinner('Wann?');
 function checkState(label){
  const m=data.get(proverb)[0],map=model(proverb);
@@ -312,6 +436,8 @@ function checkAsking(en){
 }
 checkAsking(false);
 function checkSilentHeads(en){
+ const share=model(fraction).cards[0].cols[0];
+ assert.ok(share.children.some(c=>c.label===(en?'Share of what?':'Anteil wovon?')&&c.text==='der Stimmen'));
  const subject=model(member).cards[0].cols[0];
  assert.equal(subject.text,'Einer');
  assert.ok(subject.children.some(c=>c.label===(en?'Which group?':'Aus welcher Gruppe?')&&c.text==='der Männer'));
@@ -536,6 +662,14 @@ checkFlight('Distance');
 checkDuration('How long?');
 checkExtent('Age','Weight');
 checkAges('Parenthetical number');
+checkReportFrames('Dateline','Topic');
+checkShares('Which group?');
+checkContinuations('The preceding statement','About the whole statement','Consequence','Relative clause about');
+checkStateContent('How do they come across?','How do they feel?','Content linked to “überzeugt”');
+checkSerialLabel('Identifier');
+checkCorrelates('Question linked to “darauf”','Content linked to “damit”','What is in progress?','What can they do?');
+checkNominalContent('Content of');
+checkSettings('When?','Among them','Example');
 checkDinner('When?');
 assert.equal(model(judge).cards[0].cols[2].label,'Perspective');
 checkAsking(true);

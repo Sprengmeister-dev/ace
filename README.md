@@ -315,6 +315,46 @@ The inspector renders ACE's LUI output as bracketed attribute–value matrices. 
 - Click a boxed number to highlight shared values and list their explicit paths in ACE's serialization. Selecting a path opens it in the full view. Tags are local to one node's AVM.
 - Search by attribute, dotted path, type or tag such as `#18`. Full screen and font size controls are available for deep structures.
 
+## Parser memory during enumeration
+
+The slab allocator aligns a leaf DAG node at the next free pointer boundary.
+For unpacking, ACE counts the daughter alternatives that pass the frozen-edge
+and rule filters in each slot before allocating the decomposition array.
+Both passes use the same predicate and preserve the enumeration order.
+
+A local paired measurement used one GG image, sentence roots, one reading
+and the same 900 MiB limits for both builds. Of 247 distinct coordination
+controls, one stopped before chart construction and had no RAM reading.
+For the other 246, ACE reported a median of 13,664 KiB before and 13,013 KiB
+after the change. The sum of the per-input RAM readings fell by 4.38%.
+This measures parser allocations on these controls only. Both builds
+accepted the same 169 inputs and rejected the other 77.
+
+### Deferred binary edges
+
+In packed parsing, ordinary binary syntax rules still unify with their
+first daughter and run the cycle check and packing restrictor. ACE saves
+the quick-check vector and the information needed to replay that step,
+then releases the temporary feature graph. When a second daughter gets
+past the filters, ACE reconstructs the graph once and keeps it for later
+attempts. This trades extra unifications for less memory in the chart.
+Explicit hyperactive rules retain their own strategy. Lexical rules,
+generation, quick-check training, unpacked parsing and LUI are excluded.
+
+Use `--eager-active` to retain the intermediate graphs for comparison.
+In both modes the ranked parser waits until daughter instantiation to
+concatenate the surface strings of non-leaf hypotheses. Leaves supply
+their own strings. No score threshold or reading cap is added.
+
+Run `python3 apple-silicon/check_deferred.py /path/to/gg.dat` after
+building. This compares the reading counts and chart statistics with
+both settings across 20 GG examples in forward and reverse order. With
+the development GG image, the two orders together used 3,254,006 versus
+1,940,594 KiB at one reading and 3,275,410 versus 1,962,000 KiB at up to
+32 readings. These sums of ACE allocation counters do not measure peak
+process memory. Equal counts on these controls do not establish
+equivalence for other inputs or grammars.
+
 ## Optional GG chart diagnostics
 
 Run `bash apple-silicon/build.sh --diagnose` to build `build/ace-diagnose`.
@@ -328,11 +368,19 @@ beginning with `@G` before each ordinary reading count.
 * P gives start, end, active-in-the-chart passive edge count and up to 64 distinct HEAD types.
 * F gives start, split, end, observed conflict count for this split, rule, zero-based daughter, feature path and two unordered types.
 
-Only final daughter unifications of binary rules with a traceable path
-are sampled. Each split retains up to three different rules. The observer
+For F, only final daughter unifications of binary rules with a traceable
+path are sampled. Each split retains up to three different rules. The observer
 stores at most 32,768 splits, omits oversized strings and masks literal
-type values. Failed predictions, quick checks and unpacking are outside
-this trace. Paths are relative to the unified daughter. An observed type
+type values. Failed predictions and quick checks are outside this trace.
+
+The diagnostic build also samples up to 128 failed start symbol checks
+(`@R`, root name, path and two types) and 128 failed daughter unifications
+during reconstruction (`@U`, edge start and end, rule, zero-based argument,
+path and two types) per chart. Offsets are chart vertices. Neither report
+contains input tokens. A packed edge can be tested repeatedly. Aggregate
+by sentence before counting. In particular, failure at a root on one
+derivation leaves open the possibility of a later reconstruction failure
+on a different derivation. Paths are relative to the unified daughter. An observed type
 clash explains one rejected attempt. Successful parses can exhibit the
 same clash. Tracing adds work and may affect resource-limited outcomes.
 

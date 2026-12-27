@@ -87,6 +87,7 @@ unsigned long long unify_clock, unify_count;
 struct edge	*sentential = 0;
 
 extern int max_chart_megabytes;
+extern int eager_active, lui_mode, preexisting_lui_fd;
 //#define	MAX_CHUNKS	60000	// when to give up on a parse
 //#define	MAX_CHUNKS	6000	// when to give up on a parse
 //#define	MAX_CHUNKS	2560	// when to give up on a parse
@@ -346,6 +347,15 @@ int	build_edge(struct edge	*a, struct edge	*b, int	arg, struct dg	*dg, struct ed
 		else
 		{
 			// standard active
+			// For binary syntax, one rule and one completed daughter
+			// suffice to reconstruct this intermediate DAG. Keep the
+			// ordinary cycle check and packing restrictor before taking
+			// the quick-check vector. Only the copy is speculative.
+			const int defer = g_mode == PARSING && !eager_active &&
+				!force_noha && nneed == 2 && !a->rule->lexical &&
+				!inhibit_pack && !gen_qc && !lui_mode && preexisting_lui_fd == -1;
+			struct slab_state checkpoint;
+			if(defer)get_slabstate(&checkpoint);
 #ifdef	TIM
 			gettimeofday(&tv1, 0);
 #endif
@@ -364,7 +374,19 @@ int	build_edge(struct edge	*a, struct edge	*b, int	arg, struct dg	*dg, struct ed
 			nbase_finalize++;
 #endif
 			if(!u)return -1;	// cycles might happen, check for them.
-			qc = extract_qc_arg(u, a->rtl?(nneed-nhave-1):nhave);
+			if(defer)
+			{
+				// The vector contains type pointers only. Keep it off
+				// the slab while discarding the temporary DAG.
+				__qc_use_heap = 1;
+				hqc = extract_qc_arg(u, a->rtl?(nneed-nhave-1):nhave);
+				__qc_use_heap = 0;
+				set_slabstate(&checkpoint);
+				qc = copy_qc(hqc);
+				free(hqc);
+				u = NULL;
+			}
+			else qc = extract_qc_arg(u, a->rtl?(nneed-nhave-1):nhave);
 		}
 		e = slab_alloc(sizeof(struct edge));
 		bzero(e, sizeof(*e));
@@ -826,7 +848,10 @@ int	unify_and_build1(struct edge	*a, struct edge	*b, struct edge	**Eout, int	for
 	{
 		// hyperactive parsing: we don't save active edges' dg's until they're actually used
 		if(trace>1)printf("reconstructing hyperactive #%d [%d]\n", a->id, a->ha_use);
-		if(a->ha_use > 200 || !b->dg)
+		// For an ordinary deferred edge, commit the original first
+		// step once before any second-daughter unification. Explicit
+		// hyper-active-rules retain their original replay strategy.
+		if(!a->rule->hyper || a->ha_use > 200 || !b->dg)
 		{
 			if(recall_hyper(a))return 0;
 			rdg = a->dg;

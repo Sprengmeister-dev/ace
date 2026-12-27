@@ -32,3 +32,18 @@ The container build applies scratch.patch to its private copy of dag.c.
 Only compilation sets ACE_BUILD_SCRATCH. The temporary file backs the
 compiler's 1 MiB slabs and is closed automatically on exit. It is absent
 from the runtime image. The parser uses anonymous memory as usual.
+
+## First verified release
+
+- Cloud Build `3b7c8086-3d46-48f2-b5e0-51a67605f6ce`, GG 1335 working copy
+- Image `sha256:5518df8b92e1fd07b99df5a0217b181a14ae6a8206518e563f992e3e16bcaf9c`
+- Cloud Run `ace-explorer-00001-rvh`, Firebase release `1797719869882000`
+- Anonymous HTTPS checks and Chrome syntax-tree rendering passed.
+
+## GG 1336
+
+- ACE commit `e7d7a5f`, GG commit `2b38bf5`
+- Cloud Build `0725ba07-9340-4a26-b077-acdf4925f571`
+- Image `sha256:71f84ec5d5b7a0fa280a5abbe62bc7fb687bacbabea59fbff4b0b413288839dd`
+- Cloud Run `ace-explorer-00002-d4m`, same Firebase site
+- HTTPS, Chrome rendering and the semantic roles in “Das Warten der Kinder auf den Bus ist gut.” passed.

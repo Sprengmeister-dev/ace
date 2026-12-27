@@ -13,7 +13,7 @@ struct gg_event {
 };
 static struct gg_event events[GG_EVENTS];
 static int gg_index[GG_MAX][GG_MAX][GG_MAX];
-static int starts[GG_MAX], ends[GG_MAX], n_events, active, dropped;
+static int starts[GG_MAX], ends[GG_MAX], n_events, active, dropped, root_reports, unpack_reports;
 
 static void boundary(int *slot, int pos)
 {
@@ -27,7 +27,7 @@ void gg_start(struct lattice *lex)
         struct gg_event *e = &events[n];
         gg_index[e->i][e->j][e->k] = 0;
     }
-    n_events = dropped = 0;
+    n_events = dropped = root_reports = unpack_reports = 0;
     active = chart_size > 1 && chart_size <= GG_MAX;
     if (!active) return;
     for (int i=0; i<chart_size; i++) starts[i] = ends[i] = -1;
@@ -42,6 +42,44 @@ void gg_start(struct lattice *lex)
             boundary(&ends[b], t[e->lex->stemlen-1]->cto);
         }
     }
+}
+
+static int gg_witness(char *buf, size_t capacity)
+{
+    if (!ut1 || !ut2 || upathl<1 || upathl>1024) return 0;
+    char path[232] = "";
+    size_t len=0;
+    for (int x=0; x<upathl; x++) {
+        int size=snprintf(path+len,sizeof(path)-len,"%s%s", x ? "." : "",fnames[upath[x]]);
+        if (size<0 || size>=sizeof(path)-len) return 0;
+        len+=size;
+    }
+    // Do not send literal text values through the line-based protocol.
+    const char *t1=ut1->name, *t2=ut2->name;
+    if (*t1==34) t1="<string>";
+    if (*t2==34) t2="<string>";
+    if (strpbrk(t1,"\r\n\t") || strpbrk(t2,"\r\n\t")) return 0;
+    int size=snprintf(buf,capacity,"%s\t%s\t%s",path,t1,t2);
+    return size>0 && (size_t)size<capacity;
+}
+
+/* Chart and unpacking can probe a root more than once. These are
+ * witnesses of incompatibility, never counts of rejected readings. */
+void gg_root_clash(const char *root)
+{
+    char witness[420];
+    if (root_reports>=128 || !gg_witness(witness,sizeof(witness))) return;
+    fprintf(stderr,"@R\t%s\t%s\n",root,witness);
+    root_reports++;
+}
+
+void gg_unpack_clash(struct edge *e, int arg)
+{
+    char witness[420];
+    if (unpack_reports>=128 || !e->rule || !gg_witness(witness,sizeof(witness))) return;
+    fprintf(stderr,"@U\t%d\t%d\t%s\t%d\t%s\n",
+            e->from,e->to,e->rule->name,arg,witness);
+    unpack_reports++;
 }
 
 /* Last daughter only. Failures during filtering or unpacking do not
@@ -63,20 +101,10 @@ static void gg_clash(struct edge *a, struct edge *b, int arg)
     e->count++;
     if (e->used==GG_SAMPLES) return;
     for (int n=0; n<e->used; n++) if (e->rules[n]==a->rule->name) return;
-    char path[232] = "";
-    size_t len=0;
-    for (int x=0; x<upathl; x++) {
-        int size=snprintf(path+len,sizeof(path)-len,"%s%s", x ? "." : "",fnames[upath[x]]);
-        if (size<0 || size>=sizeof(path)-len) return;
-        len+=size;
-    }
-    // Do not send literal text values through the line-based protocol.
-    const char *t1=ut1->name, *t2=ut2->name;
-    if (*t1==34) t1="<string>";
-    if (*t2==34) t2="<string>";
-    if (strpbrk(t1,"\r\n\t") || strpbrk(t2,"\r\n\t")) return;
-    int size=snprintf(e->sample[e->used],sizeof(e->sample[0]),"%s\t%d\t%s\t%s\t%s",
-                      a->rule->name,arg,path,t1,t2);
+    char witness[420];
+    if (!gg_witness(witness,sizeof(witness))) return;
+    int size=snprintf(e->sample[e->used],sizeof(e->sample[0]),"%s\t%d\t%s",
+                      a->rule->name,arg,witness);
     if (size>0 && size<sizeof(e->sample[0])) e->rules[e->used++]=a->rule->name;
 }
 

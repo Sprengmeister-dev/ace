@@ -189,6 +189,12 @@ char	*is_root(struct dg	*dg)
 	    (instances[i].root_flag == FALLBACK_PARSE) == fallback)
 	{
 		res = unify_dg_tmp(dg, instances[i].dg, -1);
+#ifdef GG_DIAGNOSE
+        if(res && g_mode==PARSING) {
+            extern void gg_root_clash(const char *);
+            gg_root_clash(instances[i].name);
+        }
+#endif
 		forget_tmp();
 		if(!res)
 		{
