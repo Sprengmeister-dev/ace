@@ -146,11 +146,11 @@ function schoolModel(tree,m){
   }
   if(isPP(n)){
    const p=rels.find(r=>r.pos==='p');
-   if(p?.lemma==='seit')return 'time';
+   if(p?.lemma==='seit'||p?.name==='_lang_p_temp_rel')return 'time';
    if(has(n,/^als-contr-mod/))return 'role';
    if(rels.some(r=>/^clock_time/.test(r.name)&&r.ARG0===p?.ARG2))return 'time';
    if(has(n,/^(clocktime|time)-v-mod/))return 'time';
-   if(p?.lemma==='als'&&p.frame==='sel')return 'comparison';
+   if(p?.name==='_wie_p_compare_rel'||(p?.lemma==='als'&&p.frame==='sel'))return 'comparison';
    if(nodes.some(x=>x.label==='P-PRD'))return 'pred';
    if(p?.frame==='sel'){
     const verbs=m.rels.filter(v=>v.pos==='v'&&[v.ARG1,v.ARG2,v.ARG3,v.ARG4].some(x=>x&&(x===p.ARG2||x===p.ARG0)));

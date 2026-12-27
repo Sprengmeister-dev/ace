@@ -19,6 +19,7 @@ const passivePerfect='Wird der Mann von der Frau mit dem Fernglas gesehen worden
 const surprise='Nun sieh mal einer an!',exclaim='Guck mal an!',command='Sieh ihn an!',address='Hilf mir mal einer!';
 const pluperfect='Der Mann hatte die Frau gesehen.',pastArrival='Der Mann war gekommen.';
 const presentPerfect='Der Mann hat die Frau gesehen.',earlier='Ich glaube, dass er geschlafen hatte.';
+const like='Er schläft wie ein Kind.';
 const faster='Er lief schneller als der Mann.',taller='Er ist größer als du.',bare='Er lief schneller.';
 const colors='Er trinkt roten und sie trinkt weissen.',withNoun='Er trinkt roten Wein und sie trinkt weißen.';
 const result='Peter lief den Hund müde.',runner='Peter lief schneller.',nominal='Er kauft Neues.';
@@ -79,10 +80,21 @@ const moods={
  'Wenn er Zeit hätte, würde er kommen.':['subj2 would','subj2'],
  'Ich komme.':['present'],'Wir kommen.':['present'],'Er machte das.':['past']
 };
-const samples=[...examples,...Object.keys(moods),proverb,dinner,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const member='Einer der Männer schläft.';
+const march='Er kommt im März.',noon='Er kommt gegen Mittag.';
+const shopping='Er kauft fünf Kilo Kartoffeln.',shoes='Ein Paar Schuhe ist teuer.';
+const affiliations='Maria (ÖVP) liebt Peter (CDU).';
+const flight='Die Drohne fliegt bis zu 40 Kilometer weit.';
+const durations=['Er schläft zwei Stunden lang.','Eine Stunde lang schläft er.','Er arbeitet mehr als 45 Jahre lang.'];
+const measuredBridge='Die mehr als drei Meter breite Brücke steht.';
+const tallMan='Ein 60 Jahre alter Mann schläft.',heavy='Der Mann ist 70 Kilo schwer.';
+const temperature='Das Wasser ist 22 Grad warm.';
+const ages='Peter (34) liebt Maria (27).';
+const reports=['Peter: „Er schläft.“','„Er schläft“, so Peter.'];
+const samples=[...examples,march,noon,shopping,shoes,affiliations,temperature,flight,...durations,measuredBridge,tallMan,heavy,ages,...reports,member,...Object.keys(moods),proverb,dinner,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,like,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
- const out=execFileSync('build/ace',['-g','build/gg.dat','-T'],{
+ const out=execFileSync('build/ace',['-g',process.argv[2]||'build/gg.dat','-T'],{
   cwd:path.join(__dirname,'..'),encoding:'utf8',env:{...process.env,LC_ALL:'en_US.UTF-8'},
   input:samples.join('\n')+'\n',maxBuffer:12e6,stdio:['pipe','pipe','pipe']
  });
@@ -109,6 +121,93 @@ function checkDinner(label){
  assert.ok(map.cards[0].cols[2].proof.some(p=>p.name==='_sehr_a_rel'));
  assert.ok(map.ledger.some(n=>n.text.includes('sehr')&&n.text.endsWith('→  viel')));
 }
+function checkCalendar(label){
+ for(const [sent,phrase] of [[march,'im März'],[noon,'gegen Mittag']]){
+  const map=model(sent);
+  const nodes=map.cards[0].action.children.filter(n=>n.label===label);
+  assert.deepEqual(Array.from(nodes,n=>n.text),[phrase]);
+ }
+}
+function checkShopping(amount,content){
+ for(const [sent,label,text] of [[shopping,amount,'fünf Kilo'],[shoes,content,'Schuhe']]){
+  const map=model(sent);
+  const nodes=map.items.filter(n=>n.label===label);
+  assert.deepEqual(Array.from(nodes,n=>n.text),[text]);
+  assert.ok(nodes[0].proof.some(n=>n.name==='unspec_mod_rel'));
+ }
+}
+function checkAffiliations(label){
+ assert.ok(data.get(affiliations).length);
+ for(const m of data.get(affiliations)){
+  const columns=app.meaningMap(m).cards[0].cols;
+  for(const [person,party] of [['Maria','ÖVP'],['Peter','CDU']]){
+   const extras=columns.find(n=>n.text===person).children.filter(n=>n.label===label);
+   assert.deepEqual(Array.from(extras,n=>n.text),[party]);
+   assert.ok(extras[0].proof.some(r=>r.name==='appos_rel'));
+  }
+ }
+}
+function checkFlight(label){
+ const node=model(flight).cards[0].action.children.find(n=>n.label===label);
+ assert.equal(node?.text,'bis zu 40 Kilometer');
+ for(const name of ['measure_degree_rel','_kilometer_n_rel','_weit_a_rel','_bis+zu_a_bound_rel']){
+  assert.ok(node.proof.some(r=>r.name===name));
+ }
+}
+function checkDuration(label){
+ const expected=['zwei Stunden lang','Eine Stunde lang','mehr als 45 Jahre lang'];
+ durations.forEach((s,i)=>{
+  const node=model(s).cards[0].action.children.find(n=>n.label===label);
+  assert.equal(node?.text,expected[i]);
+  assert.ok(node.proof.some(r=>r.name==='_lang_p_temp_rel'));
+  if(i===2)assert.ok(node.proof.some(r=>r.name==='_mehr+als_a_rel'));
+ });
+}
+function checkExtent(age,weight){
+ const bridge=model(measuredBridge).cards[0].cols.find(n=>n.text==='Die mehr als drei Meter breite Brücke');
+ assert.ok(bridge);
+ const width=bridge.children.find(n=>n.text==='mehr als drei Meter');
+ assert.ok(width?.proof.some(r=>r.name==='_mehr+als_a_rel'));
+ const man=model(tallMan).cards[0].cols.find(n=>n.text==='Ein 60 Jahre alter Mann');
+ assert.ok(man);
+ const years=man.children.find(n=>n.label===age);
+ assert.equal(years?.text,'60 Jahre');
+ assert.ok(years.proof.some(r=>r.name==='_alt_a_rel'));
+ const value=model(heavy).cards[0].action.children.find(n=>n.label===weight);
+ assert.equal(value?.text,'70 Kilo');
+ assert.ok(value.proof.some(r=>r.name==='_schwer_a_rel'));
+}
+function checkTemperature(label){
+ const value=model(temperature).cards[0].action.children.find(n=>n.label===label);
+ assert.equal(value?.text,'22 Grad');
+ for(const name of ['measure_degree_rel','_grad_n_rel','card_rel','_warm_a_rel']){
+  assert.ok(value.proof.some(r=>r.name===name));
+ }
+}
+function checkAges(label){
+ const columns=model(ages).cards[0].cols;
+ for(const [person,years] of [['Peter','34'],['Maria','27']]){
+  const agesForPerson=columns.find(n=>n.text===person).children.filter(n=>n.label===label);
+  assert.deepEqual(Array.from(agesForPerson,n=>n.text),[years]);
+ }
+}
+function checkReports(source,implicit){
+ for(const s of reports){
+  const cards=model(s).cards,report=cards.find(c=>c.v.name==='udef_communicat_rel');
+  assert.equal(report.action.label,implicit);
+  assert.equal(report.cols.find(n=>n.label===source).text,'Peter');
+  assert.ok(report.cols.some(n=>n.destinations?.some(d=>d.v?.lemma==='schlafen')));
+ }
+}
+checkReports('Quelle','Mitverstanden');
+checkCalendar('Wann?');
+checkShopping('Menge','Wovon?');
+checkAffiliations('Zusatz');
+checkTemperature('Temperatur');
+checkFlight('Strecke');
+checkDuration('Wie lange?');
+checkExtent('Alter','Gewicht');
+checkAges('Klammerangabe');
 checkDinner('Wann?');
 function checkState(label){
  const m=data.get(proverb)[0],map=model(proverb);
@@ -175,6 +274,7 @@ checkRequested(whereYesterday,['Ort']);
 checkRequested(both,['Zeitpunkt','Ort']);
 assert.match(model(appointment).heading,/Zeitpunkt/);
 const comparison=(s,label)=>model(s).cards[0].action.children.filter(n=>n.label===label);
+assert.equal(comparison(like,'Vergleich')[0].text,'wie ein Kind');
 assert.equal(comparison(faster,'Vergleich').length,1);
 assert.equal(comparison(faster,'Vergleich')[0].text,'schneller als der Mann');
 assert.ok(comparison(faster,'Vergleich')[0].proof.some(r=>r.name==='comp_rel'));
@@ -212,6 +312,9 @@ function checkAsking(en){
 }
 checkAsking(false);
 function checkSilentHeads(en){
+ const subject=model(member).cards[0].cols[0];
+ assert.equal(subject.text,'Einer');
+ assert.ok(subject.children.some(c=>c.label===(en?'Which group?':'Aus welcher Gruppe?')&&c.text==='der Männer'));
  const number=[];
  for(const reading of data.get(mixed)){
   const {cards}=app.meaningMap(reading);
@@ -424,10 +527,20 @@ assert.equal(app.meaningMap(strange).heading,'Bedeutung und Bezüge');
 
 vm.runInContext("language='en'",app);
 checkState('What stays the same?');
+checkReports('Source','Understood');
+checkCalendar('When?');
+checkShopping('Amount','Of what?');
+checkAffiliations('Additional detail');
+checkTemperature('Temperature');
+checkFlight('Distance');
+checkDuration('How long?');
+checkExtent('Age','Weight');
+checkAges('Parenthetical number');
 checkDinner('When?');
 assert.equal(model(judge).cards[0].cols[2].label,'Perspective');
 checkAsking(true);
 checkSilentHeads(true);
+assert.equal(comparison(like,'Comparison')[0].text,'wie ein Kind');
 assert.equal(comparison(faster,'Comparison')[0].text,'schneller als der Mann');
 assert.equal(model(surprise).force,'Surprise');
 assert.equal(model(command).force,'Command');

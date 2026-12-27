@@ -263,6 +263,9 @@ int	reduce_lexical_lattice(struct lattice	*lat, struct lattice	*toklat)
 
 	if(g_profiling)stop_profiler(redprof, lat->nedges);
 
+#ifdef GG_LEXICAL_AUDIT
+    int gap = 0;
+#endif
 	// check that lexemes cover the whole span;
 	// if not we have no chance of building a spanning analysis.
 	for(i=0;i<length;i++)
@@ -285,8 +288,15 @@ int	reduce_lexical_lattice(struct lattice	*lat, struct lattice	*toklat)
 				fprintf(stderr, "NOTE: lexemes do not span position %d `%s'!\n", i, word?:"?");
 				itsdb_error("post-reduction lexical gap");
 			}
+#ifdef GG_LEXICAL_AUDIT
+            // Record every uncovered position, even after the first gap.
+            gap = 1;
+#else
 			return -1;
+#endif
 		}
-
+#ifdef GG_LEXICAL_AUDIT
+    if(gap) return -1;
+#endif
 	return 0;
 }

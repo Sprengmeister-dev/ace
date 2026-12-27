@@ -138,6 +138,24 @@ char	*mbsdowncase(char	*mbsin)
 	return mbsout;
 }
 
+// The lexicon index already uses wcscasecmp on the first token.
+// For subsequent tokens the lattice supplies a lower-case form even
+// when the orthographic case was uppercase. Retain the fast ASCII path.
+// Case licensing itself stays in the grammar's token constraints.
+static int mwe_stem_matches(const char *stem, const char *form)
+{
+    if (!strcasecmp(stem, form)) return 1;
+    const unsigned char *p = (const unsigned char *)stem;
+    while (*p && *p < 128) ++p;
+    if (!*p) return 0;
+
+    wchar_t lhs[1024], rhs[1024];
+    size_t n = mbstowcs(lhs, stem, 1024);
+    if (n >= 1024) return 0;
+    n = mbstowcs(rhs, form, 1024);
+    return n < 1024 && !wcscasecmp(lhs, rhs);
+}
+
 int	lexical_lookup(struct lattice	*tc, void	(*edge_handler)(struct edge	*e, struct token	**tokens))
 {
 	int				i, j, k;
@@ -221,7 +239,7 @@ int	lexical_lookup(struct lattice	*tc, void	(*edge_handler)(struct edge	*e, stru
 						// the inner positions in MWEs can't have any orules
 						char	stemcmp[1024];
 						snprintf(stemcmp, 1023, "\"%s\"", tok->string);
-						if(strcasecmp(lex->stem[pos]->name, stemcmp))return 0;
+						if(!mwe_stem_matches(lex->stem[pos]->name, stemcmp))return 0;
 					}
 					for(i=0;i<mwe_lat_e->to->nfollowers;i++)
 						nles += mwe_lex_handler(lex, mwe_lat_e->to->followers[i], pos+1);
@@ -240,7 +258,7 @@ int	lexical_lookup(struct lattice	*tc, void	(*edge_handler)(struct edge	*e, stru
 						struct ochart_edge	*e2 = tok->oc->edges[i];
 						char	stemcmp[1024];
 						snprintf(stemcmp, 1023, "\"%s\"", e2->form);
-						if(strcasecmp(lex->stem[pos]->name, stemcmp))continue;
+						if(!mwe_stem_matches(lex->stem[pos]->name, stemcmp))continue;
 						if(is_type_only_oedge(e2, or_suffix))
 						{
 							// yes, 'e2' represents a plausible analysis of
@@ -259,7 +277,7 @@ int	lexical_lookup(struct lattice	*tc, void	(*edge_handler)(struct edge	*e, stru
 						struct ochart_edge	*e2 = tok->oc->edges[i];
 						char	stemcmp[1024];
 						snprintf(stemcmp, 1023, "\"%s\"", e2->form);
-						if(strcasecmp(lex->stem[pos]->name, stemcmp))continue;
+						if(!mwe_stem_matches(lex->stem[pos]->name, stemcmp))continue;
 						if(is_type_only_oedge(e2, or_suffix))
 						{
 							// yes, 'e2' represents a plausible analysis of

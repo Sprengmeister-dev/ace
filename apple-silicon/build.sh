@@ -20,6 +20,12 @@ out=ace
 if [[ ${1:-} == --diagnose ]]; then
     flags="$flags -DGG_DIAGNOSE"
     out=ace-diagnose
+elif [[ ${1:-} == --lexical-audit ]]; then
+    flags="$flags -DGG_LEXICAL_AUDIT"
+    out=ace-lexical-audit
+elif [[ ${1:-} == --lexical-profile ]]; then
+    flags="$flags -DGG_LEXICAL_AUDIT -DGG_LEXICAL_PROFILE"
+    out=ace-lexical-profile
 elif [[ ${1:-} == --profile ]]; then
     python3 apple-silicon/instrument.py "$work/src"
     flags="$flags -DTIM_IN"

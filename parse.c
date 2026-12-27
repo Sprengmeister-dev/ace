@@ -17,6 +17,9 @@
 #include	"timer.h"
 #include	"profiler.h"
 #include	"timeout.h"
+#ifdef GG_LEXICAL_PROFILE
+#include "gg-lexical-profile.h"
+#endif
 
 double	ubertagging_threshold = 0.0001;
 int		give_up_threshold = 70;
@@ -574,6 +577,13 @@ int parse_with_token_chart(struct lattice	*token_chart, clock_t	start)
 		return -2;
 	}
 
+#if defined(GG_LEXICAL_AUDIT) && !defined(GG_LEXICAL_PROFILE)
+    // Report only success at the same reduction gate that issues lexical
+    // gap diagnostics. Do not claim a syntactic analysis.
+    stop_timer(chart_setup_timer, 1);
+    fprintf(stderr, "@L\tcovered\n");
+    return 0;
+#endif
 	if(reduce_chart_before_lexical_parsing)
 		lexical_parse_lattice(lexical_chart);
 
@@ -593,6 +603,12 @@ extern int	enable_ubertagging;
 	if(the_ubertagger && enable_ubertagging)
 		ubertag_lattice(the_ubertagger, lexical_chart, log(ubertagging_threshold));
 
+#ifdef GG_LEXICAL_PROFILE
+    gg_lexical_profile(lexical_chart);
+    stop_timer(chart_setup_timer, 1);
+    fprintf(stderr, "@L\tprofile\n");
+    return 0;
+#endif
 	if(g_profiling)start_and_alloc_profiler(&chart_parsing_profiler, "chart parsing", parse_profiler, ubertagging_profiler);
 
 	// XXX far-fetched experiment...
@@ -836,6 +852,9 @@ finished:
 int parse_line(char	*line)
 {
 	int res = parse_line1(line);
+#ifdef GG_LEXICAL_AUDIT
+    fprintf(stderr, "@L\tend\n");
+#endif
 	if(!inhibit_results)printf("\n\n");
 	fflush(stdout);
 	return res;

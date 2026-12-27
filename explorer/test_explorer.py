@@ -1,4 +1,4 @@
-"""Integration tests with a locally built ACE and the German GG 1336 image."""
+"""Integration tests with a locally built ACE and the German GG 1337 image."""
 import re
 import unittest
 from server import HERE, parse
@@ -13,6 +13,18 @@ def nodes(tree):
 
 
 class ExplorerTest(unittest.TestCase):
+    def test_shared_word(self):
+        text = 'Der Strom- und Wasserverbrauch ist hoch.'
+        for spelling in ['DE', 'CH']:
+            rows = parse(text, spelling=spelling, sentences_only=True)['analyses']
+            self.assertTrue(rows)
+            for row in rows:
+                leaves = [n for n in nodes(row['tree']) if 'word' in n]
+                self.assertEqual([n['word'] for n in leaves],
+                                 ['Der', 'Strom-', 'und', 'Wasser', 'verbrauch', 'ist', 'hoch.'])
+                self.assertEqual(leaves[3]['span'], '<15:21>')
+                self.assertEqual(leaves[4]['span'], '<21:30>')
+
     def test_embedded_gapping(self):
         for spelling in ('DE', 'CH'):
             for conjunction in ('daß', 'dass'):

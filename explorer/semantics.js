@@ -436,7 +436,7 @@ function semanticGraph(m){
  const verbIds=new Set(rels.filter(r=>r.pos==='v').map(r=>r.ARG0));
  const open=new Set(rels.filter(r=>r.name==='wh_q_rel').map(r=>r.ARG0));
  const measured=new Set(rels.filter(r=>r.name==='measure_rel'&&open.has(r.ARG2)).map(r=>r.ARG1));
- const events=rels.filter(r=>r.pos==='v'||(!(verbIds.has(r.ARG1)&&(open.has(r.ARG2)||measured.has(r.ARG0)))&&(
+ const events=rels.filter(r=>r.pos==='v'||(r.name==='udef_communicat_rel'&&r.ARG2)||(!(verbIds.has(r.ARG1)&&(open.has(r.ARG2)||measured.has(r.ARG0)))&&(
    r.name==='unspec_loc_rel'||
    // A copula with a predicative PP can leave only the preposition
    // carrying the finite event (e.g. „Er wäre in Berlin.“).
@@ -558,7 +558,7 @@ function meaningHeading(m,cards,items,tag,attr,questions){
 function meaningMap(m,{withLedger=true}={}){
  const {rels,scope,index,props,chars}=m;
  const {neg,coord,tag,events,resolve,main,roots}=semanticGraph(m);
- const at=id=>id&&(rels.find(r=>r.ARG0===id&&(r.pos==='n'||coord(r)||/^(named|abstr_nom|person|place|thing|time)_rel$/.test(r.name)))||
+ const at=id=>id&&(rels.find(r=>r.ARG0===id&&(r.pos==='n'||coord(r)||/^(named|abstr_nom|person|place|thing|time|mofy|dofw|clock_time|clock_time_hour_minute)_rel$/.test(r.name)))||
               rels.find(r=>r.ARG0===id&&r.pos!=='q'&&r.word));
  const clean=s=>s.replace(/^[(]+|[),.;:!?…]+$/gu,'').trim();
  const span=(a,b)=>clean(chars.slice(a,b).join(''));
@@ -580,6 +580,18 @@ function meaningMap(m,{withLedger=true}={}){
   const degree=rels.find(r=>r.name==='_sehr_a_rel'&&r.ARG1===amount.ARG0&&r.LBL===amount.LBL);
   if(degree)amounts.set(amount.ARG1,[degree,amount]);
  }
+ // A bound can outscope the cardinal. Follow its qeq instead of
+ // reading every adjacent preposition as a quantity operator.
+ const countWords=unit=>{
+  const words=[];
+  for(const c of rels){
+   if(c.name!=='card_rel'||c.ARG1!==unit.ARG0)continue;
+   if(c.LBL===unit.LBL){words.push(c);continue;}
+   const bound=rels.find(b=>b.pos==='a'&&b.LBL===unit.LBL&&scope.get(b.ARG1)===c.LBL);
+   if(bound)words.push(bound,c);
+  }
+  return words;
+ };
  const entity=(r,seen=new Set())=>{
   if(coord(r)){
    if(seen.has(r))return '';
@@ -601,8 +613,14 @@ function meaningMap(m,{withLedger=true}={}){
   const head=property||r;
   let a=head.a;
   const degree=amounts.get(r.ARG0)?.[0];
+  // Include the complete attributive AP. Follow the degree relation,
+  // so an unrelated duration cannot be absorbed into the noun phrase.
+  const properties=rels.filter(x=>x.pos==='a'&&x.ARG1===r.ARG0&&x.LBL===r.LBL);
+  const measured=rels.filter(m=>m.name==='measure_degree_rel'&&
+   properties.some(p=>p.ARG0===m.ARG1&&p.LBL===m.LBL)).map(m=>at(m.ARG2)).filter(Boolean);
+  const quantity=new Set([...countWords(r),...measured,...measured.flatMap(countWords)]);
   const parts=rels.filter(x=>x.a>=0&&x.a<a&&(x===degree||(x.pos==='q'&&x.ARG0===r.ARG0)||
-    (x.pos==='a'&&x.ARG1===r.ARG0&&x.LBL===r.LBL))).sort((x,y)=>y.a-x.a);
+    properties.includes(x)||quantity.has(x)||measured.some(u=>x.pos==='q'&&x.ARG0===u.ARG0))).sort((x,y)=>y.a-x.a);
   for(const p of parts)if(p.b<=a&&!chars.slice(p.b,a).join('').trim()&&!/[,;]$/.test(p.word))a=p.a;
   return a>=0?span(a,head.b):sentencePart(head);
  };
@@ -641,6 +659,7 @@ function meaningMap(m,{withLedger=true}={}){
  const recovered=v=>pairs.get(v)?.copy&&pairs.get(v).left!==v;
  const shared=v=>pairs.get(v)?.sharedTail;
  const eventName=r=>{
+  if(r.name==='udef_communicat_rel'&&r.ARG2)return L('äußert sich','speaks');
   if(shared(r))return sentencePart(pairs.get(r).left);
   if(recovered(r))return senseGlosses.get(r.name)?.lemma||r.lemma.split('-')[0].replaceAll('+','');
   const part=particle(r);
@@ -663,6 +682,7 @@ function meaningMap(m,{withLedger=true}={}){
  const cases={n:actor,a:L('Wen oder was?','Whom or what?'),d:L('Wem?','To whom?'),g:L('Wessen?','Whose?')};
  const passiveOf=v=>rels.find(r=>r.name==='parg_d_rel'&&r.ARG1===v.ARG0);
  const roleLabel=(v,n)=>{
+  if(v.name==='udef_communicat_rel'&&n===1)return L('Quelle','Source');
   // The two accusatives of fragen have different roles even when
   // extraction, scrambling or passive changes their surface order.
   if(v.lemma==='fragen'&&v.pos==='v'){
@@ -790,6 +810,11 @@ function meaningMap(m,{withLedger=true}={}){
    gloss?L('„'+lemma+'“ bedeutet hier „'+gloss.gloss()+'“.','Here “'+lemma+'” means “'+gloss.gloss()+'”.'):
    L('Das Verb '+quote(name)+' verbindet die Beteiligten. Seine Grundform ist '+quote(lemma)+'.',
      'The verb '+quote(name)+' connects the participants. Its dictionary form is '+quote(lemma)+'.'),requested?.proof||[v,particle(v)],v.ARG0);
+  if(v.name==='udef_communicat_rel'&&v.ARG2){
+   action.label=L('Mitverstanden','Understood');
+   action.tip=L('Die Quellenangabe ordnet das Zitat einer Person oder Institution zu. Ein Redeverb ist mitgemeint.',
+     'The attribution links the quotation to a person or institution. A reporting verb is implicit.');
+  }
   if(shared(v)||recovered(v)){
    const parallel=pairs.get(v);
    action.label=shared(v)?L('Gemeinsames Verb','Shared verb'):L('Mitverstanden','Understood');
@@ -867,12 +892,18 @@ function meaningMap(m,{withLedger=true}={}){
   previous=pending.size;
   for(const r of pending){
    const object=at(r.ARG2),anchor=anchorFor(r.ARG1,r);
-   if(!anchor||!object||object.a<r.b)continue;
+   const duration=r.name==='_lang_p_temp_rel';
+   if(!anchor||!object||(duration?object.b>r.a:object.a<r.b))continue;
    pending.delete(r);
    const {node:target,ref:host,text:hostText}=anchor,isEvent=target.kind==='event';
-   const text=coord(object)?sentencePart(r)+' '+entity(object):span(r.a,object.b);
+   const text=duration?entity(object)+' '+sentencePart(r):
+     coord(object)?sentencePart(r)+' '+entity(object):span(r.a,object.b);
    const freeNach=isEvent&&r.lemma==='nach'&&['fragen','fragen-nach'].includes(host.lemma);
-   const label=freeNach?L('Freie Angabe','Optional modifier'):r.frame.startsWith('loc')?L('Wo?','Where?'):r.frame.startsWith('dir')?L('Wohin?','Where to?'):
+   const calendar=/^(?:mofy|dofw|clock_time(?:_hour_minute)?)_rel$/.test(object.name)||
+     /^(?:frühling|sommer|herbst|winter)$/iu.test(object.lemma);
+   const temporal=['temp','time'].includes(r.frame)||(calendar&&/^(?:in|an|um|bis|seit|ab|vor|nach|von|gegen)$/.test(r.lemma));
+   const standard=r.name==='_wie_p_compare_rel';
+   const label=duration?L('Wie lange?','How long?'):standard?L('Vergleich','Comparison'):temporal?L('Wann?','When?'):freeNach?L('Freie Angabe','Optional modifier'):r.frame.startsWith('loc')?L('Wo?','Where?'):r.frame.startsWith('dir')?L('Wohin?','Where to?'):
      isEvent?L('Zum Vorgang','About the event'):L('Zur Wortgruppe','About the noun');
    const inline=host.b<=r.a&&!chars.slice(host.b,r.a).join('').trim();
    let tip=isEvent?L('Die Angabe beschreibt den Vorgang '+quote(hostText)+' näher.',
@@ -880,6 +911,10 @@ function meaningMap(m,{withLedger=true}={}){
      L('Die Angabe beschreibt '+quote(hostText)+' näher.', 'The phrase describes '+quote(hostText)+'.');
    if(!isEvent&&inline)tip+=L(' Zusammen bilden sie die Gruppe '+quote(hostText+' '+text)+'.',
                                ' Together they form the phrase '+quote(hostText+' '+text)+'.');
+   if(duration)tip=L(quote(text)+' gibt an, wie lange der Vorgang oder Zustand dauert.',
+     quote(text)+' gives the duration of the event or state.');
+   if(standard)tip=L(quote(text)+' nennt den Vergleichsmaßstab für '+quote(hostText)+'.',
+     quote(text)+' gives the standard of comparison for '+quote(hostText)+'.');
    if(freeNach)tip=L(quote(text)+' beschreibt hier die Umstände des Fragens. Das kann etwa eine zeitliche Abfolge sein. Welche gemeint ist, ergibt sich erst aus dem Kontext.',
     quote(text)+' describes the circumstances of asking. It could indicate a sequence in time. The context determines the intended sense.');
    if(isEvent&&r.lemma==='mit'){
@@ -900,7 +935,7 @@ function meaningMap(m,{withLedger=true}={}){
      }
     }
    }
-   const node=item('extra',label,text,tip,[r,host,object],r.ARG1);
+   const node=item('extra',label,text,tip,duration?[r,host,object,...countWords(object)]:[r,host,object],r.ARG1);
    node.attachment={key:[r.a,r.b,r.name].join('/'),target:hostText,anchor:host.a};
    target.children.push(node);
    anchors.push({node,ref:object,text:entity(object),id:r.ARG2});
@@ -928,6 +963,47 @@ function meaningMap(m,{withLedger=true}={}){
  }
  for(const r of rels){
   if(compared.has(r))continue;
+  if(r.name==='appos_rel'){
+   const anchor=anchorFor(r.ARG1,r),other=at(r.ARG2);
+   if(anchor&&other&&other!==anchor.ref){
+    const text=entity(other);
+    const tip=other.word.startsWith('(')?
+     L('Die Angabe zu '+quote(anchor.text)+' kann etwa eine Kurzform oder eine Zugehörigkeit ausdrücken.',
+       'This detail about '+quote(anchor.text)+' can give a short form or an affiliation.'):
+     L('Dieser Zusatz beschreibt '+quote(anchor.text)+' genauer.',
+       'This phrase gives more information about '+quote(anchor.text)+'.');
+    const node=item('extra',L('Zusatz','Additional detail'),text,tip,[r,other,anchor.ref],r.ARG2);
+    anchor.node.children.push(node);
+    anchors.push({node,ref:other,text,id:r.ARG2});
+   }
+   continue;
+  }
+  if(r.name==='measure_degree_rel'){
+   const property=rels.find(p=>p.pos==='a'&&p.ARG0===r.ARG1&&p.LBL===r.LBL),unit=at(r.ARG2);
+   const anchor=anchorFor(r.ARG1,r)||(property&&anchorFor(property.ARG1,property));
+   if(anchor&&unit&&property){
+    const numbers=countWords(unit);
+    const axis=({weit:L('Strecke','Distance'),hoch:L('Höhe','Height'),tief:L('Tiefe','Depth')})[property.lemma];
+    const label=axis|| (unit.name.startsWith('_grad')?L('Temperatur','Temperature'):
+     property.lemma==='alt'?L('Alter','Age'):property.lemma==='schwer'?L('Gewicht','Weight'):
+     /^(jahr|monat|woche|tag|stunde|minute|sekunde)$/.test(unit.lemma)?L('Dauer','Duration'):
+     L('Maß','Measurement'));
+    anchor.node.children.push(item('extra',label,entity(unit),
+     L('Der Messwert gibt an, was '+quote(sentencePart(property))+' hier genau bedeutet.',
+       'The measurement specifies the degree expressed by '+quote(sentencePart(property))+'.'),
+     [r,unit,...numbers,property,anchor.ref],r.ARG2));
+   }
+   continue;
+  }
+  if(r.name==='parenthetic_number_rel'){
+   const anchor=anchorFor(r.ARG1,r),value=r.CARG?.replace(/^"|"$/g,'');
+   if(anchor&&value){
+    anchor.node.children.push(item('extra',L('Klammerangabe','Parenthetical number'),value,
+     L('Die Zahl bezieht sich auf '+quote(anchor.text)+'. Sie kann das Alter angeben oder etwa im Sport ein Ergebnis.',
+       'The number refers to '+quote(anchor.text)+'. It can indicate age or, in sports, a result.'),[r,anchor.ref],r.ARG1));
+   }
+   continue;
+  }
   const value=questions.get(r);
   if(value&&!events.includes(r)){
    const scale=value.scale;
@@ -948,11 +1024,38 @@ function meaningMap(m,{withLedger=true}={}){
    const anchor=anchorFor(r.ARG1,r),part=at(r.ARG2);
    const day=part?.pos==='n'&&rels.find(d=>d.pos==='a'&&d.ARG1===part.ARG0&&d.LBL===part.LBL&&
     ['vorgestern','gestern','heute','morgen','übermorgen'].includes(d.lemma));
+   // The generic modifier relation is also used for dates. Require
+   // two overt nominal anchors, the content label and a measure cue.
+   const content=at(r.ARG1);
+   if(!day&&part?.pos==='n'&&content?.pos==='n'&&part.a>=0&&part.b<=content.a&&
+      content.LBL===r.LBL&&part.ARG0!==content.ARG0){
+    const cues=rels.filter(n=>n.name==='card_rel'&&n.ARG1===part.ARG0&&n.LBL===part.LBL);
+    const det=rels.find(n=>n.pos==='q'&&n.ARG0===part.ARG0&&n.word);
+    if(cues.length||/^(?:million|milliarde|billion|paar|stück|liter|gramm|kilo|kilogramm|tasse|glas-thing|flasche|tonne)$/iu.test(part.lemma)){
+     const size=entity(part),what=entity(content),unit=anchorFor(r.ARG2,r);
+     const tip=L(quote(size)+' gibt die Menge von '+quote(what)+' an.',
+                 quote(size)+' indicates the quantity of '+quote(what)+'.');
+     const proof=[r,content,part,det,...cues];
+     if(anchor)anchor.node.children.push(item('extra',L('Menge','Amount'),size,tip,proof,r.ARG2));
+     else if(unit)unit.node.children.push(item('extra',L('Wovon?','Of what?'),what,tip,proof,r.ARG1));
+    }
+   }
    if(anchor&&day){
     const text=entity(part);
     anchor.node.children.push(item('extra',L('Wann?','When?'),text,
      L(quote(text)+' gibt an, wann der Vorgang stattfindet.',quote(text)+' specifies when the event takes place.'),
      [r,day,part,anchor.ref],r.ARG1));
+   }
+  }
+  if(r.name==='member_of_rel'){
+   const anchor=anchorFor(r.ARG1,r),group=at(r.ARG2);
+   if(anchor&&group){
+    const text=entity(group);
+    const tip=L('Auf welche Gruppe bezieht sich '+quote(anchor.text)+'? Der Genitiv '+quote(text)+' nennt diese Gruppe.',
+     'Which group does '+quote(anchor.text)+' refer to? The genitive '+quote(text)+' identifies that group.');
+    const node=item('extra',L('Aus welcher Gruppe?','Which group?'),text,tip,[r,group,anchor.ref],r.ARG1);
+    anchor.node.children.push(node);
+    anchors.push({node,ref:group,text,id:r.ARG2});
    }
   }
   if(r.name==='poss_rel'){
@@ -1137,13 +1240,16 @@ function meaningMap(m,{withLedger=true}={}){
   a:L('Eigenschaft oder Angabe','Property or modifier'),p:L('Bezug','Link'),x:L('Satzverbindung','Clause link')};
  const special={
   compound_rel:L('Wortbildung','Compound'),
-  named_rel:L('Name','Name'),poss_rel:L('Zugehörigkeit','Possession'),subord_rel:L('Unterordnung','Subordination'),
+  named_rel:L('Name','Name'),poss_rel:L('Zugehörigkeit','Possession'),member_of_rel:L('Mitglied einer Gruppe','Member of a group'),subord_rel:L('Unterordnung','Subordination'),
   topic_d_rel:L('Thema','Topic'),focus_d_rel:L('Hervorhebung','Focus'),
   'topic-or-focus_d_rel':L('Thema oder Hervorhebung','Topic or focus'),
   parg_d_rel:L('Beteiligte Rolle','Participant role'),abstr_nom_rel:L('Indirekter Bezug','Abstract referent'),
   person_rel:L('Person','Person'),place_rel:L('Ort','Place'),time_rel:L('Zeitpunkt','Time'),
   parenthesis_rel:L('Einschub','Aside'),title_rel:L('Titel','Title'),
   'v1-parenthesis_rel':L('Begleitsatz','Reporting clause'),udef_communicat_rel:L('Quelle','Source'),
+  mofy_rel:L('Monat','Month'),dofw_rel:L('Wochentag','Day of the week'),
+  appos_rel:L('Zusatz','Additional detail'),measure_degree_rel:L('Messwert','Measurement'),clock_time_rel:L('Uhrzeit','Time of day'),
+  clock_time_hour_minute_rel:L('Uhrzeit','Time of day'),card_rel:L('Zahl','Number'),
   comp_rel:L('Vergleich','Comparison'),_als_p_sel_rel:L('Vergleichsmaßstab','Standard of comparison'),
   'q-tag':L('Rückfrage','Tag question')
  };

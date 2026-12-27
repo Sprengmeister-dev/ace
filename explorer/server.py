@@ -59,6 +59,24 @@ def sexpr(text):
     return stack[0][0]
 
 
+def split_compound_span(modifier, head):
+    """ACE gives both arcs of a split word the original source span."""
+    while len(head['children']) == 1:
+        head = head['children'][0]
+    span = re.fullmatch(r'<(\d+):(\d+)>', modifier.get('span', ''))
+    if not span or head.get('span') != span[0] or head.get('word') != modifier.get('word'):
+        return
+    word = modifier['word']
+    stem = modifier.get('form', '').removesuffix('-').casefold()
+    # Swiss ss and ß can have different character lengths.
+    for cut in range(1, len(word)):
+        if word[:cut].casefold() == stem:
+            boundary = int(span[1]) + cut
+            modifier.update(word=word[:cut], span=f'<{span[1]}:{boundary}>')
+            head.update(word=word[cut:], span=f'<{boundary}:{span[2]}>')
+            return
+
+
 def tree(d, labels, sentence):
     eid, rule, score, start, end, *children = d
     node = dict(id=int(eid), rule=rule, score=float(score), start=int(start),
@@ -77,6 +95,8 @@ def tree(d, labels, sentence):
         node.update(word=word, form=tokens[0], avm=tokens[2::2])
     else:
         node['children'] = [tree(c, l, sentence) for c, l in zip(children, labels[1:])]
+        if rule.lower() == 'shared-compound' and len(children) == 4:
+            split_compound_span(*node['children'][2:])
     return node
 
 
