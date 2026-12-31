@@ -1015,18 +1015,33 @@ function meaningMap(m,{withLedger=true}={}){
  // Follow the degree and the selected marker to the same standard.
  // An independent role phrase or temporal clause also uses “als”.
  const compared=new Set();
- for(const degree of rels.filter(r=>r.name==='comp_rel'&&r.ARG2)){
-  const quality=at(degree.ARG1),standard=at(degree.ARG2);
+ for(const degree of rels.filter(r=>['comp_rel','_mehr_a_rel','_weniger_a_rel'].includes(r.name)&&r.ARG2)){
+  const amount=degree.name!=='comp_rel',quality=amount?degree:at(degree.ARG1);
+  const standard=at(degree.ARG2)||rels.find(r=>r.name==='comparison_event_rel'&&r.ARG0===degree.ARG2);
   const marker=rels.find(r=>r.name==='_als_p_sel_rel'&&r.ARG1===degree.ARG0&&r.ARG2===degree.ARG2);
   if(!marker||!quality||!standard)continue;
   const predicative=events.includes(quality);
   const anchor=anchorFor(predicative?quality.ARG0:quality.ARG1,quality);
   if(!anchor)continue;
-  const target=entity(standard);
-  const text=[predicative?'':sentencePart(quality),sentencePart(marker),target].filter(Boolean).join(' ');
+  const proof=[quality,degree,marker,standard];
+  let target;
+  if(standard.name==='comparison_event_rel'){
+   // A time or PP modifies the implicit situation. A participle
+   // instead takes its label as the content of an expectation.
+   const modifier=rels.find(r=>(r.word||r.name==='unspec_temp_rel')&&r.ARG1===standard.ARG0&&r.LBL===standard.LBL);
+   const attitude=rels.find(r=>r.pos==='v'&&r.ARG2===standard.LBL&&r.LBL===degree.LBL);
+   const source=modifier||attitude;
+   if(!source)continue;
+   const object=modifier&&modifier.ARG2&&at(modifier.ARG2);
+   target=object&&!source.word?entity(object):
+    object&&object.b>=source.b?span(source.a,object.b):sentencePart(source);
+   proof.push(source,object);
+   compared.add(source);
+  }else target=entity(standard);
+  const text=[predicative?'':sentencePart(quality),marker.word?sentencePart(marker):'als',target].filter(Boolean).join(' ');
   const tip=L('Der Maßstab für '+quote(sentencePart(quality))+' ist hier '+quote(target)+'.',
     'The standard for '+quote(sentencePart(quality))+' is '+quote(target)+'.');
-  const node=item('extra',L('Vergleich','Comparison'),text,tip,[quality,degree,marker,standard],degree.ARG0);
+  const node=item('extra',L('Vergleich','Comparison'),text,tip,proof,degree.ARG0);
   anchor.node.children.push(node);
   anchors.push({node,ref:standard,text:target,id:degree.ARG2});
   compared.add(quality);

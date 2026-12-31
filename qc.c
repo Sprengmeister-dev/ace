@@ -1,3 +1,4 @@
+#include <stdint.h>
 #include	<stdlib.h>
 #include	<assert.h>
 #include	<string.h>
@@ -240,6 +241,54 @@ struct qc	*copy_qc(struct qc	*in)
 	if(!in)return 0;
 	struct qc	*out = slab_alloc(sizeof(struct type*)*qc_size);
 	return memcpy(out, in, sizeof(struct type*)*qc_size);
+}
+
+/* The chart only reads quick-check vectors. Keep a bounded direct
+ * map, never a chain of all vectors ever seen. A collision costs a
+ * miss, not a change to filtering. The slab still owns every vector. */
+#define QC_SLOTS 8192
+static struct qc *chart_vectors[QC_SLOTS];
+
+void reset_chart_vectors(void)
+{
+	memset(chart_vectors, 0, sizeof(chart_vectors));
+}
+
+static struct qc **vector_slot(const struct qc *q)
+{
+	uintptr_t key = 0;
+	for(int i=0;i<qc_size;i++)
+	{
+		uintptr_t value;
+		memcpy(&value, (const char *)q + i*sizeof(value), sizeof(value));
+		key = (key * 33) ^ (value >> 3);
+	}
+	key ^= key >> 16;
+	return &chart_vectors[key % QC_SLOTS];
+}
+
+struct qc *chart_copy_qc(struct qc *q)
+{
+	if(!q || g_mode!=PARSING)return copy_qc(q);
+	struct qc **slot = vector_slot(q);
+	if(*slot && !memcmp(q, *slot, sizeof(struct type*)*qc_size))return *slot;
+	return *slot = copy_qc(q);
+}
+
+struct qc *chart_extract_qc(struct dg *d, int arg)
+{
+	if(g_mode!=PARSING || __qc_use_heap)return extract_qc_arg(d, arg);
+	struct slab_state start;
+	get_slabstate(&start);
+	struct qc *q = extract_qc_arg(d, arg);
+	if(!q)return NULL;
+	struct qc **slot = vector_slot(q);
+	if(*slot && !memcmp(q, *slot, sizeof(struct type*)*qc_size))
+	{
+		set_slabstate(&start);
+		return *slot;
+	}
+	return *slot = q;
 }
 
 struct type	*qc_type_n(struct qc	*in, int	n)

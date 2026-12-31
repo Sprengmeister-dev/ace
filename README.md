@@ -355,6 +355,55 @@ the development GG image, the two orders together used 3,254,006 versus
 process memory. Equal counts on these controls do not establish
 equivalence for other inputs or grammars.
 
+### Memory across sentences and during ranked enumeration
+
+The non-interactive parser clears its sentence arena **before** reading
+the next line. ACE retains at most 16 one-MiB slabs for reuse. LUI still
+keeps the previous chart available for inspection. A direct-mapped table
+of 8,192 slots shares immutable chart quick-check vectors only after an
+exact comparison. The table is cleared with the arena, before lexical
+processing can access a pointer from the previous sentence.
+
+During enumeration ACE recycles detached agenda nodes and rejected
+private candidates with one to eight daughters. A candidate that has
+entered a second agenda or a cache stays alive. Rank expansion precedes
+recycling. There is no additional pruning or change to the resource limits.
+
+Keep a copy of the previous executable and run
+
+```sh
+python3 apple-silicon/check_chart_memory.py /path/to/gg.dat --reference build/ace-before
+```
+
+The test forces a chart abort and an unpacking abort between short
+sentences. It also compares reading counts and chart counters at ranks
+1 and 32 in both orders. The sums of ACE arena readings for the 40
+inputs in each run fell from 2,014,138 to 1,905,552 KiB and from
+2,036,932 to 1,928,242 KiB on the development image.
+
+On a separate fixed GG image we sampled positions 1, 51, …, 4951 of
+the Leipzig news development split, one worker, one reading, sentence
+roots, 900 MiB and 45 seconds. The 94 cases that completed chart work in
+both runs used 9,430,633 versus 8,405,847 KiB summed across inputs.
+All 94 had the same reading and chart counts. Three had lexical gaps,
+two still reached a limit and one additional sentence parsed. This
+diagnostic uses a longer timeout than the coverage benchmark.
+
+On development ID 17669, macOS `/usr/bin/time -l` reported peak RSS
+of 953,450,496 versus 575,160,320 bytes (2.48 versus 2.60 s elapsed).
+In a separate persistent process, after a short warm-up and that same
+sentence, idle RSS was 933,872 versus 355,392 KiB. The Explorer starts
+a fresh process for each request, so only the peak measurement applies
+to that usage pattern. These are single-example observations.
+
+The Explorer caches only one key and byte offset per 128 TSV entries.
+It reads the blocks requested by the current predicates. An unsorted
+or duplicate-key dictionary falls back to a streaming scan. On the
+115,772-entry development dictionary Python's traced retained memory
+for a nine-predicate lookup fell from about 43 MiB to 0.09 MiB.
+Run `cd explorer && python3 -m unittest test_gloss_index` to check
+boundaries, replacement, legacy ordering and missing files.
+
 ## Optional GG chart diagnostics
 
 Run `bash apple-silicon/build.sh --diagnose` to build `build/ace-diagnose`.
@@ -412,3 +461,36 @@ categories applied. More than one code can apply to the same edge.
 `@L profile` closes the profile and `@L end` delimits an input as above.
 This mode emits no surface words in profile records. The ordinary ACE
 error diagnostics may still contain words from the input.
+
+### Faster grammar builds
+
+The stand-alone compiler can distribute the rule compatibility checks
+across processes. Use this option when building a grammar from TDL in
+a single-threaded ACE process. The default is one process. The maximum
+is eight, including the parent. This setting has no effect on parsing a
+frozen image. Do not enable it in a multithreaded host using libace.
+
+```sh
+# From the ACE source tree on Apple Silicon
+bash apple-silicon/build.sh
+cc -std=c11 -O2 tests/rule-closure.c -o build/test-closure
+build/test-closure
+# From the GG source tree, with a reference image of this same grammar
+ACE_RULE_WORKERS=4 ../ace-fork/build/ace -g ace/config.parse.tdl -G build/candidate.dat
+python3 ../ace-fork/apple-silicon/check-rule-filters.py build/reference.dat build/candidate.dat
+```
+
+Each worker owns a disjoint set of rows and uses its own temporary
+unification state. The parent waits for all workers before mirroring
+the symmetric table. A failed worker aborts compilation. All three
+packing modes still perform their own unifications.
+
+The two kinds of reachability have different boundary conditions.
+Left and right edge reachability includes paths of length zero. Chains
+of lexical rules require a positive length and allow only lexical rules
+without a spelling change in the interior. The implementation uses
+Warshall's recurrence on sets of 64 bits. The standalone test compares
+both modes with queue-based traversal, including graphs that span
+multiple words and paths through cycles. The image check additionally
+compares all ten active rule matrices byte for byte in native Apple
+Silicon images generated from identical sources and configuration.

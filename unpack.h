@@ -24,6 +24,7 @@ struct hypothesis
 	struct decomposition *dec;
 	struct edge			*edge;	// redundant, but allows struct hypothesis to be used when we aren't doing decompositions.
 	int					arity;
+	unsigned int private_candidate; // not yet shared with a second agenda or cached
 	struct hypothesis	**rhslist;
 	struct dg			*dg;		// reconstructed
 	char				*string;	// surface yield

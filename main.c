@@ -436,6 +436,9 @@ struct job_stats	main_input_loop(FILE	*fin)
 		char	line[10240], *lineptr;
 		if(g_mode == PARSING)
 		{
+			// Release the preceding chart before blocking on the next
+			// input. LUI retains the chart for interactive inspection.
+			if(!lui_mode)clear_slab();
 			if(fin==stdin)timer();
 			if(lui_mode)
 			{
@@ -458,7 +461,6 @@ struct job_stats	main_input_loop(FILE	*fin)
 			}
 			else
 			{
-				if(!lui_mode)clear_slab();
 				num_results = parse_line(lineptr);
 				st.count++;
 			}

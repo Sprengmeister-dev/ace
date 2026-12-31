@@ -1,5 +1,6 @@
 """Loopback-only ACE Explorer. Run with Python 3.9+ from any directory."""
 import argparse
+from bisect import bisect_right
 import gzip
 from functools import lru_cache
 import json
@@ -104,12 +105,60 @@ def tree(d, labels, sentence):
 SENTENCE_ROOTS = 'utterance-v-scnd utterance-turn-seq utterance-coord'
 
 
+GLOSS_BLOCK = 128
+
+
+def dictionary_id(source):
+    stat = os.fstat(source.fileno())
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
+
+
 @lru_cache(maxsize=1)
-def load_glosses(path, modified):
-    """The build installs the matching dictionary beside the grammar image."""
-    with path.open(encoding="utf8") as source:
-        return {pred: [lemma, gloss] for pred, lemma, gloss in
-                (line.rstrip("\n").split("\t", 2) for line in source)}
+def gloss_index(path, identity):
+    """Keep one UTF-8 key and file offset per block of sorted predicates."""
+    keys, offsets = [], []
+    previous = None
+    offset = 0
+    with path.open('rb') as source:
+        if dictionary_id(source) != identity:
+            return None  # Replaced between opening the reader and indexing.
+        for n, line in enumerate(source):
+            key = line.partition(b'\t')[0]
+            if previous is not None and key <= previous:
+                # Older dictionaries can be unsorted or have duplicate keys.
+                return None
+            if n % GLOSS_BLOCK == 0:
+                keys.append(key)
+                offsets.append(offset)
+            previous = key
+            offset += len(line)
+    return keys, offsets + [offset]
+
+
+def lookup_glosses(path, predicates):
+    if not predicates:
+        return {}
+    wanted = {p.encode('utf8') for p in predicates}
+    with path.open('rb') as source:
+        index = gloss_index(path, dictionary_id(source))
+        if index is None:
+            ranges = [(0, os.fstat(source.fileno()).st_size)]
+        else:
+            keys, offsets = index
+            blocks = {bisect_right(keys, key) - 1 for key in wanted}
+            ranges = [(offsets[i], offsets[i+1]) for i in sorted(blocks) if i >= 0]
+
+        result = {}
+        for start, end in ranges:
+            source.seek(start)
+            for line in source:
+                key, _, value = line.partition(b'\t')
+                if key in wanted:
+                    result[key.decode('utf8')] = value.rstrip(b'\r\n').decode('utf8').split('\t', 1)
+                start += len(line)
+                if start >= end:
+                    break
+        return result
 
 
 def dictionary_entries(analyses):
@@ -118,10 +167,9 @@ def dictionary_entries(analyses):
         path = BUILD / "gg" / path.name
     if not analyses or not path.is_file():
         return {}
-    index = load_glosses(path, path.stat().st_mtime_ns)
     predicates = {pred for analysis in analyses for pred in
                   re.findall(r'\[\s*"?(_[^"\s<]+_rel)"?\s*<', analysis["mrs"])}
-    return {p: index[p] for p in predicates if p in index}
+    return lookup_glosses(path, predicates)
 
 
 def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', sentences_only=False):
@@ -157,7 +205,7 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
     elapsed = round((time.monotonic() - start) * 1000)
     skipped = proc.returncode == 255 and proc.stdout.startswith('SKIP: ')
     if ((proc.returncode and not skipped) or
-            re.search('memory limit|out of memory|exhausted|RAM limit|taking too long', proc.stderr, re.I)):
+            re.search('memory limit|out of memory|exhausted|RAM limit|too much RAM|taking too long', proc.stderr, re.I)):
         raise RuntimeError("ACE konnte den Satz nicht abschließen. Bitte kürze ihn.")
     if rank:
         lines = proc.stdout.splitlines()

@@ -1,6 +1,10 @@
 #ifndef	QC_H
 #define QC_H
 
+void reset_chart_vectors(void);
+struct qc *chart_copy_qc(struct qc *q);
+struct qc *chart_extract_qc(struct dg *d, int arg);
+
 struct qc	*extract_qc(struct dg	*d);
 struct qc	*extract_qc_arg(struct dg	*d, int	arg);
 int			quickcheck(struct qc	*a, struct qc	*b);

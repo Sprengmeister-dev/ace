@@ -8,6 +8,11 @@
 #include	"dag.h"
 #include	"type.h"
 #include	"rule.h"
+#include	"rule-closure.h"
+#include	<unistd.h>
+#include	<errno.h>
+#include	<sys/wait.h>
+#include	<sys/mman.h>
 #include	"chart.h"
 #include	"conf.h"
 #include	"freeze.h"
@@ -392,6 +397,41 @@ char	**rf_tc, **rl_tc;
 char	**type_rf, **type_rl;
 char	**type_rftc, **type_rltc;
 
+/* Compilation is single-threaded. Unification mutates temporary DAG
+ * state, so opt-in parallel builds use independent address spaces.
+ * Only the two output matrices are shared. Each row has one writer. */
+#define MAX_FILTER_WORKERS 8
+static int filter_workers(void)
+{
+	const char *arg = getenv("ACE_RULE_WORKERS");
+	if(!arg || !*arg)return 1;
+	char *end;
+	long n = strtol(arg, &end, 10);
+	if(*end || n<1 || n>MAX_FILTER_WORKERS)
+	{
+		fprintf(stderr, "ACE_RULE_WORKERS must be between 1 and %d\n", MAX_FILTER_WORKERS);
+		exit(1);
+	}
+	return (int)n;
+}
+
+static void wait_filter_workers(pid_t *pids, int count)
+{
+	int failed = 0;
+	for(int k=0;k<count;k++)
+	{
+		int status;
+		pid_t rc;
+		do rc = waitpid(pids[k], &status, 0); while(rc<0 && errno==EINTR);
+		if(rc<0 || !WIFEXITED(status) || WEXITSTATUS(status))failed = 1;
+	}
+	if(failed)
+	{
+		fprintf(stderr, "Rule filter worker failed. Discarding incomplete matrices.\n");
+		exit(1);
+	}
+}
+
 char	*setup_rule_filter1(int pack)
 {
 	int	i, j, k;
@@ -402,8 +442,26 @@ char	*setup_rule_filter1(int pack)
 	struct type *top = get_top();
 
 	show_task_name("rule filter...");
-	rule_filter = calloc(sizeof(char), nrules*nrules);
-	rule_sfilter = calloc(sizeof(char), nrules*nrules);
+	const size_t cells = (size_t)nrules * nrules;
+	int workers = filter_workers(), lane = 0;
+	pid_t pids[MAX_FILTER_WORKERS-1];
+	if(workers>1 && cells)
+	{
+		rule_filter = mmap(NULL, 2*cells, PROT_READ|PROT_WRITE,
+			MAP_SHARED|MAP_ANON, -1, 0);
+		if(rule_filter==MAP_FAILED)
+		{
+			perror("shared rule filter");
+			exit(1);
+		}
+		rule_sfilter = rule_filter + cells;
+	}
+	else
+	{
+		workers = 1;
+		rule_filter = calloc(cells, 1);
+		rule_sfilter = calloc(cells, 1);
+	}
 
 	struct slab_state	ost;
 	get_slabstate(&ost);
@@ -437,7 +495,24 @@ char	*setup_rule_filter1(int pack)
 		trim_copies[i]->xtype = trim_copies[i]->type = top;
 	}
 
-	for(i=0;i<nrules;i++)
+	if(workers>1)fflush(NULL);
+	for(int w=1;w<workers;w++)
+	{
+		pid_t pid = fork();
+		if(pid<0)
+		{
+			perror("fork rule filter");
+			wait_filter_workers(pids, w-1);
+			exit(1);
+		}
+		if(!pid)
+		{
+			lane = w;
+			break;
+		}
+		pids[w-1] = pid;
+	}
+	for(i=lane;i<nrules;i+=workers)
 	{
 		struct slab_state	st;
 		get_slabstate(&st);
@@ -460,13 +535,9 @@ char	*setup_rule_filter1(int pack)
 				if(quickcheck(mqc, dqc))continue;
 				res = unify_dg_tmp(ddg, mdg, k);
 				forget_tmp();
-				if(res==0)
-				{
-					byte |= (1<<k);
-					yes++;
-				}
+				if(res==0)byte |= (1<<k);
 			}
-			count += m->ndaughters;
+
 			rule_filter[i*nrules + j] = byte;
 
 			if(i < j)
@@ -482,19 +553,25 @@ char	*setup_rule_filter1(int pack)
 					res = unify_dg_tmp(trim_copies[i], trim_copies[j], -1);
 					forget_tmp();
 				}
-				if(res)
-				{
-					//printf("ssfilter[%d] `%s' + `%s': ", pack, rules[i]->name, rules[j]->name);
-					//unify_backtrace();
-					ssbl++;
-				}
-				//forget_tmp();
+				rule_sfilter[i*nrules+j] = res?0:1;
 			}
-			else if(i == j)res = 0;
-			else res = !rule_sfilter[j*nrules+i];
-			rule_sfilter[i*nrules+j] = res?0:1;
 		}
 		set_slabstate(&st);
+	}
+	if(lane)_exit(0);
+	wait_filter_workers(pids, workers-1);
+	/* Reflect the upper triangle only once all rows are ready. */
+	for(i=0;i<nrules;i++)
+	{
+		count += rules[i]->ndaughters * nrules;
+		rule_sfilter[i*nrules+i] = 1;
+		for(j=0;j<nrules;j++)
+		{
+			yes += __builtin_popcount((unsigned char)rule_filter[i*nrules+j]);
+			if(i>=j)continue;
+			rule_sfilter[j*nrules+i] = rule_sfilter[i*nrules+j];
+			if(!rule_sfilter[i*nrules+j])ssbl++;
+		}
 	}
 	set_slabstate(&ost);
 
@@ -616,82 +693,37 @@ void	install_rf(int what)
 	else nosplexrftc = filters->pack_nosplexrftc;
 }
 
-// compute a table showing what chains are possible of non-spelling-change lexical rules
-char	*compute_nosplexrftc()
+// Positive-length lexical paths, allowing only non-spelling pivots.
+char *compute_nosplexrftc()
 {
-	char	*table = calloc(nrules,nrules);
-	char	*process = calloc(nrules,1);
-	char	*reprocess = calloc(nrules,1);
-	int	i, j, k, n;
-	// initialize with a copy of the rule filter
-	for(i=0;i<nrules;i++)
+	char *table = calloc(nrules, nrules);
+	enum path_role *role = calloc(nrules, sizeof(*role));
+	for(int i=0;i<nrules;i++)
 	{
-		for(j=0;j<nrules;j++)
-		{
-			// rules[j] can be the immediate daughter of rules[i]
-			table[i*nrules + j] = check_rf(rules[i], rules[j], 0);
-			//if(rules[i]->lexical && rules[j]->lexical)
-				//printf("check_rf for mother %s daughter %s = %d\n", rules[i]->name, rules[j]->name, table[i*nrules+j]);
-		}
-		reprocess[i] = 1;
+		role[i] = !rules[i]->lexical ? PATH_EXCLUDED :
+			(rules[i]->orth ? PATH_ENDPOINT : PATH_PIVOT);
+		for(int j=0;j<nrules;j++)
+			table[i*nrules+j] = check_rf(rules[i], rules[j], 0);
 	}
-	do
-	{
-		n = 0;
-		memcpy(process, reprocess, nrules);
-		bzero(reprocess, nrules);
-		for(i=0;i<nrules;i++)
-		{
-			if(!rules[i]->lexical)continue;
-			for(j=0;j<nrules;j++)
-			{
-				if(!rules[j]->lexical)continue;
-				if(table[i*nrules + j])continue;	// already know this is possible
-				if(!(process[i]&1) && !(process[j]&2))
-					continue; // nothing new known about either i or j
-				// see if we can find an intermediary non-spelling-change lexical rule
-				for(k=0;k<nrules;k++)
-				{
-					struct rule	*x = rules[k];
-					if(!x->lexical || x->orth)continue;
-					if(table[i*nrules + k] && table[k*nrules + j])
-					{
-						table[i*nrules + j] = 1;
-						reprocess[i] |= 1;
-						reprocess[j] |= 2;
-						n++;
-						break;
-					}
-				}
-			}
-		}
-	} while(n);
+	close_rule_paths(table, nrules, role);
+	free(role);
 	return table;
 }
 
-// compute the set of rules which can appear as the x'th constituent of this rule, somewhere down the left edge of the subtree
-char	*compute_rxtc(int	rnum, int right)
+// Reflexive reachability down the left or right edge of a subtree.
+static char **edge_paths(int right)
 {
-	char	*table;
-	int	i, j, n, tot = 1;
-
-	table = calloc(sizeof(char), nrules);
-	table[rnum] = 1;
-	do
+	char **rows = calloc(nrules, sizeof(*rows));
+	char *table = calloc(nrules, nrules);
+	for(int i=0;i<nrules;i++)
 	{
-		n = 0;
-		for(i=0;i<nrules;i++) if(table[i])
-		{
-			for(j=0;j<nrules;j++) if(!table[j] && check_rf(rules[i], rules[j], right?rules[i]->ndaughters-1:0))
-			{
-				table[j] = 1;
-				n++;
-				tot++;
-			}
-		}
-	} while(n);
-
-	return table;
+		rows[i] = table + i*nrules;
+		int arg = right ? rules[i]->ndaughters-1 : 0;
+		for(int j=0;j<nrules;j++)
+			rows[i][j] = i==j || check_rf(rules[i], rules[j], arg);
+	}
+	close_rule_paths(table, nrules, NULL);
+	return rows;
 }
 
 // figure out what types are compatible with 'r'[arg] and what types aren't.
@@ -740,15 +772,8 @@ void	lex_filter_rules()
 
 	int build_rule_filter_transitive_closure()
 	{
-		int i;
-
-		rf_tc = malloc(sizeof(char*) * nrules);
-		rl_tc = malloc(sizeof(char*) * nrules);
-		for(i=0;i<nrules;i++)
-		{
-			rf_tc[i] = compute_rxtc(i, 0);
-			rl_tc[i] = compute_rxtc(i, 1);
-		}
+		rf_tc = edge_paths(0);
+		rl_tc = edge_paths(1);
 		return 0;
 	}
 	run_task("rf-transitive closure...", build_rule_filter_transitive_closure);

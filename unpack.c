@@ -393,9 +393,17 @@ void add_uagenda(struct hypagenda_item **A, struct hypagenda_item *newitem)
 	if(w)add_uagenda(W, w);
 }
 
+/* Sentence-local scratch. Agenda nodes are detached on pop. A failed
+ * speculative hypothesis can only be reused if it never escaped its
+ * original agenda. Keep the daughter and rank arrays of each arity. */
+static struct hypagenda_item *spare_agenda;
+static struct hypothesis *spare_hyp[9];
+
 void	add_hypothesis_to_agenda(struct hypagenda_item	**agenda, struct hypothesis	*h)
 {
-	struct hypagenda_item	*ha = slab_alloc(sizeof(*ha));
+	struct hypagenda_item *ha = spare_agenda;
+	if(ha)spare_agenda = ha->left;
+	else ha = slab_alloc(sizeof(*ha));
 	ha->h = h;
 	ha->left = NULL;
 	ha->right = NULL;
@@ -471,7 +479,17 @@ void	build_hypothesis_surface(struct hypothesis	*h)
 
 struct hypothesis *new_hypothesis(struct decomposition	*dec, struct hypagenda_item **agenda, struct hypothesis **rhslist, int *indexlist, struct scoring_ancestry	ancestry)
 {
-	struct hypothesis	*h = slab_alloc(sizeof(struct hypothesis));
+	int arity = dec->edge->have;
+	int reusable = g_mode==PARSING && arity>0 && arity<9;
+	struct hypothesis *h = reusable ? spare_hyp[arity] : NULL;
+	if(h)spare_hyp[arity] = h->rhslist[0];
+	else
+	{
+		h = slab_alloc(sizeof(*h));
+		h->rhslist = slab_alloc(sizeof(struct hypothesis*)*arity);
+		h->indexlist = slab_alloc(sizeof(int)*arity);
+	}
+	h->private_candidate = reusable;
 	int					i;
 
 	DEBUG("hypothesize %p at dec %p [%d ...] for edge #%d\n", h, dec, indexlist[0], dec->edge->id);
@@ -483,7 +501,6 @@ struct hypothesis *new_hypothesis(struct decomposition	*dec, struct hypagenda_it
 	h->dec = dec;
 	h->edge = dec->edge;
 	h->arity = dec->edge->have;
-	h->rhslist = slab_alloc(sizeof(struct hypothesis*)*h->arity);
 	memcpy(h->rhslist, rhslist, sizeof(struct hypothesis*)*h->arity);
 	h->dg = NULL; h->string = NULL;
 	h->checkup = 0;
@@ -498,7 +515,6 @@ struct hypothesis *new_hypothesis(struct decomposition	*dec, struct hypagenda_it
 	// children before any result callback. Keep generation eager.
 	if(g_mode != PARSING)build_hypothesis_surface(h);
 
-	h->indexlist = slab_alloc(sizeof(int) * h->arity);
 	memcpy(h->indexlist, indexlist, sizeof(int) * h->arity);
 	h->ancestry = ancestry;
 
@@ -517,6 +533,7 @@ struct hypothesis *leaf_hypothesis(struct edge *e, struct scoring_ancestry	ances
 	assert(!e->have);
 
 	hyp->dec = NULL;
+	hyp->private_candidate = 0;
 	hyp->edge = e;
 	hyp->toklen = e->lex->stemlen;
 	hyp->arity = 0;
@@ -701,7 +718,8 @@ again:
 	if(!*A)return NULL;
 
 	// pop max from the agenda heap
-	hyp = (*A)->h;
+	struct hypagenda_item *popped = *A;
+	hyp = popped->h;
 
 	for(l=(*A)->left,r=(*A)->right,W=A;l && r;)
 	{
@@ -730,6 +748,9 @@ again:
 	if(l)*W = l;
 	else *W = r;
 
+	popped->left = spare_agenda;
+	spare_agenda = popped;
+
 	// do the expansion around the popped hyp
 	DEBUG2("before put_more_on_agenda(): current memory usage = %.1fmb\n", (double)slab_usage() / (1024*1024));
 	put_more_on_agenda(A, hyp->dec, hyp->indexlist, hyp->ancestry);
@@ -740,6 +761,11 @@ again:
 	{
 		DEBUG("checkup failed for edge #%d hypothesis: ", hyp->eid);
 		//print_hypothesis(hyp, printf, 0); printf("\n");
+		if(hyp->private_candidate)
+		{
+			hyp->rhslist[0] = spare_hyp[hyp->arity];
+			spare_hyp[hyp->arity] = hyp;
+		}
 		goto again;
 	}
 
@@ -869,6 +895,7 @@ void	set_cui_hypothesis(struct context_unpack_info	*cui, int	rank, struct hypoth
 			else cui->hypotheses = slab_realloc(cui->hypotheses, sizeof(struct hypothesis*)*(oah), newlen);
 		}
 	}
+	h->private_candidate = 0;
 	cui->hypotheses[rank] = h;
 }
 
@@ -965,7 +992,11 @@ struct hypothesis *hypothesize_edge(struct edge *e, int rank, struct scoring_anc
 			}
 			if(j<arity)continue;	// failed to hypothesize even the 0'th unpacking of this decomposition
 			struct hypothesis	*h = new_hypothesis(dec, &cui->agenda, rhs, idx, ancestry);
-			if(customAgenda)add_hypothesis_to_agenda(customAgenda, h);
+			if(customAgenda)
+			{
+				h->private_candidate = 0;
+				add_hypothesis_to_agenda(customAgenda, h);
+			}
 		}
 		indent--;
 	}
@@ -1734,6 +1765,9 @@ extern int do_itsdb;
 	static struct scoring_ancestry	root_ancestry = {.nparent_types=0/*,.parent_types=NULL*/, .rooted = 1};
 	hash_ancestry(&root_ancestry);
 
+	// No pointers may survive a slab reset, including OOM exits.
+	spare_agenda = NULL;
+	memset(spare_hyp, 0, sizeof(spare_hyp));
 	clear_dstr_cache();
 
 	if(setjmp(out_of_memory_jump) != 0)

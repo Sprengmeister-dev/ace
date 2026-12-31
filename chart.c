@@ -263,7 +263,7 @@ int	build_edge(struct edge	*a, struct edge	*b, int	arg, struct dg	*dg, struct ed
 			hqc = extract_qc_arg(dg, -1);
 			__qc_use_heap = 0;
 			forget_tmp();
-			qc = copy_qc(hqc);
+			qc = chart_copy_qc(hqc);
 			free(hqc);
 			u = 0;
 			//printf("built hyperpassive on #%d+#%d\n", a->id, b->id);
@@ -307,7 +307,7 @@ int	build_edge(struct edge	*a, struct edge	*b, int	arg, struct dg	*dg, struct ed
 			if(!u)return -1;	// cycles might happen, check for them.
 			if(enable_generalize_edge_top_types)
 				generalize_certain_paths(u, 0);
-			qc = extract_qc_arg(u, -1);
+			qc = chart_extract_qc(u, -1);
 		}
 		e = slab_alloc(sizeof(struct edge));
 		bzero(e, sizeof(*e));
@@ -336,7 +336,7 @@ int	build_edge(struct edge	*a, struct edge	*b, int	arg, struct dg	*dg, struct ed
 #else
 			forget_tmp();
 #endif
-			qc = copy_qc(hqc);
+			qc = chart_copy_qc(hqc);
 			free(hqc);
 
 			u = 0;
@@ -382,11 +382,11 @@ int	build_edge(struct edge	*a, struct edge	*b, int	arg, struct dg	*dg, struct ed
 				hqc = extract_qc_arg(u, a->rtl?(nneed-nhave-1):nhave);
 				__qc_use_heap = 0;
 				set_slabstate(&checkpoint);
-				qc = copy_qc(hqc);
+				qc = chart_copy_qc(hqc);
 				free(hqc);
 				u = NULL;
 			}
-			else qc = extract_qc_arg(u, a->rtl?(nneed-nhave-1):nhave);
+			else qc = chart_extract_qc(u, a->rtl?(nneed-nhave-1):nhave);
 		}
 		e = slab_alloc(sizeof(struct edge));
 		bzero(e, sizeof(*e));

@@ -77,6 +77,9 @@ void	commit_slab()
 void	clear_slab()
 {
 	int	i;
+	// Lexical edges are processed before clear_chart(). Invalidate
+	// references at the lifetime boundary of the underlying storage.
+	reset_chart_vectors();
 
 	if(freeze_next)
 	{
@@ -92,16 +95,18 @@ void	clear_slab()
 			unsigned long long	ram = (unsigned long long)SLAB_SIZE*(noldslabs-1) + slabu;
 			accum_ram_usage += ram;
 		}
-		// leave up to 64 allocated slabs around for next parse!
-		if(aoldslabs>64)
+		// Keep a small working set per idle parser, not the high
+		// water mark of the previous sentence in every worker.
+		const int keep = 16;
+		if(aoldslabs>keep)
 		{
-			for(i=64;i<aoldslabs;i++)
+			for(i=keep;i<aoldslabs;i++)
 			{
 				//free(oldslabs[i]);
 				munmap(oldslabs[i], SLAB_SIZE);
 				oldslabs[i] = NULL;
 			}
-			aoldslabs = 64;
+			aoldslabs = keep;
 		}
 		noldslabs = 0;
 		next_slab();

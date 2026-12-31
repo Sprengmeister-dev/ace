@@ -20,6 +20,9 @@ const surprise='Nun sieh mal einer an!',exclaim='Guck mal an!',command='Sieh ihn
 const pluperfect='Der Mann hatte die Frau gesehen.',pastArrival='Der Mann war gekommen.';
 const presentPerfect='Der Mann hat die Frau gesehen.',earlier='Ich glaube, dass er geschlafen hatte.';
 const like='Er schläft wie ein Kind.';
+const comparedPeriod='Er lief langsamer als letzten Monat.';
+const projectedSpeed='Er ist schneller als erwartet.',comparedAmount='Er arbeitet mehr als vor zwei Jahren.';
+const comparedPP='Er läuft schneller als vor einem Jahr.',comparedTime='Er läuft schneller als gestern.';
 const faster='Er lief schneller als der Mann.',taller='Er ist größer als du.',bare='Er lief schneller.';
 const colors='Er trinkt roten und sie trinkt weissen.',withNoun='Er trinkt roten Wein und sie trinkt weißen.';
 const result='Peter lief den Hund müde.',runner='Peter lief schneller.',nominal='Er kauft Neues.';
@@ -97,6 +100,8 @@ const progress='Er ist dabei, das Buch zu lesen.';
 const ability='Er ist in der Lage, das Buch zu lesen.';
 const correlatedQuestion='Es kommt mir darauf an, wann Paul kommt.';
 const correlatedAction='Er rechnet damit, das Buch zu lesen.';
+const nominalQuestion='Er hat die Frage gestellt, ob er kommt.';
+const nominalInfinitive='Die Möglichkeit besteht, das Buch zu lesen.';
 const nominalContent='Er zieht die Möglichkeit in Betracht, dass er kommt.';
 const eventHeading='Neue Wahl: „Wer gewinnt?“',dashHeading='Das Spiel – wer gewinnt?';
 const detailPP='Er arbeitet, und zwar in Berlin.',detailAdv='Er arbeitet – und zwar heute.';
@@ -115,7 +120,7 @@ const silentShare='Mehr als jeder Zweite schläft.';
 const periodHost='Die Sitzung gestern Abend war lang.',periodPP='Seit gestern Abend schläft er.';
 const subsetLocal='Die Männer, darunter ein Arzt, kamen.',subsetFinal='Drei Männer kamen, darunter ein Arzt.';
 const exampleCity='Viele Städte wie zum Beispiel Berlin sind groß.';
-const samples=[...examples,periodHost,periodPP,subsetLocal,subsetFinal,exampleCity,groupShare,ordinalShare,silentShare,clausalWas,clausalPrep,clausalCause,nominalCause,outward,inward,serialLabel,dateline,topicFrame,eventHeading,dashHeading,detailPP,detailAdv,beforeGame,beforeHouse,nominalContent,progress,ability,correlatedQuestion,correlatedAction,march,noon,shopping,shoes,affiliations,temperature,flight,distance,course,...durations,measuredBridge,tallMan,heavy,ages,...reports,member,fraction,...Object.keys(moods),proverb,dinner,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,like,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const samples=[...examples,comparedPeriod,projectedSpeed,comparedAmount,comparedPP,comparedTime,periodHost,periodPP,subsetLocal,subsetFinal,exampleCity,groupShare,ordinalShare,silentShare,clausalWas,clausalPrep,clausalCause,nominalCause,outward,inward,serialLabel,dateline,topicFrame,eventHeading,dashHeading,detailPP,detailAdv,beforeGame,beforeHouse,nominalContent,nominalQuestion,nominalInfinitive,progress,ability,correlatedQuestion,correlatedAction,march,noon,shopping,shoes,affiliations,temperature,flight,distance,course,...durations,measuredBridge,tallMan,heavy,ages,...reports,member,fraction,...Object.keys(moods),proverb,dinner,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,like,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync(process.env.ACE||'build/ace',['-g',process.argv[2]||'build/gg.dat','-T'],{
@@ -215,11 +220,17 @@ function checkCorrelates(question,action,ongoing,possible){
  }
 }
 function checkNominalContent(label){
- const modelWithContent=data.get(nominalContent).find(m=>m.rels.some(r=>r.name==='nominal_content_rel'));
- assert.ok(modelWithContent);
- const child=app.meaningMap(modelWithContent).cards.find(c=>c.action.text==='kommt');
- assert.ok(child?.links.some(n=>n.label===label&&n.text.includes('Möglichkeit')&&
-  n.proof.some(r=>r.name==='nominal_content_rel')));
+ for(const [text,word,noun] of [[nominalContent,'kommt','Möglichkeit'],
+                              [nominalQuestion,'kommt','Frage'],
+                              [nominalInfinitive,'lesen','Möglichkeit']]){
+  const candidates=data.get(text).filter(m=>m.rels.some(r=>r.name==='nominal_content_rel'));
+  assert.ok(candidates.length,text);
+  for(const model of candidates){
+   const child=app.meaningMap(model).cards.find(c=>c.action.text===word);
+   assert.ok(child?.links.some(n=>n.label===label&&n.text.includes(noun)&&
+    n.proof.some(r=>r.name==='nominal_content_rel')),text);
+  }
+ }
 }
 function checkSettings(when,among,example){
  for(const [sent,anchor,label,text,proof] of [
@@ -418,6 +429,16 @@ assert.ok(comparison(faster,'Vergleich')[0].proof.some(r=>r.name==='comp_rel'));
 assert.ok(comparison(faster,'Vergleich')[0].proof.some(r=>r.name==='_als_p_sel_rel'));
 assert.equal(comparison(taller,'Vergleich')[0].text,'als du');
 assert.equal(comparison(bare,'Vergleich').length,0);
+const periodReading=data.get(comparedPeriod).find(m=>m.rels.some(r=>r.name==='comparison_event_rel'));
+assert.ok(app.meaningMap(periodReading).cards[0].action.children.some(n=>
+ n.label==='Vergleich'&&n.text==='langsamer als letzten Monat'));
+assert.equal(comparison(projectedSpeed,'Vergleich')[0]?.text,'als erwartet');
+assert.equal(comparison(comparedAmount,'Vergleich')[0]?.text,'mehr als vor zwei Jahren');
+for(const [sentence,standard] of [[comparedPP,'vor einem Jahr'],[comparedTime,'gestern']]){
+ const [node]=comparison(sentence,'Vergleich');
+ assert.equal(node?.text,'schneller als '+standard);
+ assert.ok(node.proof.some(r=>r.name==='comparison_event_rel'));
+}
 const columns=s=>Array.from(model(s).cards[0].cols,n=>n.text);
 function checkAsking(en){
  for(const text of [askPassive,askWh]){

@@ -10,6 +10,7 @@ if [[ ! -f build/repp.tgz ]]; then
 fi
 echo '1b805ac7bc3a338f61e41f3cc651e9711e64f3ac86da606c262cee014055b721  build/repp.tgz' | shasum -a 256 -c -
 work=$(mktemp -d build/ace.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/src" "$work/compat/boost"
 # Boost.Regex includes the C++ assertion header even in C translation units.
 echo '#include <assert.h>' > "$work/compat/boost/assert.hpp"
