@@ -98,6 +98,9 @@ const ability='Er ist in der Lage, das Buch zu lesen.';
 const correlatedQuestion='Es kommt mir darauf an, wann Paul kommt.';
 const correlatedAction='Er rechnet damit, das Buch zu lesen.';
 const nominalContent='Er zieht die Möglichkeit in Betracht, dass er kommt.';
+const eventHeading='Neue Wahl: „Wer gewinnt?“',dashHeading='Das Spiel – wer gewinnt?';
+const detailPP='Er arbeitet, und zwar in Berlin.',detailAdv='Er arbeitet – und zwar heute.';
+const beforeGame='Kurz vor dem Spiel kommt er.',beforeHouse='Direkt vor dem Haus arbeitet er.';
 const dateline='Wien – Der Mann schläft.',topicFrame='Die Wahl: Peter gewinnt.';
 const serialLabel='Er sieht das Haus Nummer zwei.';
 const outward='Er gibt sich überzeugt, dass sie kommt.';
@@ -112,7 +115,7 @@ const silentShare='Mehr als jeder Zweite schläft.';
 const periodHost='Die Sitzung gestern Abend war lang.',periodPP='Seit gestern Abend schläft er.';
 const subsetLocal='Die Männer, darunter ein Arzt, kamen.',subsetFinal='Drei Männer kamen, darunter ein Arzt.';
 const exampleCity='Viele Städte wie zum Beispiel Berlin sind groß.';
-const samples=[...examples,periodHost,periodPP,subsetLocal,subsetFinal,exampleCity,groupShare,ordinalShare,silentShare,clausalWas,clausalPrep,clausalCause,nominalCause,outward,inward,serialLabel,dateline,topicFrame,nominalContent,progress,ability,correlatedQuestion,correlatedAction,march,noon,shopping,shoes,affiliations,temperature,flight,distance,course,...durations,measuredBridge,tallMan,heavy,ages,...reports,member,fraction,...Object.keys(moods),proverb,dinner,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,like,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const samples=[...examples,periodHost,periodPP,subsetLocal,subsetFinal,exampleCity,groupShare,ordinalShare,silentShare,clausalWas,clausalPrep,clausalCause,nominalCause,outward,inward,serialLabel,dateline,topicFrame,eventHeading,dashHeading,detailPP,detailAdv,beforeGame,beforeHouse,nominalContent,progress,ability,correlatedQuestion,correlatedAction,march,noon,shopping,shoes,affiliations,temperature,flight,distance,course,...durations,measuredBridge,tallMan,heavy,ages,...reports,member,fraction,...Object.keys(moods),proverb,dinner,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,like,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync(process.env.ACE||'build/ace',['-g',process.argv[2]||'build/gg.dat','-T'],{
@@ -132,9 +135,19 @@ function parseBatch(samples){
 }
 const out=parseBatch(samples);
 const model=(s,i=0)=>app.meaningMap(data.get(s)[i]);
-function checkReportFrames(datelineLabel,topicLabel){
+function checkReportFrames(datelineLabel,topicLabel,when,where){
+ for(const [sentence,text] of [[detailPP,'in Berlin'],[detailAdv,'heute']]){
+  assert.ok(data.get(sentence).some(m=>app.meaningMap(m).items.some(n=>
+   n.text===text&&n.proof.some(x=>x.name==='elaboration_rel'))),sentence);
+ }
+ for(const [sentence,label,expected] of [[beforeGame,when,'Kurz vor dem Spiel'],[beforeHouse,where,'Direkt vor dem Haus']]){
+  assert.ok(data.get(sentence).some(m=>app.meaningMap(m).items.some(n=>
+   n.label===label&&n.text===expected)),sentence);
+ }
  for(const [sentence,label,word,relation] of [
   [dateline,datelineLabel,'Wien','dateline_rel'],
+  [eventHeading,topicLabel,'Wahl','frame_topic_rel'],
+  [dashHeading,topicLabel,'Spiel','frame_topic_rel'],
   [topicFrame,topicLabel,'Wahl','frame_topic_rel']]){
   const entry=data.get(sentence).find(m=>m.rels.some(r=>r.name===relation));
   assert.ok(entry,sentence);
@@ -324,7 +337,7 @@ checkFlight('Strecke');
 checkDuration('Wie lange?');
 checkExtent('Alter','Gewicht');
 checkAges('Klammerangabe');
-checkReportFrames('Berichtsort','Thema');
+checkReportFrames('Berichtsort','Thema','Wann?','Wo?');
 checkShares('Aus welcher Gruppe?');
 checkContinuations('Die vorherige Aussage','Bezug auf die ganze Aussage','Folge','Relativsatz zu');
 checkStateContent('Wie tritt die Person auf?','Wie fühlt sich die Person?','Inhalt zu „überzeugt“');
@@ -662,7 +675,7 @@ checkFlight('Distance');
 checkDuration('How long?');
 checkExtent('Age','Weight');
 checkAges('Parenthetical number');
-checkReportFrames('Dateline','Topic');
+checkReportFrames('Dateline','Topic','When?','Where?');
 checkShares('Which group?');
 checkContinuations('The preceding statement','About the whole statement','Consequence','Relative clause about');
 checkStateContent('How do they come across?','How do they feel?','Content linked to “überzeugt”');

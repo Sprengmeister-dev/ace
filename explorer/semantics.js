@@ -962,12 +962,14 @@ function meaningMap(m,{withLedger=true}={}){
    if(!anchor||!object||(duration?object.b>r.a:object.a<r.b))continue;
    pending.delete(r);
    const {node:target,ref:host,text:hostText}=anchor,isEvent=target.kind==='event';
-   const text=duration?entity(object)+' '+sentencePart(r):
+   const region=rels.find(x=>x.pos==='a'&&['region','interval'].includes(x.frame)&&
+    x.ARG1===r.ARG0&&x.b<=r.a&&x.word);
+   const text=region?span(region.a,object.b):duration?entity(object)+' '+sentencePart(r):
      coord(object)?sentencePart(r)+' '+entity(object):span(r.a,object.b);
    const freeNach=isEvent&&r.lemma==='nach'&&['fragen','fragen-nach'].includes(host.lemma);
    const calendar=/^(?:mofy|dofw|clock_time(?:_hour_minute)?)_rel$/.test(object.name)||
      /^(?:frühling|sommer|herbst|winter)$/iu.test(object.lemma);
-   const temporal=['temp','time'].includes(r.frame)||relativeDay(object)||(calendar&&/^(?:in|an|um|bis|seit|ab|vor|nach|von|gegen)$/.test(r.lemma));
+   const temporal=region?.frame==='interval'||['temp','time'].includes(r.frame)||relativeDay(object)||(calendar&&/^(?:in|an|um|bis|seit|ab|vor|nach|von|gegen)$/.test(r.lemma));
    const standard=r.name==='_wie_p_compare_rel',example=r.name==='_wie_p_example_rel';
    const label=duration?L('Wie lange?','How long?'):standard?L('Vergleich','Comparison'):example?L('Beispiel','Example'):temporal?L('Wann?','When?'):freeNach?L('Freie Angabe','Optional modifier'):r.frame.startsWith('loc')?L('Wo?','Where?'):r.frame.startsWith('dir')?L('Wohin?','Where to?'):
      isEvent?L('Zum Vorgang','About the event'):L('Zur Wortgruppe','About the noun');
@@ -1003,7 +1005,7 @@ function meaningMap(m,{withLedger=true}={}){
      }
     }
    }
-   const node=item('extra',label,text,tip,duration?[r,host,object,...countWords(object)]:[r,host,object],r.ARG1);
+   const node=item('extra',label,text,tip,duration?[r,host,object,...countWords(object)]:[r,host,object,region],r.ARG1);
    node.attachment={key:[r.a,r.b,r.name].join('/'),target:hostText,anchor:host.a};
    target.children.push(node);
    anchors.push({node,ref:object,text:entity(object),id:r.ARG2});
@@ -1219,6 +1221,14 @@ function meaningMap(m,{withLedger=true}={}){
  }
  // An extraposed nominal complement is anchored by the noun index.
  // The nearest verb can be a light verb and need not select the clause.
+ for(const r of rels.filter(x=>x.name==='elaboration_rel')){
+  const card=cards.find(c=>c.v.ARG0===r.ARG1);
+  const detail=card?.action.children.find(n=>n.proof.some(x=>x.ARG0===r.ARG2));
+  if(!detail)continue;
+  detail.proof.push(r);
+  detail.tip=L('„Und zwar“ präzisiert die Aussage über '+quote(card.action.text)+'. ',
+               '“Und zwar” specifies a detail about '+quote(card.action.text)+'. ')+detail.tip;
+ }
  for(const r of rels.filter(x=>x.name==='dateline_rel'||x.name==='frame_topic_rel')){
   const subject=at(r.ARG2),card=cards.find(c=>c.v.ARG0===r.ARG1);
   if(!card||!subject)continue;
@@ -1226,8 +1236,8 @@ function meaningMap(m,{withLedger=true}={}){
   card.action.children.push(item('extra',place?L('Berichtsort','Dateline'):L('Thema','Topic'),name,
    place?L('Die Meldung kommt aus '+name+'. Das Geschehen kann anderswo stattfinden.',
            'The report is filed from '+name+'. The event can take place elsewhere.'):
-         L('Der Satz nach dem Doppelpunkt behandelt das Thema '+quote(name)+'.',
-           'The sentence after the colon is about '+quote(name)+'.'),
+         L('Der folgende Satz behandelt das Thema '+quote(name)+'.',
+           'The following sentence is about '+quote(name)+'.'),
    [r,subject,card.v],r.ARG2));
  }
  for(const r of rels.filter(x=>x.name==='nominal_content_rel')){
@@ -1397,6 +1407,7 @@ function meaningMap(m,{withLedger=true}={}){
   topic_label_rel:L('Themenbezeichnung','Topic label'),
   'v1-parenthesis_rel':L('Begleitsatz','Reporting clause'),udef_communicat_rel:L('Quelle','Source'),
   mofy_rel:L('Monat','Month'),dofw_rel:L('Wochentag','Day of the week'),
+  elaboration_rel:L('Präzisierung','Elaboration'),
   dateline_rel:L('Berichtsort','Dateline'),frame_topic_rel:L('Thema der Meldung','Report topic'),
   distance_rel:L('Strecke','Distance'),nominal_content_rel:L('Inhalt eines Nomens','Content of a noun'),
   appos_rel:L('Zusatz','Additional detail'),measure_degree_rel:L('Messwert','Measurement'),clock_time_rel:L('Uhrzeit','Time of day'),
