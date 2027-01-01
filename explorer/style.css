@@ -634,3 +634,7 @@ dialog::backdrop{background:#14213b38;-webkit-backdrop-filter:blur(6px);backdrop
 .probe-output .open{color:#914a0d}
 .probe-open{padding:6px 0 0;color:var(--blue);white-space:normal}
 .probe-output .probe-change{display:inline-block;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:600;color:#235a9d;background:#e6f1ff}
+
+#jevPreview{white-space:nowrap;color:#384cad;background:#eef1ffb0;border:1px solid #fff9;padding:10px 12px}
+#jevPreview:hover{background:#fff}
+@media(max-width:550px){#jevPreview{font-size:12px;padding:8px 6px}}

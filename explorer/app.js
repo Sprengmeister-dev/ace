@@ -51,6 +51,9 @@ let changes=[], changeIndex=-1;
 let result, rows=[], ranks=[0,1], comparing=false, view='tree', panes=[], busy=false, currentDetail=0;
 const readingMode=$('readingMode');
 const readingOrder=$('readingOrder');
+const jevOption=new Option('Mit Jev sortieren ↗','jev');
+let localOrder=readingOrder.value;
+
 const extractionMode=new Option('Ohne Extraktionsduplikate','extraction');
 const preferredMode=new Option('Bevorzugte Analysen','preferred');
 let preferReduced=true;
@@ -62,7 +65,7 @@ try{
  preferMass=localStorage.getItem('ace.preferMass')!=='false';
  const saved=localStorage.getItem('ace.readingMode');
  if([...readingMode.options].some(o=>o.value===saved))readingMode.value=saved;
- if(localStorage.getItem('ace.readingOrder')==='ace')readingOrder.value='ace';
+ if(localStorage.getItem('ace.readingOrder')==='ace')localOrder=readingOrder.value='ace';
 }catch{}
 const folds=[new Set(),new Set()], features=new Map();
 const number=n=>n.toLocaleString(L('de-DE','en-US'));
@@ -158,14 +161,32 @@ function syncDiagnostic(){
  const panel=document.querySelector('.diagnostic');
  if(panel)panel.querySelectorAll('button').forEach(b=>b.disabled=input.value.trim()!==result.sentence);
 }
-async function analyze(estimate=false,retryUntil=0,example=null,repair=null){
+async function requestPreview(payload){
+ const response=await fetch('/preview',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({...payload,useJev:true})});
+ const data=await response.json();
+ if(!response.ok)throw Error(data.error);
+ return data;
+}
+function showPreview(data,ms){
+ const panel=document.createElement('div');
+ panel.className='panel';panel.inert=true;
+ $('panels').replaceChildren(panel);
+ // This tree has no ACE rank in the full search yet.
+ result=data;folds[0].clear();
+ panes=[createPane(panel,data.analysis,0)];
+ fit(true);
+ message(L('Jev-Vorschau nach '+ms+' ms · ACE sucht alle Lesarten …',
+           'Jev preview in '+ms+' ms · ACE is finding all readings …'));
+}
+async function analyze(estimate=false,retryUntil=0,example=null,repair=null,quick=false){
  if(busy||!input.value.trim())return;
- busy=true;for(const button of spellingButtons)button.disabled=true;sentencesOnly.disabled=strictCase.disabled=$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
+ busy=true;for(const button of spellingButtons)button.disabled=true;sentencesOnly.disabled=strictCase.disabled=$('jevPreview').disabled=$('run').disabled=true;$('run').lastChild.nodeValue='Analysiere …';
  closeSamples();activeExample=null;$('schoolPrompt').hidden=true;$('examples').disabled=true;closeDetail();message();
  $('panels').innerHTML='<div class="empty">ACE analysiert den Satz …</div>';
  if(['preferred','extraction','mass'].includes(readingMode.value))readingMode.value='all';
  preferredMode.remove();extractionMode.remove();massMode.remove();drinkPairs.clear();
- groups.clear();readingMode.disabled=true;readingOrder.hidden=true;
+ groups.clear();readingMode.disabled=true;readingOrder.hidden=true;readingOrder.disabled=false;
  document.querySelector('.sidehead strong').textContent='Analysen';
  $('list').replaceChildren();$('stats').replaceChildren();$('count').textContent='…';
  $('compare').disabled=$('export').disabled=true;
@@ -173,8 +194,19 @@ async function analyze(estimate=false,retryUntil=0,example=null,repair=null){
  translateUI();
  panes=[];features.clear();rows=[];result=null;
  comparing=false;$('compare').classList.remove('active');
+ let pending=true,early=null,miss=null;
  try{
-  result=await api({sentence:input.value.trim(),estimate,spelling,sentencesOnly:sentencesOnly.getAttribute('aria-checked')==='true',strictCase:strictCase.getAttribute('aria-pressed')!=='false'},retryUntil);rows=result.analyses;
+  const payload={sentence:input.value.trim(),estimate,spelling,sentencesOnly:sentencesOnly.getAttribute('aria-checked')==='true',strictCase:strictCase.getAttribute('aria-pressed')!=='false'};
+  const started=performance.now();
+  if(quick)requestPreview(payload).then(data=>{
+   if(!pending)return;
+   const ms=Math.round(performance.now()-started);
+   showPreview(data,ms);
+   early={...data.preview,ms};
+  }).catch(error=>{if(pending)miss=error.message});
+  result=await api(payload,retryUntil);
+  pending=false;panes=[];message();
+  rows=result.analyses;
   registerDictionary(result.dictionary);
   $('count').textContent=rows.length+(result.truncated?'+':'');
   if(!rows.length){
@@ -202,7 +234,15 @@ async function analyze(estimate=false,retryUntil=0,example=null,repair=null){
    readingOrder.options[0].textContent='Plausibilität';
    readingOrder.title='Bevorzugt passende Rollen und Valenzrahmen. Die Nummern bleiben die ACE-Ränge.';
   }
-  readingOrder.hidden=!preferredOrder;
+  jevOption.remove();
+  readingOrder.options[0].hidden=!preferredOrder;
+  readingOrder.value=preferredOrder?localOrder:'ace';
+  if(result.jevTicket){
+   jevOption.textContent='Mit Jev sortieren ↗';
+   readingOrder.add(jevOption);
+   readingOrder.title='Jev sendet den Satz und die Lesartenunterschiede an TypeSafe. Die Nummern bleiben die ACE-Ränge.';
+  }
+  readingOrder.hidden=!preferredOrder&&!result.jevTicket;
   orderReadings();
   if(example){
    const selected=exampleRanks(example,availableRanks(),i=>schoolModel(rows[i].tree,meaningOf(rows[i])));
@@ -221,6 +261,14 @@ async function analyze(estimate=false,retryUntil=0,example=null,repair=null){
    ['Chart-Kanten',result.edges?counter(result.edges):'–','edge'],
    ['ACE inkl. Start',counter(result.ms)+' ms','time']
   ].map(([k,v,term])=>'<div data-term="'+term+'" tabindex="0">'+k+'<b>'+v+'</b></div>').join('');
+  if(quick){
+   const stat=document.createElement('div'),value=document.createElement('b');
+   stat.textContent='Jev-Vorschau';
+   value.textContent=early?early.ms+' ms':miss?'Entfallen':'ACE schneller';
+   if(early)stat.title=early.kept+' / '+early.total+' Wortanalysen · Jev '+early.networkMs+' ms';
+   else if(miss)stat.title=miss==='build'?L('ace-jev fehlt.','Missing ace-jev.'):L('Keine Vorschau verfügbar.','No preview available.')+' ('+miss+')';
+   stat.append(value);$('stats').append(stat);
+  }
   if(result.preference){
    const explain=document.createElement('button');
    explain.id='explainOrder';explain.textContent='Warum diese Auswahl?';
@@ -248,7 +296,7 @@ async function analyze(estimate=false,retryUntil=0,example=null,repair=null){
  }catch(e){
    $('panels').innerHTML='<div class="empty">'+esc(e instanceof TypeError?'Server nicht erreichbar. Öffne ACE Explorer erneut.':e.message)+'</div>';
    $('count').textContent='–';
- }finally{busy=false;$('examples').disabled=false;for(const button of spellingButtons)button.disabled=false;sentencesOnly.disabled=strictCase.disabled=$('run').disabled=false;$('run').lastChild.nodeValue='Analysieren';translateUI()}
+ }finally{pending=false;if(!rows.length){panes=[];if(early)message()}busy=false;$('examples').disabled=false;for(const button of spellingButtons)button.disabled=false;sentencesOnly.disabled=strictCase.disabled=$('jevPreview').disabled=$('run').disabled=false;$('run').lastChild.nodeValue='Analysieren';translateUI()}
 }
 function preview(n){
  let points=[],links=[],x=0,h=0;
@@ -265,8 +313,10 @@ function preview(n){
 // Reorder only the list. Array indices remain the original ACE ranks used
 // by feature requests, comparison, filtering and export.
 function orderReadings(){
- ordered=preferredOrder&&readingOrder.value==='passive'
+ const useJev=readingOrder.value==='jev'&&result.jev;
+ ordered=preferredOrder&&(readingOrder.value==='passive'||useJev)
   ? preferredOrder.map(rank=>rank-1) : rows.map((_,i)=>i);
+ if(useJev)ordered.sort((a,b)=>result.jev.scores[b]-result.jev.scores[a]);
  if(readingMode.value==='mass')ordered=[...new Set(ordered.map(i=>drinkPairs.get(i)??i))];
  groups.clear();
  for(const i of ordered){
@@ -281,8 +331,43 @@ function orderReadings(){
   ranks=[first,ordered.find(i=>rows[i].group!==rows[first].group)??-1];
  }
 }
-readingOrder.onchange=()=>{
- try{localStorage.setItem('ace.readingOrder',readingOrder.value)}catch{}
+readingOrder.onchange=async()=>{
+ if(readingOrder.value==='jev'&&!result.jev){
+  const current=result,previous=preferredOrder?localOrder:'ace';
+  if(!confirm('„'+current.sentence+'“\n\n'+L('Für diese Bewertung werden der Satz und die Unterschiede zwischen den Lesarten an TypeSafe gesendet. Jev kann API-Kosten verursachen. Fortfahren?',
+                'This sends the sentence and differences between readings to TypeSafe. Jev API charges may apply. Continue?'))){
+   readingOrder.value=previous;return;
+  }
+  readingOrder.disabled=true;
+  jevOption.textContent='Jev …';
+  try{
+   const response=await fetch('/jev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:current.jevTicket})});
+   const data=await response.json();
+   if(result!==current)return;
+   if(!response.ok)throw Error(data.error);
+   if(!Array.isArray(data.scores)||data.scores.length!==rows.length||!data.scores.every(Number.isFinite))throw Error('invalid');
+   current.jev=data;
+   jevOption.textContent='Jev · '+data.ms+' ms';
+   readingOrder.title='Jev bewertet Bedeutungsvarianten. Gleich bewertete Lesarten behalten ihre lokale Reihenfolge.';
+  }catch(e){
+   if(result!==current)return;
+   readingOrder.value=previous;jevOption.remove();readingOrder.hidden=!preferredOrder;
+   const reasons={
+    key:L('TypeSafe-Schlüssel fehlt. Lege ihn in ~/jev.txt ab oder setze TYPESAFE_API_KEY.','Missing TypeSafe key. Save it in ~/jev.txt or set TYPESAFE_API_KEY.'),
+    auth:L('TypeSafe hat den Zugriff abgelehnt.','TypeSafe denied access.'),
+    quota:L('Das TypeSafe-Limit ist erreicht.','TypeSafe rate limit reached.'),
+    expired:L('Die Anfrage ist abgelaufen.','The request has expired.'),
+    invalid:L('Die Antwort ist unvollständig.','The response was incomplete.')
+   };
+   message('Jev · '+(reasons[e.message]||L('Dienst nicht erreichbar.','Service unavailable.'))+
+           L(' Die lokale Reihenfolge bleibt erhalten. Für einen neuen Versuch nochmals analysieren.',' Local order is unchanged. Analyze again to retry.'));
+   return;
+  }finally{if(result===current)readingOrder.disabled=false}
+ }
+ if(readingOrder.value!=='jev'){
+  localOrder=readingOrder.value;
+  try{localStorage.setItem('ace.readingOrder',localOrder)}catch{}
+ }
  orderReadings();applyReadingMode();
 };
 function explainPreferences(){
@@ -362,6 +447,11 @@ function rankButton(i){
  const r=rows[i],b=document.createElement('button');
  b.className='rank';b.dataset.index=i;b.title='ACE-Score '+r.tree.score;
  b.innerHTML=(r.preview??=preview(r.tree))+'<strong>Analyse '+(i+1)+'</strong><small>MRS '+r.group+'</small>';
+ if(readingOrder.value==='jev'&&result.jev){
+  const score=(result.jev.scores[i]*100).toLocaleString(L('de-DE','en-US'),{maximumFractionDigits:1})+' %';
+  b.querySelector('small').textContent+=' · Jev '+score;
+  b.title+=' · '+L('Jev-Gewicht dieser Bedeutungsvariante','Jev weight for this interpretation')+' '+score;
+ }
  b.onclick=()=>choose(0,i);
  return b;
 }
@@ -1314,6 +1404,8 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Lesarten</b> · „Alle Analysen“ zeigt sämtliche Ableitungen. „Eine je Bedeutung“ zeigt die erste Analyse jeder MRS-Gruppe mit ihrem ursprünglichen Rang. „Gruppiert“ lässt dich die Varianten aufklappen. Beim Vergleich der Strukturen bleiben Variablennummern, Reihenfolge der Relationen und Textpositionen unberücksichtigt. Rollen, Eigenschaften und Bezüge müssen übereinstimmen. Der JSON-Export enthält immer alle geladenen Analysen. Die Nummern entsprechen dem Rang bei ACE. Der ACE-Score gibt keine Wahrscheinlichkeit an.</p>
 <p><b>Stoff im Singular</b> · Bei „Er trinkt Wasser“ zeigt der Explorer bevorzugt den Stoff im Singular. Er blendet eine Pluralvariante nur aus, wenn dieselbe Analyse auch im Singular vorliegt. „Zwei Wasser“ bleibt als Mengenangabe erhalten. „Alle Analysen“ zeigt wieder beide Varianten.</p>
 <p><b>Bevorzugte Analysen</b> · Gleiche Extraktionsvarianten werden zusammengefasst. Bei konkurrierenden Bewegungslesarten erhalten ein passender Richtungsrahmen und das Perfekt den Vorzug. „Warum diese Auswahl?“ zeigt die betroffenen ACE-Ränge. Für den vollständigen Vergleich wähle „Alle Analysen“ und „ACE-Reihenfolge“.</p>
+<p><b>⚡ Jev ↗</b> · Mit diesem Knopf sendest du den Satz an TypeSafe. Jev schätzt Wortarten und Verbformen. Ein zweiter ACE-Prozess versucht damit, früh einen Syntaxbaum zu zeigen. Die Vorschau kann ausbleiben. Sobald die normale Suche fertig ist, ersetzt sie den vorläufigen Baum. Bei kurzen Sätzen ist „Analysieren“ häufig schneller.</p>
+<p><b>Mit Jev sortieren ↗</b> · Im Menü für die Reihenfolge kannst du zusätzlich den Satz und die Bedeutungsunterschiede bewerten lassen. Der Prozentwert gilt für die ganze Bedeutungsvariante. Mehrere Analysen können sich den Wert teilen. Beide Jev-Funktionen können API-Kosten verursachen. „Analysieren“ bleibt lokal.</p>
 <p><b>Passiv-Ranking</b> · Bei „von der Frau gesehen“ stehen Lesarten vorn, in denen die Frau diejenige ist, die sieht. Bei „von der Brücke aus“ erhält die zusammengehörige Ortsangabe Vorrang. Über „ACE-Reihenfolge“ siehst du die ursprüngliche Sortierung. Beide Ansichten enthalten dieselben Analysen.</p>
 <p>ACE 0.9.34 · GG (1337) · bis 500 Analysen pro Satz</p>
 <p>GG © DFKI GmbH et al. · Unabhängige Weiterentwicklung von GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · Lizenz und Gewährleistungsausschluss</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1337" target="_blank" rel="noopener noreferrer">Quelltext GG 1337</a></p>`,`
@@ -1336,6 +1428,8 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Readings</b> · “All analyses” shows every derivation. “One per meaning” shows the first analysis of each MRS group with its original rank. “Grouped” lets you expand each group. Structural comparison ignores variable numbering, relation order and character offsets. Roles, properties and links must match. JSON always includes all loaded analyses. Numbers show the original ACE ranks. The ACE score is not a probability.</p>
 <p><b>Mass noun as singular</b> · For “Er trinkt Wasser” (he drinks water), the Explorer hides a plural variant only if the same analysis exists in the singular. Explicit quantities such as “zwei Wasser” (two waters) remain visible. Choose “All analyses” to see both variants.</p>
 <p><b>Preferred analyses</b> · Equivalent extraction variants are collapsed. Competing motion readings favour a matched goal frame and the perfect. “Why this selection?” lists the affected ACE ranks. Select “All analyses” and “ACE order” to inspect the full output.</p>
+<p><b>⚡ Jev ↗</b> · This sends the sentence to TypeSafe. Jev estimates word classes and verb forms. A second ACE process uses them to try to display a syntax tree early. The preview may be unavailable. The regular search replaces it as soon as it finishes. For short sentences, “Analyze” is often faster.</p>
+<p><b>Rank with Jev ↗</b> · The reading order menu lets you send the sentence and differences in meaning for scoring. Percentages refer to whole interpretations. Several analyses may share a score. Both Jev functions may incur API charges. “Analyze” runs locally.</p>
 <p><b>Passive ranking</b> · For “von der Frau gesehen” (seen by the woman), readings in which the woman does the seeing come first. For “von der Brücke aus” (from the bridge), the full viewpoint expression takes priority. Choose “ACE order” to restore the original order. Both views contain the same analyses.</p>
 <p>ACE 0.9.34 · GG (1337) · up to 500 analyses per sentence</p>
 <p>GG © DFKI GmbH et al. · Independent continuation of GG 1311. <a href="/LICENSE.GG" target="_blank" rel="noopener">LGPLLR · License and warranty disclaimer</a> · <a href="https://github.com/Sprengmeister-dev/gg/tree/gg-1337" target="_blank" rel="noopener noreferrer">GG 1337 source</a></p>`));
@@ -1369,7 +1463,7 @@ $('export').onclick=()=>{
    download('ACE-'+(ranks[side]+1)+'.svg',new XMLSerializer().serializeToString(svg),'image/svg+xml');
  });
  $('saveMRS').onclick=()=>download('ACE.mrs',indices().map(s=>rows[ranks[s]].mrs).join('\n'),'text/plain');
- $('saveAll').onclick=()=>download('ACE.json',JSON.stringify(result,(k,v)=>['preview','signatures'].includes(k)?undefined:v),'application/json');
+ $('saveAll').onclick=()=>download('ACE.json',JSON.stringify(result,(k,v)=>['preview','signatures','jevTicket'].includes(k)?undefined:v),'application/json');
 };
 $('close').onclick=()=>$('dialog').close();
 $('dismiss').onclick=closeDetail;
@@ -1472,6 +1566,7 @@ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
  render();
 });
 try{if(localStorage.getItem('ace.school')==='true')document.querySelector('[data-view="school"]').click()}catch{}
+$('jevPreview').onclick=()=>analyze(false,0,null,null,true);
 document.querySelector('form').onsubmit=e=>{e.preventDefault();analyze()};
 for(const button of spellingButtons)button.onclick=()=>{
  if(spelling===button.textContent||busy)return;

@@ -18,6 +18,9 @@
 #include	"timer.h"
 #include	"profiler.h"
 #include	"timeout.h"
+#ifdef ACE_JEV_PREVIEW
+#include "jev-preview.h"
+#endif
 #ifdef GG_LEXICAL_PROFILE
 #include "gg-lexical-profile.h"
 #endif
@@ -499,6 +502,9 @@ int	prepare_parse_chart(struct lattice	*token_chart, struct lattice	*lexical_cha
 	// setup the chart
 	clear_chart(nwords+1);
 	reset_starters();
+#ifdef ACE_JEV_PREVIEW
+	char *mask=preview_lexicon(lexical_chart);
+#endif
 
 	// put lexical edges into agenda
 	int i;
@@ -512,8 +518,14 @@ int	prepare_parse_chart(struct lattice	*token_chart, struct lattice	*lexical_cha
 		assert(le->edge != NULL);
 		le->edge->from = le->from->id;
 		le->edge->to = le->to->id;
+#ifdef ACE_JEV_PREVIEW
+		if(mask && mask[i]=='0')continue;
+#endif
 		add_agenda(le->edge);
 	}
+#ifdef ACE_JEV_PREVIEW
+	free(mask);
+#endif
 
 	// optionally add edges from a robust shallow parse tree
 	if(!yy_mode)dublin_robustness(lexical_chart, current_sentence);

@@ -125,9 +125,53 @@ Build the parser and GG image above with this checkout, then run the browser UI.
 python3 explorer/server.py --open
 ```
 
-On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Explorer** on the Desktop. Keep this checkout at its current path. The launcher starts the local Python service and opens the default browser. The service listens on 127.0.0.1:8765, runs ACE on demand and exits after 30 minutes without requests. Open tabs send a heartbeat. No external services, JavaScript packages or Python packages are required at runtime.
+On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Explorer** on the Desktop. Keep this checkout at its current path. The launcher starts the local Python service and opens the default browser. The service listens on 127.0.0.1:8765, runs ACE on demand and exits after 30 minutes without requests. Open tabs send a heartbeat. Local parsing needs no external services or additional JavaScript or Python packages. Optional Jev previews and ranking use TypeSafe over HTTPS.
 
 The running service detects local changes to Explorer code, browser assets, the ACE executable, the GG image and its lookup tables. After the files settle and active requests finish, it restarts on the same socket. Open tabs check the server instance every five seconds and when they become visible. Each tab keeps its input across the reload and reruns a submitted sentence. Unsubmitted drafts stay unsubmitted. The service does not fetch updates or rebuild the grammar. Run `python3 explorer/test_restart.py` to test repeated updates on a temporary local port.
+
+**Optional Jev preview.** Build the additional executable with
+`./apple-silicon/build.sh --jev-preview` alongside the regular ACE binary.
+Click *⚡ Jev ↗* for a single assisted parse. This sends the sentence with
+word class, verb form and auxiliary questions to TypeSafe in one HTTPS
+request. API charges may apply. Opening a tab, selecting an example or
+clicking *Analyze* never triggers this request.
+
+The normal search starts immediately. A separate ACE process loads the same
+GG image and prepares its lexical candidates while Jev answers. The candidates
+stay on the machine. The preview worker tries a subset, asks ACE for one
+reading and returns only a complete derivation under the selected root, case
+and spelling settings. The heuristic can miss. It favors ordinary verb
+arguments, personal passives and verbal PP attachment. The preview is
+read-only and has no persistent rank. The normal search alone supplies the
+final list, feature requests and filters. It ignores late previews. The extra
+process consumes CPU and memory, so a short or easy parse may take longer.
+Only one preview runs at a time, with ACE chart and unpack limits of 256 MB
+each. The service skips previews exceeding 80 questions.
+
+**Optional Jev ranking.** For distinct interpretations, choose *Mit Jev sortieren ↗*
+or *Rank with Jev ↗* in the reading-order menu. After confirmation, the local
+server sends the displayed sentence and contrasting semantic facts to
+[TypeSafe](https://docs.typesafe.ai/introduction) as one `choice` question to
+`jev-latest`. API charges may apply. Ordinary parsing and switching back to
+ACE order make no external requests. Ranking runs after the search. A remote
+failure leaves the local results available.
+
+The Python service reads `TYPESAFE_API_KEY`, then a plain key in
+`~/jev.txt`, then a macOS generic password named `api.typesafe.ai`.
+Keep the key outside this checkout. The browser gets a single-use ticket
+valid for ten minutes for one of the 16 most recent questions. A new
+analysis requires another explicit selection. Reordering an already scored
+result reuses its scores.
+
+Each percentage is a relative weight for one meaning among the presented
+alternatives. Indistinguishable summaries share a weight, so repeated
+trees should not be summed. ACE ranks, feature requests and the existing
+reading filters remain available. Incomplete results, a single distinct
+summary, more than 255 choices or a question larger than 32 KiB skip Jev.
+Run `cd explorer && python3 -m unittest test_jev test_jev_preview` with a local GG image
+to check the integration without sending a request. The parallel integration
+test requires the preview binary. See the [Jev benchmark](apple-silicon/JEV.md)
+for timings, tradeoffs and live reproduction instructions.
 
 - Choose a German example or enter one sentence (up to 320 characters). The UI shows up to 500 analyses. Each parser request has a 45-second timeout.
 - In Semantics, try *Er sah es immer noch nicht ein.* The four readings share two senses of *einsehen*. Select a sense to move to a matching ACE reading. The switch prefers an otherwise identical MRS and warns when this cannot be verified. Matching uses the word span and any separate particle span. The bilingual glossary in `explorer/glossary.js` covers 46 senses across 22 headwords. Only glossed contrasts in the loaded readings are offered. Raw MRS, argument frames and original ACE ranks are preserved. Run `node explorer/test_senses.cjs` with the local grammar.

@@ -27,6 +27,9 @@ elif [[ ${1:-} == --lexical-audit ]]; then
 elif [[ ${1:-} == --lexical-profile ]]; then
     flags="$flags -DGG_LEXICAL_AUDIT -DGG_LEXICAL_PROFILE"
     out=ace-lexical-profile
+elif [[ ${1:-} == --jev-preview ]]; then
+    flags="$flags -DACE_JEV_PREVIEW"
+    out=ace-jev
 elif [[ ${1:-} == --verify-search ]]; then
     flags="$flags -DACE_VERIFY_SEARCH"
     out=ace-verify-search

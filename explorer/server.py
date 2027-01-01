@@ -17,11 +17,13 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 if __package__:
-    from . import ace_worker, diagnostics, passive, preferences, word_classes
+    from . import ace_worker, diagnostics, jev, jev_preview, passive, preferences, word_classes
     from .mrs_groups import group_readings
 else:
     import ace_worker
     import diagnostics
+    import jev
+    import jev_preview
     import passive
     import preferences
     import word_classes
@@ -173,15 +175,37 @@ def dictionary_entries(analyses):
     return lookup_glosses(path, predicates)
 
 
-def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', sentences_only=False):
-    base = [str(BUILD / 'ace'), '-g', str(BUILD / 'gg.dat')]
-    options = ['--max-chart-megabytes', '900', '--max-unpack-megabytes', '900']
+def reading(line, source):
+    rest, labels = line.rsplit('\t', 1)
+    mrs, udf = re.split(r'\s+;\s+(?=\(\d+ )', rest, maxsplit=1)
+    return dict(mrs=mrs, tree=tree(sexpr(udf), sexpr(labels), source), udf=udf)
+
+
+def grammar_options(strict_case, spelling, sentences_only):
+    options = []
     if sentences_only:
         options.extend(['-r', SENTENCE_ROOTS])
     if spelling == 'DE':
         options.append('--no-swiss-spelling')
     if not strict_case:
         options.append('--ignore-case')
+    return options
+
+
+def preview(sentence, strict_case, spelling, sentences_only):
+    env = dict(os.environ, LC_ALL='en_US.UTF-8')
+    env.pop('TYPESAFE_API_KEY', None)
+    line, stats = jev_preview.preview(BUILD / 'ace-jev', BUILD / 'gg.dat', sentence,
+                                      grammar_options(strict_case, spelling, sentences_only), env)
+    row = reading(line, sentence)
+    row['humanSpans'] = list(passive.human_spans(row['tree'], passive.human_entries(BUILD)))
+    return dict(sentence=sentence, preview=stats, analysis=row)
+
+
+def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', sentences_only=False):
+    base = [str(BUILD / 'ace'), '-g', str(BUILD / 'gg.dat')]
+    options = ['--max-chart-megabytes', '900', '--max-unpack-megabytes', '900']
+    options.extend(grammar_options(strict_case, spelling, sentences_only))
     report = (['-R', '-n', str(rank), '--feature-rank', str(rank)] if rank else
               ['--report-both', '-n', str(LIMIT + 1)])
     cmd = base + report + options
@@ -189,6 +213,7 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
     hints = []
     text = sentence
     env = dict(os.environ, LC_ALL='en_US.UTF-8')
+    env.pop('TYPESAFE_API_KEY', None)
     oneshot = rank or estimate or os.environ.get('ACE_EXPLORER_ONESHOT') == '1'
     if oneshot:
         ace_worker.worker.close()
@@ -225,11 +250,6 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
                 parents[name] = list(dict.fromkeys(types))
         return dict(udf=udf, avms=avms, parents=parents)
     rows = [s for s in proc.stdout.splitlines() if s.startswith('[ LTOP:')]
-    def reading(line, source):
-        rest, labels = line.rsplit('\t', 1)
-        mrs, udf = re.split(r'\s+;\s+(?=\(\d+ )', rest, maxsplit=1)
-        return dict(mrs=mrs, tree=tree(sexpr(udf), sexpr(labels), source), udf=udf)
-
     analyses = [reading(line, sentence) for line in rows[:LIMIT]]
     stats = re.search(r'added (\d+) / \d+ edges.*RAM:\s*(\d+)k', proc.stderr)
     diagnostic = proof = None
@@ -268,7 +288,7 @@ def installation():
     files = {p for p in HERE.glob('*.py') if not p.name.startswith('test_')}
     files.update(HERE / name for name, _ in STATIC.values())
     files.update(BUILD / name for name in (
-        'ace', 'gg.dat', 'gg-human.json', 'stts.json',
+        'ace', 'ace-jev', 'gg.dat', 'gg-human.json', 'stts.json',
         'wiktionary-senses.tsv', 'gg/wiktionary-senses.tsv'))
     stamps = {}
     for path in files:
@@ -379,7 +399,7 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(data, kind)
 
     def do_POST(self):
-        if not self.allowed() or self.path != '/parse' or self.headers.get_content_type() != 'application/json':
+        if not self.allowed() or self.path not in ('/parse', '/jev', '/preview') or self.headers.get_content_type() != 'application/json':
             return self.send_error(403)
         self.server.last = time.monotonic()
         try:
@@ -387,6 +407,16 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 4096:
                 raise ValueError
             body = json.loads(self.rfile.read(size))
+            if self.path == '/jev':
+                if not self.headers.get('Origin') or not isinstance(body, dict):
+                    return self.send_error(403)
+                token = body.get('token')
+                if not isinstance(token, str) or not re.fullmatch('[a-f0-9]{48}', token):
+                    return self.reply(dict(error='expired'), status=400)
+                try:
+                    return self.reply(jev.rank(token))
+                except jev.Unavailable as exc:
+                    return self.reply(dict(error=str(exc)), status=422)
             sentence = body['sentence']
             rank = body.get('rank')
             estimate = body.get('estimate', False)
@@ -403,6 +433,16 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
         except (ValueError, TypeError, KeyError):
             return self.reply(dict(error='Bitte einen Satz mit höchstens 320 Zeichen eingeben.'), status=400)
+        if self.path == '/preview':
+            if not self.headers.get('Origin') or rank is not None or estimate or body.get('useJev') is not True:
+                return self.send_error(403)
+            try:
+                result = preview(sentence.strip(), strict_case, spelling, sentences_only)
+            except jev.Unavailable as exc:
+                return self.reply(dict(error=str(exc)), status=422)
+            except (ValueError, IndexError, TypeError, OSError, subprocess.TimeoutExpired, RecursionError):
+                return self.reply(dict(error='skip'), status=422)
+            return self.reply(result)
         if not LOCK.acquire(False):
             return self.reply(dict(error='ACE bearbeitet gerade einen anderen Satz.'), status=409)
         try:
@@ -415,6 +455,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(dict(error='Parserausgabe nicht lesbar. Bitte ACE mit --report-both neu bauen.'), status=500)
         finally:
             LOCK.release()
+        if rank is None:
+            ticket = jev.register(result)
+            if ticket:
+                result['jevTicket'] = ticket
         self.reply(result)
 
 

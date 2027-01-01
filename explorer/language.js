@@ -16,6 +16,13 @@ Warum diese Auswahl?|Why this selection?
 Bevorzugt passende Rollen und Valenzrahmen. Die Nummern bleiben die ACE-Ränge.|Favors plausible roles and valency frames. Numbers are original ACE ranks.
 Passiv-Ranking|Passive ranking
 ACE-Reihenfolge|ACE order
+Vorschau mit Jev. Sendet den Satz an TypeSafe. API-Kosten möglich. ACE sucht parallel alle Lesarten.|Preview with Jev. Sends the sentence to TypeSafe. API charges may apply. ACE searches for all readings in parallel.
+Jev-Vorschau|Jev preview
+Entfallen|Skipped
+ACE schneller|ACE faster
+Mit Jev sortieren ↗|Rank with Jev ↗
+Jev sendet den Satz und die Lesartenunterschiede an TypeSafe. Die Nummern bleiben die ACE-Ränge.|Jev sends the sentence and differences between readings to TypeSafe. Numbers remain the original ACE ranks.
+Jev bewertet Bedeutungsvarianten. Gleich bewertete Lesarten behalten ihre lokale Reihenfolge.|Jev scores different meanings. Ties keep their local order.
 Bevorzugt im Passiv eine zugeordnete befragte Person, eine handelnde Person oder einen ausdrücklichen Standort. Die Nummern bleiben die ACE-Ränge.|Favors a passive with an identified addressee, a person as the agent or an explicit viewpoint. Numbers show the original ACE ranks.
 Lokal|Local
 Hilfe|Help
@@ -134,6 +141,7 @@ Alle Analysen · JSON|All analyses · JSON`.split('\n').map(row=>row.split('|'))
 function english(s){
  if(uiStrings.has(s))return uiStrings.get(s);
  return s.replace(/^1 Analyse$/,'1 analysis').replace(/^(\d+) Analysen$/,'$1 analyses')
+  .replace(/ Wortanalysen · Jev /,' lexical candidates · Jev ')
   .replace(/^ACE-Score /,'ACE score ')
   .replace(/^Syntaxbaum /,'Syntax tree ').replace(/ – mit Pfeiltasten scrollen$/,' – scroll with arrow keys')
   .replace(/^Horizontal scrollen /,'Scroll horizontally ').replace(/^Originalgröße /,'Actual size ')
@@ -167,7 +175,7 @@ function translate(node,attr){
   if(attr)node.setAttribute(attr,output);else node.nodeValue=output;
 }
 function translateUI(root=document){
- const labels='head title,header strong,header .meta,#status,button:not(.arg,[data-go],.av-toggle,.av-more,.av-tag,#samples button),.sidehead strong,#mode option,#readingMode option,#readingOrder option,.group-head small,#list,.rank strong,#stats div,#notice,#notice summary,.empty,.panelhead option,#diff,#foot,#foot span,.fold title,.dependency-type,.lexeme title,.textview h3,.textview .meta,.dhead strong,.detail-intro .meta,[data-term=edge],#detail>p,.av-footer span,.av-results strong,[data-go] span:first-child';
+ const labels='head title,header strong,header .meta,#status,button:not(.arg,[data-go],.av-toggle,.av-more,.av-tag,#samples button),.sidehead strong,#mode option,#readingMode option,#readingOrder option,.group-head small,#list,.rank strong,#stats div,#stats div b,#notice,#notice summary,.empty,.panelhead option,#diff,#foot,#foot span,.fold title,.dependency-type,.lexeme title,.textview h3,.textview .meta,.dhead strong,.detail-intro .meta,[data-term=edge],#detail>p,.av-footer span,.av-results strong,[data-go] span:first-child';
  root.querySelectorAll(labels).forEach(el=>{
   for(const n of el.childNodes)if(n.nodeType===3)translate(n,'');
  });
