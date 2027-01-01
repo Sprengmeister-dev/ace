@@ -1,0 +1,595 @@
+GG 1339 | 40 | Verb paradigms, gender, adverb groups and question determiners
+Modified by Nicolai Kilian on 2027-01-01.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+Fetch the lexical files and NOTICE.md from GG 1339 as described in README.md.
+
+diff --git a/Version.lisp b/Version.lisp
+index 10771ba..8667bff 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+ 
+-(defparameter *grammar-version* "GG (1338)")
++(defparameter *grammar-version* "GG (1339)")
+diff --git a/compound-inflr.tdl b/compound-inflr.tdl
+index 5aac93d..3d1067f 100644
+--- a/compound-inflr.tdl
++++ b/compound-inflr.tdl
+@@ -7905,3 +7905,11 @@ nn-übertragungs_infl_rule :=
+ nn-überzeugungs_infl_rule :=
+ %prefix (* überzeugungs)
+  compound-stem-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_überzeugung_n_rel" ].
++
++nn-hyph-agentur_infl_rule :=
++%prefix (* agentur-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_agentur_n_rel" ].
++
++nn-hyph-volksfest_infl_rule :=
++%prefix (* volksfest-)
++ hyphen-join-lrule & [ C-CONT.RELS.LIST.REST.FIRST.PRED "_volksfest_n_rel" ].
+diff --git a/le-types.tdl b/le-types.tdl
+index 54bea6f..98a71b0 100644
+--- a/le-types.tdl
++++ b/le-types.tdl
+@@ -577,6 +577,7 @@ grad-det-le := int-grad-det-lex &
+ 				     rels.list < [pred "udef_q_rel"], [ pred #a2key ], ... >  ]]]. 
+ 
+ q-pron-det-le := q-det-lex.
++kind-question-plural-le := word & det-unflex & [ SYNSEM wh-det-synsem ].
+ unflex-q-pron-det-le := unflex-q-det-lex.
+ 
+ q-grad-det-le := q-grad-det-lex &
+diff --git a/lexicon.tdl b/lexicon.tdl
+index 4d9e982..fb4881f 100644
+--- a/lexicon.tdl
++++ b/lexicon.tdl
+@@ -7488,7 +7488,7 @@ adaptieren-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_adaptieren_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ adaption-n := count-noun-le &
+@@ -10049,7 +10049,7 @@ akkreditierung-n := count-noun-le &
+ akku-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Akku" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+-                    KEYAGR c-n-n,
++                    KEYAGR c-n-m,
+                     KEYREL "_akku_n_rel",
+                     KEYSORT thing,
+                     MCLASS nclass-5 ],
+@@ -47374,7 +47374,7 @@ bautechnik-n := count-noun-le &
+ bauteil-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Bauteil" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+-                    KEYAGR c-n-n,
++                    KEYAGR c-n-mn,
+                     KEYREL "_bauteil_n_rel",
+                     KEYSORT thing,
+                     MCLASS nclass-1_-u ],
+@@ -51397,7 +51397,7 @@ beherrschungsvertrag-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ beherzigen-tr := trans-nerg-str-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "beherzigen" >,
++ [ MORPH.LIST.FIRST.STEM < "beherzig" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+                     KEYFORM haben-auxf,
+@@ -91860,7 +91860,7 @@ dezimieren-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_dezimieren_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ dezimierung-n := count-noun-le &
+@@ -99532,7 +99532,7 @@ drohen-inf-raising := inf-raising-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_drohen_v_h-haben_rel",
+                     KEYSORT ment_communicat_poly,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ drohen-inf-tsnlp := np-np-dat-control-verb-le &
+@@ -99542,7 +99542,7 @@ drohen-inf-tsnlp := np-np-dat-control-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_drohen_v_n-d-h-haben_rel",
+                     KEYSORT ment_communicat_poly,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ drohen-mit-v-2314 := np-pp-verb-le &
+@@ -100751,7 +100751,7 @@ duesen-v1 := path-intrans-nerg-verb-le &
+                     KEYFORM sein-auxf,
+                     KEYREL "_düsen_v_n-sein_rel",
+                     KEYSORT move_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ duesseldorf-ne := proper-noun-le &
+@@ -120564,13 +120564,13 @@ erdrücktwerden-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erdulden-tr := trans-nerg-str-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "erdulden" >,
++ [ MORPH.LIST.FIRST.STEM < "erduld" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+                     KEYFORM haben-auxf,
+                     KEYREL "_erdulden_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ erdumspannend-adjd := adj-prd-le &
+@@ -160696,7 +160696,7 @@ gehorchen-tr-dat-var := trans-nerg-lex-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_gehorchen_v_n-d-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ gehorsam-n := count-noun-le &
+@@ -205467,7 +205467,7 @@ illustrieren-trans := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_illustrieren_v_n-a-haben_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ ilmenau-ne := proper-noun-le &
+@@ -207177,12 +207177,12 @@ indizienkette-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ indizieren-tr := trans-nerg-str-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "indizieren" >,
++ [ MORPH.LIST.FIRST.STEM < "indizier" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+                     KEYFORM haben-auxf,
+                     KEYREL "_indizieren_v_n-a-haben_rel",
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ indiziert-isect-att := adj-non-prd-le &
+@@ -223365,7 +223365,7 @@ kaschieren-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_kaschieren_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ kaschierung-n := count-noun-le &
+@@ -224376,7 +224376,7 @@ kaub-ne := proper-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ kauen-tr := trans-nerg-str-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "kauen" >,
++ [ MORPH.LIST.FIRST.STEM < "kau" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+                     KEYFORM haben-auxf,
+@@ -229322,7 +229322,7 @@ klassifizieren-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_klassifizieren_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ klassifizierung-n := count-noun-le &
+@@ -235940,7 +235940,7 @@ konfiguration-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ konfigurieren-tr := trans-nerg-str-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "konfigurieren" >,
++ [ MORPH.LIST.FIRST.STEM < "konfigurier" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+                     KEYFORM haben-auxf,
+@@ -239616,7 +239616,7 @@ korrelation-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ korrelieren-tr := trans-nerg-str-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "korrelieren" >,
++ [ MORPH.LIST.FIRST.STEM < "korrelier" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+                     KEYFORM haben-auxf,
+@@ -248890,7 +248890,7 @@ lackas-ne := proper-noun-name-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ lackieren-ditr := ditrans-nerg-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "lackieren" >,
++ [ MORPH.LIST.FIRST.STEM < "lackier" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --OCOMPAGR d-n-g,
+                     --OCOMPOPT -,
+@@ -248898,11 +248898,11 @@ lackieren-ditr := ditrans-nerg-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_lackieren_v_n-a-d-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ lackieren-tr := trans-nerg-str-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "lackieren" >,
++ [ MORPH.LIST.FIRST.STEM < "lackier" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+                     KEYFORM haben-auxf,
+@@ -267318,10 +267318,10 @@ maljers-ne := proper-noun-le &
+ 
+ mall-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Mall" >,
+-   SYNSEM.LKEYS [ --SUBJOPT +,
+-                    KEYAGR c-n-n,
++   SYNSEM.LKEYS [ --SUBJOPT -,
++                    KEYAGR c-n-f,
+                     KEYREL "_Mall_n_rel",
+-                    MCLASS nclass-5 ],
++                    MCLASS nclass-10 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ mallorca-ne := proper-noun-le &
+@@ -319234,7 +319234,7 @@ piepsen := intrans-nerg-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_piepsen_v_n-haben_rel",
+                     KEYSORT anything,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ pierce-ne := single-person-name-le &
+@@ -329476,7 +329476,7 @@ prophezeien-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_prophezeien_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ prophezeiung-n := count-noun-le &
+@@ -329664,7 +329664,7 @@ prosieben-ne := proper-noun-name-le &
+ prospekt-n := count-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Prospekt" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+-                    KEYAGR c-n-n,
++                    KEYAGR c-n-mn,
+                     KEYREL "_prospekt_n_rel",
+                     KEYSORT information_poly,
+                     MCLASS nclass-1_-u ],
+@@ -337825,7 +337825,7 @@ rechtfertigen-v13 := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_rechtfertigen_v_n-a-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ rechtfertigung-n := count-noun-le &
+@@ -372621,7 +372621,7 @@ sehnen-nach-v := refl-pp-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_sehnen_v_n-nach-refl-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ sehnlich-adjd := adj-prd-le &
+@@ -379302,7 +379302,7 @@ simulieren-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_simulieren_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ simultan-isect := intersect-adv-le &
+@@ -405839,7 +405839,7 @@ surfen-f := intrans-nerg-verb-le &
+                     KEYFORM sein-auxf,
+                     KEYREL "_surfen_v_n-sein_rel",
+                     KEYSORT action_sit,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ surfen-nom-n := deverbal-noun-le &
+@@ -418904,7 +418904,7 @@ tracht-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ trachten-nach-v-3409 := np-pp-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "trachten" >,
++ [ MORPH.LIST.FIRST.STEM < "tracht" >,
+    SYNSEM.LKEYS [ --COMPAGR d-n-g,
+                     --COMPFORM nach-pform,
+                     --COMPOPT -,
+@@ -418912,7 +418912,7 @@ trachten-nach-v-3409 := np-pp-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_trachten_v_n-nach-haben_rel",
+                     KEYSORT move_sit,
+-                    MCLASS vclass-irr ],
++                    MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ trachtenjanker-n := count-noun-le &
+@@ -447763,13 +447763,13 @@ verdaubar-isect := intersect-adv-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verdauen-tr := trans-nerg-str-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "verdauen" >,
++ [ MORPH.LIST.FIRST.STEM < "verdau" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+                     KEYFORM haben-auxf,
+                     KEYREL "_verdauen_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verdaulich-adjd := adj-prd-le &
+@@ -451064,7 +451064,7 @@ verhoehnen-v := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verhöhnen_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verhoer-n := count-noun-le &
+@@ -451104,7 +451104,7 @@ verhuellen-tr := trans-nerg-str-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verhueten-intr := intrans-nerg-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "verhüten" >,
++ [ MORPH.LIST.FIRST.STEM < "verhüt" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYFORM haben-auxf,
+                     KEYREL "_verhüten_v_n-haben_rel",
+@@ -451258,7 +451258,7 @@ verjagen-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verjagen_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verjuengung-n := count-noun-le &
+@@ -452523,7 +452523,7 @@ verkuendigen-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verkündigen_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verkuendigung-n := count-noun-le &
+@@ -455203,12 +455203,12 @@ versaeumung-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ versagen-f-v1 := intrans-nerg-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "versagen" >,
++ [ MORPH.LIST.FIRST.STEM < "versag" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+                     KEYFORM haben-auxf,
+                     KEYREL "_versagen_v_n-haben_rel",
+                     KEYSORT situation,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ versagen-i-v := intrans-nerg-verb-le &
+@@ -457335,7 +457335,7 @@ verspaetung-n := count-noun-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verspeisen-tr := trans-nerg-str-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "verspeisen" >,
++ [ MORPH.LIST.FIRST.STEM < "verspeis" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+                     KEYFORM haben-auxf,
+@@ -457366,7 +457366,7 @@ verspielen-v-6549 := trans-nerg-str-verb-le &
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verspotten-tr := trans-nerg-str-verb-le &
+- [ MORPH.LIST.FIRST.STEM < "verspotten" >,
++ [ MORPH.LIST.FIRST.STEM < "verspott" >,
+    SYNSEM.LKEYS [ --COMPOPT -,
+                     --SUBJOPT -,
+                     KEYFORM haben-auxf,
+@@ -457642,7 +457642,7 @@ verstauen-tr := trans-nerg-str-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verstauen_v_n-a-haben_rel",
+                     KEYSORT mental_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verstecken-hinter-v-7332 := np-np-acc-pp-verb-le &
+@@ -460628,7 +460628,7 @@ verwetten-scomp-np := np-np-scomp-verb-le &
+                     KEYFORM haben-auxf,
+                     KEYREL "_verwetten_v_n-a-h-haben_rel",
+                     KEYSORT communicat_sit,
+-                    MCLASS vclass-reg_+g ],
++                    MCLASS vclass-reg_-g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ verwickeln-t-v := trans-nerg-str-verb-le &
+@@ -473468,7 +473468,7 @@ warnen-inf-tsnlp := object-control-inf-str-verb-le &
+                     --SUBJOPT -,
+                     KEYREL "_warnen_v_n-a-h-haben_rel",
+                     KEYSORT ment_communicat_poly,
+-                    MCLASS vclass-reg_-g ],
++                    MCLASS vclass-reg_+g ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ warnen-tr := trans-nerg-str-verb-le &
+@@ -475514,10 +475514,10 @@ wegschnappen-i-v13 := trans-nerg-str-particle-verb-le &
+ wegstrecke-n := itinerary-noun-le &
+  [ MORPH.LIST.FIRST.STEM < "Wegstrecke" >,
+    SYNSEM.LKEYS [ --SUBJOPT -,
+-                    KEYAGR c-n-m,
++                    KEYAGR c-n-f,
+                     KEYREL "_wegstrecke_n_rel",
+                     KEYSORT abstr_ngloc_poly,
+-                    MCLASS nclass-5 ],
++                    MCLASS nclass-9 ],
+    TOKENS.+LIST *native-trait-list* ].
+ 
+ wegweiser-n := count-noun-le &
+diff --git a/supplement.tdl b/supplement.tdl
+index f752e21..a2cf417 100644
+--- a/supplement.tdl
++++ b/supplement.tdl
+@@ -12011,3 +12011,119 @@ rubel-definite-currency := independent-np-noun-le &
+                   KEYREL "_rubel_n_currency_system_rel", KEYSORT abstract,
+                   MCLASS nclass-2_-u_-e ],
+    TOKENS.+LIST *native-trait-list* ].
++
++;;; Vehicle and combination are separate senses with separate paradigms.
++kombi-car-n := count-noun-le &
++ [ MORPH.LIST.FIRST.STEM < "Kombi" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYAGR c-n-m, KEYSORT vehicle,
++                  KEYREL "_kombi_n_car_rel", MCLASS nclass-5 ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; The particle combines with the strong stem of stechen.
++zustechen-activity := intrans-nerg-particle-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "stech" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --VCOMPFORM zu-sp-form,
++                  --VCOMPKEY "_zu_x_sel_rel", KEYFORM haben-auxf,
++                  KEYREL "_zu+stechen_v_n-haben_rel", KEYSORT action_sit, MCLASS vclass-irr ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Emotional effect with a contextually supplied experiencer.
++bewegen-emotion-activity := intrans-nerg-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "beweg" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYFORM haben-auxf,
++                  KEYREL "_bewegen_v_impact_rel", KEYSORT situation, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++irr-attribute := adj-non-prd-le &
++ [ MORPH.LIST.FIRST.STEM < "irr" >,
++   SYNSEM.LKEYS [ KEYREL "_irre_a_rel", KEYSORT anything, MCLASS aclass_-u_-s ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Kind questions. The noun phrase carries the external case.
++was-fuer-plural := kind-question-plural-le &
++ [ MORPH.LIST.FIRST.STEM < "was", "für" >,
++   SYNSEM.LOC [ UNIAGR c-p-g, CAT.HEAD.SPEC.LOC.UNIAGR c-p-g ],
++   TOKENS.+LIST < [ +TRAIT native_trait ], [ +TRAIT native_trait, +CLASS.+CASE non_capitalized ] > ].
++
++was-fuer-ein := q-pron-det-le &
++ [ LR.LR_INFLECTED -, MORPH.LIST.FIRST.STEM < "was", "für", "ein" >,
++   SYNSEM [ LKEYS.MCLASS dclass-closed, LOC.CAT.HEAD.SPEC.LOC.UNIAGR c-s-g ],
++   TOKENS.+LIST < [ +TRAIT native_trait ], [ +TRAIT native_trait, +CLASS.+CASE non_capitalized ],
++                  [ +TRAIT native_trait, +CLASS.+CASE non_capitalized ] > ].
++
++;;; Participation is predicative, with the same locative predicate as dabei.
++mit-dabei-pred := pron-prd-pp-le &
++ [ MORPH.LIST.FIRST.STEM < "mit", "dabei" >,
++   SYNSEM.LKEYS [ KEYREL in_rel, KEYSORT any-adj, MCLASS pclass ],
++   TOKENS.+LIST < [ +TRAIT native_trait ], [ +TRAIT native_trait, +CLASS.+CASE non_capitalized ] > ].
++
++immer-wieder-adverbial := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "immer", "wieder" >,
++   SYNSEM.LKEYS [ KEYREL "_immer+wieder_a_rel", MCLASS pclass ],
++   TOKENS.+LIST < [ +TRAIT native_trait ], [ +TRAIT native_trait, +CLASS.+CASE non_capitalized ] > ].
++
++kurz-darauf-adverbial := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "kurz", "darauf" >,
++   SYNSEM.LKEYS [ KEYREL "_kurz+darauf_a_rel", MCLASS pclass ],
++   TOKENS.+LIST < [ +TRAIT native_trait ], [ +TRAIT native_trait, +CLASS.+CASE non_capitalized ] > ].
++
++kurz-danach-adverbial := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "kurz", "danach" >,
++   SYNSEM.LKEYS [ KEYREL "_kurz+danach_a_rel", MCLASS pclass ],
++   TOKENS.+LIST < [ +TRAIT native_trait ], [ +TRAIT native_trait, +CLASS.+CASE non_capitalized ] > ].
++
++kurz-zuvor-adverbial := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "kurz", "zuvor" >,
++   SYNSEM.LKEYS [ KEYREL "_kurz+zuvor_a_rel", MCLASS pclass ],
++   TOKENS.+LIST < [ +TRAIT native_trait ], [ +TRAIT native_trait, +CLASS.+CASE non_capitalized ] > ].
++
++kurz-davor-adverbial := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "kurz", "davor" >,
++   SYNSEM.LKEYS [ KEYREL "_kurz+davor_a_rel", MCLASS pclass ],
++   TOKENS.+LIST < [ +TRAIT native_trait ], [ +TRAIT native_trait, +CLASS.+CASE non_capitalized ] > ].
++
++gleich-darauf-adverbial := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "gleich", "darauf" >,
++   SYNSEM.LKEYS [ KEYREL "_gleich+darauf_a_rel", MCLASS pclass ],
++   TOKENS.+LIST < [ +TRAIT native_trait ], [ +TRAIT native_trait, +CLASS.+CASE non_capitalized ] > ].
++
++gleich-danach-adverbial := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "gleich", "danach" >,
++   SYNSEM.LKEYS [ KEYREL "_gleich+danach_a_rel", MCLASS pclass ],
++   TOKENS.+LIST < [ +TRAIT native_trait ], [ +TRAIT native_trait, +CLASS.+CASE non_capitalized ] > ].
++
++gleich-daneben-adverbial := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "gleich", "daneben" >,
++   SYNSEM.LKEYS [ KEYREL "_gleich+daneben_a_rel", MCLASS pclass ],
++   TOKENS.+LIST < [ +TRAIT native_trait ], [ +TRAIT native_trait, +CLASS.+CASE non_capitalized ] > ].
++
++gleich-davor-adverbial := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "gleich", "davor" >,
++   SYNSEM.LKEYS [ KEYREL "_gleich+davor_a_rel", MCLASS pclass ],
++   TOKENS.+LIST < [ +TRAIT native_trait ], [ +TRAIT native_trait, +CLASS.+CASE non_capitalized ] > ].
++
++gleich-dahinter-adverbial := intersect-adv-le &
++ [ MORPH.LIST.FIRST.STEM < "gleich", "dahinter" >,
++   SYNSEM.LKEYS [ KEYREL "_gleich+dahinter_a_rel", MCLASS pclass ],
++   TOKENS.+LIST < [ +TRAIT native_trait ], [ +TRAIT native_trait, +CLASS.+CASE non_capitalized ] > ].
++
++;;; Independent activity, alongside the recipient dative of gehorchen.
++gehorchen-activity := intrans-nerg-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "gehorch" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYFORM haben-auxf,
++                  KEYREL "_gehorchen_v_n-haben_rel", KEYSORT mental_sit, MCLASS vclass-reg_-g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; Atelic activity alongside the motion reading with sein.
++surfen-activity := intrans-nerg-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "surf" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, KEYFORM haben-auxf,
++                  KEYREL "_surfen_v_n-haben_rel", KEYSORT action_sit, MCLASS vclass-reg_+g ],
++   TOKENS.+LIST *native-trait-list* ].
++
++;;; A stake as direct object, without a proposition as complement.
++verwetten-stake := trans-nerg-str-verb-le &
++ [ MORPH.LIST.FIRST.STEM < "verwett" >,
++   SYNSEM.LKEYS [ --SUBJOPT -, --COMPOPT -, KEYFORM haben-auxf,
++                  KEYREL "_verwetten_v_n-a-haben_rel", KEYSORT action_sit, MCLASS vclass-reg_-g ],
++   TOKENS.+LIST *native-trait-list* ].
+diff --git a/tmr/split.tdl b/tmr/split.tdl
+index 7891894..8dd9dc2 100644
+--- a/tmr/split.tdl
++++ b/tmr/split.tdl
+@@ -67,7 +67,7 @@ technical_prefix_tmr := one_two_tmt &
+ 
+ ;;; Preserve a listed nominal prefix and capitalized head as a single word.
+ alphabetic_hyphen_tmr := one_two_tmt &
+-[ +INPUT < [ +FORM ^(?!(?!(?:CD-ROM-Laufwerk|CD-ROM-Laufwerke|CD-ROM-Laufwerken|CD-ROM-Laufwerks|Client-Server-Anwendung|Client-Server-Anwendungen|DVD-Brenner|DVD-Brennern|DVD-Brenners|DVD-Player|DVD-Playern|DVD-Players|DVD-RW|DVD-RWs|DVD-Recorder|DVD-Recordern|DVD-Recorders|DVD-Rekorder|DVD-Rekordern|DVD-Rekorders|DVD-Rohling|DVD-Rohlinge|DVD-Rohlingen|DVD-Rohlings|DVD-Spieler|DVD-Spielern|DVD-Spielers|E-Mail-Adresse|E-Mail-Kommunikation|E-Mail-Kommunikationen|E-Mail-Konten|E-Mail-Konti|E-Mail-Konto|E-Mail-Kontos|E-Mail-Postfach|E-Mail-Postfaches|E-Mail-Postfachs|E-Mail-Postfächer|E-Mail-Postfächern|E-Mail-Programm|E-Mail-Programme|E-Mail-Programmen|E-Mail-Programmes|E-Mail-Programms|E-Mail-Signatur|E-Mail-Signaturen|E-Mail-Verkehr|E-Mail-Verkehre|E-Mail-Verkehren|E-Mail-Verkehres|E-Mail-Verkehrs|E-Mail-Wurm|E-Mail-Wurmes|E-Mail-Wurms|E-Mail-Würmer|E-Mail-Würmern|GPS-Gerät|GPS-Geräte|GPS-Geräten|GPS-Gerätes|GPS-Geräts|GPS-Koordinate|GPS-Koordinaten|GPS-Signal|GPS-Signale|GPS-Signalen|GPS-Signals|HTML-Editor|HTML-Editoren|HTML-Editors|Internet-Enzyklopädie|Internet-Enzyklopädien|Internet-Verbindung|Internet-Verbindungen|KI-Algorithmen|KI-Algorithmus|KI-Bot|KI-Bots|KI-Firma|KI-Firmen|KI-Forschung|KI-Forschungen|KI-Inhalt|KI-Inhalte|KI-Inhalten|KI-Inhaltes|KI-Inhalts|KI-Modell|KI-Modelle|KI-Modellen|KI-Modells|KI-Video|KI-Videos|KI-Ära|Linux-Kernel|Linux-Kerneln|Linux-Kernels|Mail-Adresse|Mail-Adressen|Mobilfunk-Betreiber|Mobilfunk-Gesellschaft|Online-Branche|Online-Dating|Online-Datings|Online-Enzyklopädie|Online-Enzyklopädien|Online-Gaming|Online-Gamings|Online-Kritiker|Online-Kritikern|Online-Kritikers|Online-Kurs|Online-Kurse|Online-Kursen|Online-Kurses|Online-Magazin|Online-Magazine|Online-Magazinen|Online-Magazins|Online-Netzwerk|Online-Netzwerke|Online-Netzwerken|Online-Netzwerkes|Online-Netzwerks|Online-Schach|Online-Schaches|Online-Schachs|Online-Shop|Online-Shops|Online-Ticket|Online-Tickets|Online-Umfrage|Online-Umfragen|Online-Wörterbuch|Online-Wörterbuche|Online-Wörterbuches|Online-Wörterbuchs|Online-Wörterbücher|Online-Wörterbüchern|Open-Source-Software|Open-Source-Softwares|PDF-Datei|Server-Anwendung|Server-Anwendungen|Set-top-Box|Set-top-Boxen|USB-Kabel|USB-Schnittstelle|USB-Stick|USB-Sticks|USB-Verbindung|Web-Seite|Web-Seminar|Web-Seminare|Web-Seminaren|Web-Seminars|Web-Service|Web-Services))(?:Bluetooth|CD-ROM|Client-Server|Cloud|DVD|Datenbank|Desktop|Digital|Download|E-Mail|End-to-End|GPRS|GPS|HTML|Internet|KI|Linux|Mail|Mobilfunk|Netz|News|Online|Open-Source|PDF|Peer-to-Peer|Server|Set-top|Smartphone|Streaming|USB|Upload|VPN|WLAN|Web)-(?!(?:Altersteilzeit|Anfangszeit|Ausbildungszeit|Bauzeit|Bedenkzeit|Bestzeit|Blütezeit|Bronzezeit|Echtzeit|Eiszeit|Elternzeit|Endzeit|Entstehungszeit|Fastenzeit|Frühling|Frühzeit|Gründerzeit|Herbst|Inkubationszeit|Jugendzeit|Kaiserzeit|Kolonialzeit|Krisenzeit|Lebenszeit|Lehrzeit|Nachtzeit|Nazizeit|Raumzeit|Regierungszeit|Ruhezeit|Sommer|Spendezeit|Spielzeit|Steinzeit|Sternenzeit|Tatzeit|Teilzeit|Unterrichtszeit|Urzeit|Vorlesungszeit|Winter|Zeit|Zubereitungszeit)(?![[:alpha:]]))[A-ZÄÖÜ][[:alpha:]]+(?![[:alnum:]-]))(.+)[–-]([[:alnum:]]+-?)$,
++[ +INPUT < [ +FORM ^(?!(?!(?:CD-ROM-Laufwerk|CD-ROM-Laufwerke|CD-ROM-Laufwerken|CD-ROM-Laufwerks|Client-Server-Anwendung|Client-Server-Anwendungen|DVD-Brenner|DVD-Brennern|DVD-Brenners|DVD-Player|DVD-Playern|DVD-Players|DVD-RW|DVD-RWs|DVD-Recorder|DVD-Recordern|DVD-Recorders|DVD-Rekorder|DVD-Rekordern|DVD-Rekorders|DVD-Rohling|DVD-Rohlinge|DVD-Rohlingen|DVD-Rohlings|DVD-Spieler|DVD-Spielern|DVD-Spielers|E-Mail-Adresse|E-Mail-Kommunikation|E-Mail-Kommunikationen|E-Mail-Konten|E-Mail-Konti|E-Mail-Konto|E-Mail-Kontos|E-Mail-Postfach|E-Mail-Postfaches|E-Mail-Postfachs|E-Mail-Postfächer|E-Mail-Postfächern|E-Mail-Programm|E-Mail-Programme|E-Mail-Programmen|E-Mail-Programmes|E-Mail-Programms|E-Mail-Signatur|E-Mail-Signaturen|E-Mail-Verkehr|E-Mail-Verkehre|E-Mail-Verkehren|E-Mail-Verkehres|E-Mail-Verkehrs|E-Mail-Wurm|E-Mail-Wurmes|E-Mail-Wurms|E-Mail-Würmer|E-Mail-Würmern|GPS-Gerät|GPS-Geräte|GPS-Geräten|GPS-Gerätes|GPS-Geräts|GPS-Koordinate|GPS-Koordinaten|GPS-Signal|GPS-Signale|GPS-Signalen|GPS-Signals|HTML-Editor|HTML-Editoren|HTML-Editors|Internet-Enzyklopädie|Internet-Enzyklopädien|Internet-Verbindung|Internet-Verbindungen|KI-Algorithmen|KI-Algorithmus|KI-Bot|KI-Bots|KI-Firma|KI-Firmen|KI-Forschung|KI-Forschungen|KI-Inhalt|KI-Inhalte|KI-Inhalten|KI-Inhaltes|KI-Inhalts|KI-Modell|KI-Modelle|KI-Modellen|KI-Modells|KI-Video|KI-Videos|KI-Ära|Linux-Kernel|Linux-Kerneln|Linux-Kernels|Mail-Adresse|Mail-Adressen|Mobilfunk-Betreiber|Mobilfunk-Gesellschaft|Online-Branche|Online-Dating|Online-Datings|Online-Enzyklopädie|Online-Enzyklopädien|Online-Gaming|Online-Gamings|Online-Kritiker|Online-Kritikern|Online-Kritikers|Online-Kurs|Online-Kurse|Online-Kursen|Online-Kurses|Online-Magazin|Online-Magazine|Online-Magazinen|Online-Magazins|Online-Netzwerk|Online-Netzwerke|Online-Netzwerken|Online-Netzwerkes|Online-Netzwerks|Online-Schach|Online-Schaches|Online-Schachs|Online-Shop|Online-Shops|Online-Ticket|Online-Tickets|Online-Umfrage|Online-Umfragen|Online-Wörterbuch|Online-Wörterbuche|Online-Wörterbuches|Online-Wörterbuchs|Online-Wörterbücher|Online-Wörterbüchern|Open-Source-Software|Open-Source-Softwares|PDF-Datei|Server-Anwendung|Server-Anwendungen|Set-top-Box|Set-top-Boxen|USB-Kabel|USB-Schnittstelle|USB-Stick|USB-Sticks|USB-Verbindung|Volksfest-Charakter|Volksfest-Sonntag|Web-Seite|Web-Seminar|Web-Seminare|Web-Seminaren|Web-Seminars|Web-Service|Web-Services))(?:Agentur|Bluetooth|CD-ROM|Client-Server|Cloud|DVD|Datenbank|Desktop|Digital|Download|E-Mail|End-to-End|GPRS|GPS|HTML|Internet|KI|Linux|Mail|Mobilfunk|Netz|News|Online|Open-Source|PDF|Peer-to-Peer|Server|Set-top|Smartphone|Streaming|USB|Upload|VPN|Volksfest|WLAN|Web)-(?!(?:Altersteilzeit|Anfangszeit|Ausbildungszeit|Bauzeit|Bedenkzeit|Bestzeit|Blütezeit|Bronzezeit|Echtzeit|Eiszeit|Elternzeit|Endzeit|Entstehungszeit|Fastenzeit|Frühling|Frühzeit|Gründerzeit|Herbst|Inkubationszeit|Jugendzeit|Kaiserzeit|Kolonialzeit|Krisenzeit|Lebenszeit|Lehrzeit|Nachtzeit|Nazizeit|Raumzeit|Regierungszeit|Ruhezeit|Sommer|Spendezeit|Spielzeit|Steinzeit|Sternenzeit|Tatzeit|Teilzeit|Unterrichtszeit|Urzeit|Vorlesungszeit|Winter|Zeit|Zubereitungszeit)(?![[:alpha:]]))[A-ZÄÖÜ][[:alpha:]]+(?![[:alnum:]-]))(.+)[–-]([[:alnum:]]+-?)$,
+              +TRAIT #trait, +CLASS non_ne,
+              +PRED #pred, +CARG #carg, +TNT #tnt ] >,
+   +OUTPUT < [ +FORM "${I1:+FORM:1}-",
