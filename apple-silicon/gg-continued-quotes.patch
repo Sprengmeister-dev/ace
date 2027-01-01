@@ -1,0 +1,223 @@
+GG 1340 | 41 | Quotations across sentence boundaries
+Modified by Nicolai Kilian on 2027-01-01.
+Original GG copyright DFKI GmbH and contributors. See individual file notices.
+SPDX-License-Identifier: LGPLLR
+See LICENSE.GG for the license and disclaimer of warranty. Provided without warranty.
+
+diff --git a/Version.lisp b/Version.lisp
+index 8667bff..22139ec 100644
+--- a/Version.lisp
++++ b/Version.lisp
+@@ -3,4 +3,4 @@
+ ;;; SPDX-License-Identifier: LGPLLR
+ (in-package :common-lisp-user)
+
+-(defparameter *grammar-version* "GG (1339)")
++(defparameter *grammar-version* "GG (1340)")
+diff --git a/quoted-lex.tdl b/quoted-lex.tdl
+index 9af1b3f..a47d814 100644
+--- a/quoted-lex.tdl
++++ b/quoted-lex.tdl
+@@ -128,3 +128,7 @@ und-zwar-hyphen := gg-explication-le &
+ und-zwar-long-dash := gg-explication-le &
+  [ MORPH.LIST.FIRST.STEM < "—", "und", "zwar" >,
+    SYNSEM.LOC.CAT.HEAD.--LEFT-BORDER no_punct_min & [ --OVERT-COMMA - ] ].
++
++continued-speech-marker := gg-delimiter-le &
++ [ MORPH.LIST.FIRST.STEM < "_continued_speech_" >, SYNSEM.LOC.CAT.HEAD gg-colon-head,
++   TOKENS.+LIST *native-trait-list* ].
+diff --git a/quoted-rules.tdl b/quoted-rules.tdl
+index c117919..a6fc403 100644
+--- a/quoted-rules.tdl
++++ b/quoted-rules.tdl
+@@ -234,3 +234,34 @@ linking-preface := gg-adverbial-preface &
+    ARGS < detachable-link-le &
+              [ SYNSEM.LOC.CONT.KEY [ LBL #label, ARG1 #event ] ],
+           [ SYNSEM.LOC.CONT.HOOK #hook & [ LTOP #label, INDEX #event ] ] > ].
++
++
++speech-opening-edge := gg-speech-edge &
++ [ SYNSEM #s, SIGNPUNCT #p, VF #vf,
++   ARGS < sign & [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD gg-open-head ],
++          sign & [ SYNSEM #s, SIGNPUNCT #p, VF #vf,
++                   RESTR-COLL [ SPANNING-ONLY -, EMBEDDED-ONLY -, --TURN-EDGE +, --QUOTE-CONTENT + ] ] > ].
++speech-closing-edge := gg-speech-edge &
++ [ SYNSEM #s, SIGNPUNCT #p, VF #vf,
++   ARGS < sign & [ SYNSEM #s, SIGNPUNCT #p, VF #vf,
++                   RESTR-COLL [ SPANNING-ONLY -, EMBEDDED-ONLY -, --TURN-EDGE +, --QUOTE-CONTENT + ] ],
++          sign & [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD gg-close-head,
++                   SIGNPUNCT.RPUNCT no_punct_min ] > ].
++
++continued-quoted-statement := gg-continued-assertion &
++ [ ARGS < head-filler-rule-type, [] > ].
++continued-quoted-coordination := gg-continued-assertion &
++ [ ARGS < basic-coordination-rule-type, [] > ].
++continued-quoted-presentation := gg-continued-assertion &
++ [ ARGS < pos-es, [] > ].
++continued-quoted-question := gg-continued-initial &
++ [ SYNSEM complete-int-clause-synsem & [ LOC.CONT.HOOK.INDEX.SF ques ],
++   ARGS.FIRST [ SYNSEM.V2 v2,
++                    SIGNPUNCT.RPUNCT qmark_or_excl_mark_min & [ MSGPRED ques ] ] ].
++continued-quoted-command := gg-continued-initial &
++ [ SYNSEM complete-reported-content-synsem &
++       [ LOC [ CAT.HEAD.CFORM command-cf, CONT.HOOK.INDEX.SF comm ],
++         NONLOC contains-no-slash, QUE <! !> ],
++   ARGS.FIRST [ SYNSEM [ V2 non_v2, LOC [ CAT.HEAD initial_+_fin-verb-head, CONT.HOOK._LTOPS <! !> ] ],
++                     SIGNPUNCT.RPUNCT qmark_or_excl_mark_min & [ MSGPRED comm ],
++                     RESTR-COLL.GOT-RPUNCT-MSGPRED - ] ].
+diff --git a/quoted-types.tdl b/quoted-types.tdl
+index ef66dfe..543ceba 100644
+--- a/quoted-types.tdl
++++ b/quoted-types.tdl
+@@ -43,13 +43,16 @@ gg-list-supplement := ternary-sign & collect-constr-3-liszt & get-rpunct-msgpred
+
+ ;; The colon opens a complement. Only the matrix verb can license it.
+ gg-colon-head := dummy-head.
+-gg-report-content := grammar-rule &
++gg-message-projection := grammar-rule &
+  [ SYNSEM [ --DIRECT-CP -, LOC [ CAT.HEAD.EXTRA na_or_+, SGF sgf-lor-lee-,
+                   ANC anc-inher & [ SELF <! !>, ACTIVE <! !>, INERT <! !> ],
+-                  CONT #cont, ADJUNCTION unmodifiable ],
+-            NONLOC #nl, QUE #que, CAT-CHANGE +, LEX -, PHRASE +,
++                  ADJUNCTION unmodifiable ],
++            CAT-CHANGE +, LEX -, PHRASE +,
+             PUNCT.--LEFT_SISTER_RPUNCT no_punct_min ],
+-   RESTR-COLL [ GOT-RPUNCT-MSGPRED -, EMBEDDED-ONLY + ],
++   RESTR-COLL [ GOT-RPUNCT-MSGPRED -, EMBEDDED-ONLY + ] ].
++
++gg-report-content := gg-message-projection &
++ [ SYNSEM [ LOC.CONT #cont, NONLOC #nl, QUE #que ],
+    ARGS < [ KEY-ARG + ],
+           [ SYNSEM complete-comp-fin-verb-synsem &
+             [ LOC.CONT #cont, NONLOC #nl, QUE #que ] ], ... > ].
+@@ -501,8 +504,11 @@ gg-directive-quoted := gg-directive & gg-report-complement.
+
+ ;;; After a fronted quotation the opening colon is absent. Only the
+ ;;; closing delimiter bears a comma. A final period is suppressed.
+-gg-initial-report := gg-report-content & gg-delimited &
+- [ SYNSEM.LOC.--MOD-CUE.--QUOTED-MESSAGE +, SIGNPUNCT #comma,
++gg-fronted-message := gg-message-projection &
++ [ SYNSEM.LOC.--MOD-CUE.--QUOTED-MESSAGE + ].
++
++gg-initial-report := gg-fronted-message & gg-report-content & gg-delimited &
++ [ SIGNPUNCT #comma,
+    ARGS < [ SYNSEM.LOC.CAT.HEAD gg-open-head ],
+           [ SIGNPUNCT.RPUNCT qmark_or_excl_mark_or_no_punct_min ],
+           [ SIGNPUNCT #comma & [ RPUNCT comma_punct_min &
+@@ -517,7 +523,7 @@ gg-initial-assertion := gg-initial-report &
+ gg-final-reporting-clause := gg-source-last &
+  [ SYNSEM.LOC.CONT.HOOK #report,
+    SIGNPUNCT [ LPUNCT #left, PAREN #par, RPUNCT clause_punct & [ PUNCTACCURACY #acc ], PAIRED #pd, PUNCTPAIR #pp ],
+-   ARGS < gg-initial-report & [ SYNSEM.LOC #message, SIGNPUNCT [ LPUNCT #left, PAREN #par ] ],
++   ARGS < gg-fronted-message & [ SYNSEM.LOC #message, SIGNPUNCT [ LPUNCT #left, PAREN #par ] ],
+           [ KEY-ARG +, SYNSEM saturated-comp-fin-verb-synsem &
+             [ V2 non_v2, QUE <! !>, LEX -,
+               NONLOC contains-slash &
+@@ -768,3 +774,30 @@ gg-adverbial-preface := gg-attributed-turn & collect-2-liszt &
+               SYNSEM complete-v2-comp-synsem & [ LOC.CONT.HOOK.INDEX #event & [ SF prop ] ],
+               SIGNPUNCT [ RPUNCT period_punct_min & [ PUNCTACCURACY #acc ],
+                           PUNCTPAIR #pp, PAIRED #pd ] ] > ].
++
++
++;;; Sentence slices of multi-sentence direct speech. The visible
++;;; delimiter must adjoin a complete independent clause. No quotation
++;;; depth is introduced into the valence list or semantic relations.
++gg-speech-edge := grammar-rule & get-rpunct-msgpred-rule-type &
++ [ LR lr-syntax_min,
++   SYNSEM complete-synsem & [ V2 v2, LOC.CAT.HEAD initial_+_fin-verb-head ],
++   SIGNPUNCT.RPUNCT clause_punct_min & [ PUNCTACCURACY strictpunct ],
++   RESTR-COLL [ SPANNING-ONLY +, EMBEDDED-ONLY -, --TURN-EDGE + ] ].
++
++;;; The left edge of this message lies in a previous sentence.
++;;; Only the reporting construction licenses this complement.
++gg-continued-initial := gg-fronted-message &
++ [ LR lr-syntax_min, SIGNPUNCT #comma,
++   SYNSEM [ LOC.CONT #cont, NONLOC #nl, QUE #que ],
++   ARGS < sign & [ SYNSEM complete-comp-fin-verb-synsem &
++                    [ LEX-COMPLETE +, LOC.CONT #cont, NONLOC #nl, QUE #que ],
++                   RESTR-COLL.SPANNING-ONLY -,
++                   SIGNPUNCT.RPUNCT qmark_or_excl_mark_or_no_punct_min ],
++          sign & [ KEY-ARG +, SYNSEM.LOC.CAT.HEAD gg-close-head,
++                   SIGNPUNCT #comma & [ RPUNCT comma_punct_min &
++                       [ --OVERT-COMMA +, --COLON-END -, --SEMICOLON-END - ] ] ] > ].
++
++gg-continued-assertion := gg-continued-initial &
++ [ SYNSEM complete-v2-comp-synsem & [ LOC.CONT.HOOK.INDEX.SF prop ],
++   ARGS.FIRST [ SYNSEM.V2 v2, SIGNPUNCT.RPUNCT.MSGPRED prop ] ].
+diff --git a/rpp/tokenizer.rpp b/rpp/tokenizer.rpp
+index 28fa52d..c13dd5a 100644
+--- a/rpp/tokenizer.rpp
++++ b/rpp/tokenizer.rpp
+@@ -106,7 +106,7 @@
+ ! (:-?\))\.?$			 ☺
+ ! (;-?\))\.?$			 😉
+ ! (:-?\()\.?$			 ☹
+-!([[:alpha:]])\.\.\.(?= |$)			\1 …
++!([[:alpha:]])\.\.\.(?= |$|[“”«»"] *$)			\1 …
+ !\b([Ff]and|[Gg]ibt|[Hh]at|[Gg]eht|[Ww]ar|[Ii]st|[Kk]ann|[Ss]ieht|[Bb]raucht|[Ss]oll|[Mm]uss|[Dd]arf|[Ww]ird|[Mm]acht|[Kk]ommt|[Ss]agt|[Kk]lappt|[Gg]ing|[Hh]ätte|[Ww]äre|[Ww]enn|[Ww]ie|[Oo]b|[Ww]eil) ?['’‘]s\b			\1 es
+ !\b([0-9]+) ?(?:g)(?=[ .,;:!?)]|$)			\1 Gramm
+ !\b([0-9]+) ?(?:kg)(?=[ .,;:!?)]|$)			\1 Kilogramm
+@@ -130,6 +130,11 @@
+ !``			“
+ !''			”
+ !"			＂
++;; An opener after a colon can take its partner in a later sentence.
++;; Require even delimiter counts on either side of that opener so this
++;; path cannot compete with an enclosing quote or consume its closer.
++;; Syntax still checks all internal pairs and licenses the message.
++!^((?:[^„“”«»＂]*[„“”«»＂][^„“”«»＂]*[„“”«»＂])*[^„“”«»＂]*):(?= *[„“»«＂](?:[^„“”«»＂]*[„“”«»＂][^„“”«»＂]*[„“”«»＂])*[^„“”«»＂]*[.?!…] *$)			\1 ：
+ !([„“”«»＂])([^ ])			\1 \2
+ !([„“”«»＂])()			 \1 \2
+ !([.,?!]) +([„“”«»＂])			 \1 \2
+diff --git a/tmr/class.tdl b/tmr/class.tdl
+index 831eecd..8497e80 100644
+--- a/tmr/class.tdl
++++ b/tmr/class.tdl
+@@ -85,7 +85,7 @@ tag_onset_tmr := token_case_tmt &
+ ;; can also introduce a lower-case list, so only mark an upper-case
+ ;; continuation as a sentence start in that case.
+ strict_case_quotation_initial_tmr := token_case_tmt &
+-[ +CONTEXT < [ +FORM ":" ], [ +FORM ^[„“»«＂]$ ] >,
++[ +CONTEXT < [ +FORM ^[:：]$ ], [ +FORM ^[„“»«＂]$ ] >,
+   +INPUT < [ +CARG anti_string, +ID #id, +FROM #from, +TO #to ] >,
+   +OUTPUT < [ +CLASS [ +INITIAL +, +TAG-ONSET - ], +CARG non_string,
+               +ID #id, +FROM #from, +TO #to ] >,
+diff --git a/tmr/punctuation.tdl b/tmr/punctuation.tdl
+index 586b7c3..5468f9d 100644
+--- a/tmr/punctuation.tdl
++++ b/tmr/punctuation.tdl
+@@ -97,6 +97,16 @@ final_ellipsis_tmr := token_mapping_rule &
+                +CLASS #c, +TRAIT #t, +PRED #p, +CARG #v, +TNT #tags, +STAG #st ] >,
+    +POSITION "I1<I2<$, O1@I1, O1@I2" ].
+
++;; A final ellipsis can precede the closing delimiter of a quote.
++quoted_final_ellipsis_tmr := token_mapping_rule &
++ [ +CONTEXT < [ +FORM ^[“”«»＂]$ ] >,
++   +INPUT < [ +FORM ^(.+)$, +FROM #from, +ID [ LIST #a, LAST #b ],
++              +CLASS #c, +TRAIT #t, +PRED #p, +CARG #v, +TNT #tags, +STAG #st ],
++            [ +FORM "…", +TO #to, +ID [ LIST #b, LAST #d ] ] >,
++   +OUTPUT < [ +FORM "${I1:+FORM:1}…", +FROM #from, +TO #to, +ID [ LIST #a, LAST #d ],
++               +CLASS #c, +TRAIT #t, +PRED #p, +CARG #v, +TNT #tags, +STAG #st ] >,
++   +POSITION "I1<I2<C1<$, O1@I1, O1@I2" ].
++
+ ;; A medial closing mark can suspend speech only inside a matching
+ ;; outer pair. Keep the two commas for the syntactic attribution rule.
+ suspended_quote_tmr := token_mapping_rule &
+@@ -117,6 +127,17 @@ speech_open_tmr := token_mapping_rule &
+    +OUTPUT < [ +FORM ":${I2:+FORM:1}", +ID [ LIST #a, LAST #d ], +FROM #start, +TO #end,
+                +TRAIT #t, +CLASS #c, +PRED #p, +CARG #v, +TNT #tags, +STAG #st ] > ].
+
++;; A colon and opener followed by a sentence ending inside the quote.
++;; The marker keeps the source span of both tokens.
++continued_speech_open_tmr := token_mapping_rule &
++ [ +CONTEXT < [ +FORM ^.*[.?!…]$ ] >,
++   +POSITION "I1<I2, I2<<C1, C1<$, O1@I1, O1@I2",
++   +INPUT < [ +FORM "：", +ID [ LIST #a, LAST #b ], +FROM #start ],
++            [ +FORM ^[„“»«＂]$, +ID [ LIST #b, LAST #d ], +TO #end, +TRAIT #t, +CLASS #c,
++              +PRED #p, +CARG #v, +TNT #tags, +STAG #st ] >,
++   +OUTPUT < [ +FORM "_continued_speech_", +ID [ LIST #a, LAST #d ], +FROM #start, +TO #end,
++               +TRAIT #t, +CLASS #c, +PRED #p, +CARG #v, +TNT #tags, +STAG #st ] > ].
++
+ ;; Retain the ordinary punctuation path for coordination and explanation.
+ ;; The alternative colon can only introduce a finite verbal complement.
+ report_colon_tmr := token_mapping_rule &

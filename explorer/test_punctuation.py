@@ -12,7 +12,8 @@ class Punctuation(unittest.TestCase):
     def test_pairs_and_boundaries(self):
         good = ['Peter liest '+left+'das Buch'+right+'.'
                 for left, right in ('„“', '«»', '»«', '“”', '""')]
-        good += ['Peter, so der Mann, schläft.', 'Peter (wie sie meinte) schlief.',
+        good += ['„Peter schläft.', 'Peter schläft.“', 'Peter sagt: „Ich komme.',
+                 'Ich komme“, sagte Peter.', 'Peter, so der Mann, schläft.', 'Peter (wie sie meinte) schlief.',
                  'Peter, so meinte sie, schlief.', 'Peter – wie sie meinte – schlief.',
                  'Peter - mein Bruder - schläft.', 'Peter – er ist müde – schläft.',
                  'Peter (er kommt?) schläft.', 'Peter schläft (er sieht „Maria“!).',
@@ -22,14 +23,14 @@ class Punctuation(unittest.TestCase):
                  'Peter fragt: „Wo ist der Hund?“', 'Er fragt: Kommst du?',
                  '„Ich komme“, sagte Peter.', 'Peter schläft: Er ist müde.']
         bad = ['Peter liest „das Buch».', 'Peter liest „das Buch.', 'Peter liest das Buch“.',
-               '„Peter schläft.', 'Peter schläft.“', '„Peter schläft.»', '„“',
+               '”Peter schläft.', 'Peter schläft.„', '„Peter schläft.»', '„“',
                'Peter schläft weil er müde ist.', 'Peter, wie sagte er, schläft.',
                'Peter, so er sagte, schläft.', 'Peter, so schlief sie, kam.',
                'Peter so meinte sie schlief.', 'Peter, so den Mann, schläft.',
                'Peter, so der Mann schläft.', 'Peter so der Mann, schläft.',
                'Peter schläft (er kommt.', 'Peter schläft er kommt).',
                'Peter schläft (er kommt!.', 'Peter schläft er kommt!).',
-               'Peter schläft: „Ich komme.“', 'Peter sagt: „Ich kommen.“',
+               'Peter schläft: „Ich kommen.“', 'Peter sagt: „Ich kommen.“',
                'Peter sagt: „Ich komme“', 'Peter sagt: „Ich komme.“.',
                'Peter sagt: „Ich komme.“ heute.', ':„Ich komme.“', ':„Wo ist er?“',
                '„Du siehst“ sagte die Mutter, „recht gut aus.“',
@@ -39,6 +40,16 @@ class Punctuation(unittest.TestCase):
                              capture_output=True, encoding='utf8', timeout=45, check=True)
         self.assertEqual(re.findall('^SENT: (.*)$', run.stdout, re.M), good)
         self.assertEqual(re.findall('^SKIP: (.*)$', run.stdout, re.M), bad)
+
+    def test_colon_announcement_is_not_a_selected_message(self):
+        # The independent colon construction also licenses a quote after
+        # an intransitive verb. It must not change the verb's valence.
+        for text in ('Peter schläft: „Ich komme.“', 'Peter schläft: „Ich komme.'):
+            rows = parse(text, sentences_only=True)['analyses']
+            self.assertTrue(rows)
+            for row in rows:
+                self.assertIn('clause-announcement', row['udf'])
+                self.assertIn('announcement_rel', row['mrs'])
 
     def test_scope(self):
         for text, rule, verb, force in [
