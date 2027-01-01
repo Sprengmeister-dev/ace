@@ -17,13 +17,14 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 if __package__:
-    from . import ace_worker, diagnostics, jev, jev_preview, passive, preferences, word_classes
+    from . import ace_worker, diagnostics, jev, jev_preview, jev_search, passive, preferences, word_classes
     from .mrs_groups import group_readings
 else:
     import ace_worker
     import diagnostics
     import jev
     import jev_preview
+    import jev_search
     import passive
     import preferences
     import word_classes
@@ -192,17 +193,18 @@ def grammar_options(strict_case, spelling, sentences_only):
     return options
 
 
-def preview(sentence, strict_case, spelling, sentences_only):
+def preview(sentence, strict_case, spelling, sentences_only, guidance=None):
     env = dict(os.environ, LC_ALL='en_US.UTF-8')
     env.pop('TYPESAFE_API_KEY', None)
     line, stats = jev_preview.preview(BUILD / 'ace-jev', BUILD / 'gg.dat', sentence,
-                                      grammar_options(strict_case, spelling, sentences_only), env)
+                                      grammar_options(strict_case, spelling, sentences_only), env, guidance)
     row = reading(line, sentence)
     row['humanSpans'] = list(passive.human_spans(row['tree'], passive.human_entries(BUILD)))
     return dict(sentence=sentence, preview=stats, analysis=row)
 
 
-def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', sentences_only=False):
+def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', sentences_only=False,
+          guidance=None, route=None):
     base = [str(BUILD / 'ace'), '-g', str(BUILD / 'gg.dat')]
     options = ['--max-chart-megabytes', '900', '--max-unpack-megabytes', '900']
     options.extend(grammar_options(strict_case, spelling, sentences_only))
@@ -228,8 +230,21 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
         if not text or tokens.returncode not in (0, 255):
             raise RuntimeError("Keine sichere Zuordnung der Wortarten möglich.")
         cmd.append('-y')
+    parallel = None
+    if guidance is not None and not rank and not estimate:
+        parallel = jev_search.search(BUILD / 'ace-jev', BUILD / 'gg.dat', sentence,
+                                     grammar_options(strict_case, spelling, sentences_only),
+                                     env, guidance, LIMIT)
     timeout = max(1, 45 - (time.monotonic() - start))
-    if oneshot:
+    if parallel is not None:
+        rows, search = parallel
+        return assemble(sentence, rows, round((time.monotonic()-start)*1000), strict_case,
+                        spelling, sentences_only, search['edges'], search['ram'], search=search)
+    if route is not None:
+        proc = jev_search.features(BUILD / 'ace-jev', BUILD / 'gg.dat', sentence,
+                                   grammar_options(strict_case, spelling, sentences_only),
+                                   env, route, LIMIT)
+    elif oneshot:
         proc = subprocess.run(cmd, input=text+'\n', capture_output=True,
                               timeout=timeout, encoding='utf8', env=env)
     else:
@@ -250,10 +265,9 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
                 parents[name] = list(dict.fromkeys(types))
         return dict(udf=udf, avms=avms, parents=parents)
     rows = [s for s in proc.stdout.splitlines() if s.startswith('[ LTOP:')]
-    analyses = [reading(line, sentence) for line in rows[:LIMIT]]
     stats = re.search(r'added (\d+) / \d+ edges.*RAM:\s*(\d+)k', proc.stderr)
     diagnostic = proof = None
-    if not analyses:
+    if not rows:
         evidence = []
         diagnostic = diagnostics.explain(sentence, proc.stderr, base + options, env,
                                          strict_case, spelling, 45 - (time.monotonic() - start), evidence)
@@ -265,6 +279,14 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
                 for child in node['children']:
                     compact(child)
             compact(proof['tree'])
+    return assemble(sentence, rows, elapsed, strict_case, spelling, sentences_only,
+                    int(stats[1]) if stats else None, int(stats[2]) if stats else None,
+                    diagnostic, proof, hints, estimate)
+
+
+def assemble(sentence, rows, elapsed, strict_case, spelling, sentences_only, edges, ram,
+             diagnostic=None, proof=None, hints=None, estimate=False, search=None):
+    analyses = [reading(line, sentence) for line in rows[:LIMIT]]
     humans = passive.human_entries(BUILD)
     for row in analyses:
         row['humanSpans'] = list(passive.human_spans(row['tree'], humans))
@@ -274,9 +296,8 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
     return dict(dictionary=dictionary_entries(analyses), diagnostic=diagnostic, diagnosticReading=proof, sentencesOnly=sentences_only, sentence=sentence, strictCase=strict_case, spelling=spelling, analyses=analyses, groups=groups, ms=elapsed,
                 readingOrder=preference['order'] if preference else order,
                 preference=preference,
-                estimates=hints, canEstimate=not analyses and not estimate and word_classes.MODEL.is_file(),
-                truncated=len(rows) > LIMIT, edges=int(stats[1]) if stats else None,
-                ram=int(stats[2]) if stats else None)
+                estimates=hints or [], canEstimate=not analyses and not estimate and word_classes.MODEL.is_file(),
+                truncated=len(rows) > LIMIT, edges=edges, ram=ram, search=search)
 
 
 # The health body is also used by existing macOS launchers.
@@ -419,6 +440,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(dict(error=str(exc)), status=422)
             sentence = body['sentence']
             rank = body.get('rank')
+            route = body.get('route')
+            key = body.get('jevId')
             estimate = body.get('estimate', False)
             spelling = body.get('spelling', 'CH')
             if spelling not in ('CH', 'DE'):
@@ -429,15 +452,22 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             if rank is not None and (type(rank) != int or not 1 <= rank <= LIMIT):
                 raise ValueError
+            if route is not None and (rank is None or estimate or not jev_search.valid_route(route, LIMIT)):
+                raise ValueError
+            if key is not None and (not isinstance(key, str) or not re.fullmatch('[a-f0-9]{32}', key)
+                                    or not self.headers.get('Origin') or body.get('useJev') is not True
+                                    or rank is not None or estimate):
+                raise ValueError
             if not isinstance(sentence, str) or not 0 < len(sentence.strip()) <= 320 or any(ord(c)<32 for c in sentence):
                 raise ValueError
         except (ValueError, TypeError, KeyError):
             return self.reply(dict(error='Bitte einen Satz mit höchstens 320 Zeichen eingeben.'), status=400)
+        guide = jev_preview.guidance(key, sentence.strip()) if key else None
         if self.path == '/preview':
             if not self.headers.get('Origin') or rank is not None or estimate or body.get('useJev') is not True:
                 return self.send_error(403)
             try:
-                result = preview(sentence.strip(), strict_case, spelling, sentences_only)
+                result = preview(sentence.strip(), strict_case, spelling, sentences_only, guide)
             except jev.Unavailable as exc:
                 return self.reply(dict(error=str(exc)), status=422)
             except (ValueError, IndexError, TypeError, OSError, subprocess.TimeoutExpired, RecursionError):
@@ -446,7 +476,7 @@ class Handler(BaseHTTPRequestHandler):
         if not LOCK.acquire(False):
             return self.reply(dict(error='ACE bearbeitet gerade einen anderen Satz.'), status=409)
         try:
-            result = parse(sentence.strip(), rank, estimate, strict_case, spelling, sentences_only)
+            result = parse(sentence.strip(), rank, estimate, strict_case, spelling, sentences_only, guide, route)
         except subprocess.TimeoutExpired:
             return self.reply(dict(error='Zeitlimit von 45 Sekunden erreicht. Bitte kürze den Satz.'), status=422)
         except RuntimeError as e:

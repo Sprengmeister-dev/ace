@@ -1,5 +1,5 @@
-/* Only the isolated preview process reads this mask. The full search
- * has a separate agenda and never reads a Jev decision. */
+/* Local workers for speculative preview and disjoint full-search partitions.
+ * Neither protocol is compiled into the ordinary ACE executable. */
 #include <unistd.h>
 #include <sys/socket.h>
 
@@ -16,6 +16,8 @@ static char *preview_lexicon(struct lattice *lex)
 			type!=SOCK_STREAM || n<1 || n>16000)exit(2);
 	FILE *out = fdopen(dup(fd),"w");
 	if(!out)exit(2);
+	int partition = getenv("ACE_JEV_PARTITION") != NULL;
+	if(partition)fprintf(out,"PART1 ");
 	fprintf(out,"%d\n",n);
 	for(int i=0;i<n;i++)
 	{
@@ -34,6 +36,11 @@ static char *preview_lexicon(struct lattice *lex)
 			struct token **tokens=(struct token **)e->daughters;
 			start=tokens[0]->cfrom;
 			stop=tokens[e->lex->stemlen-1]->cto;
+		}
+		if(partition)
+		{
+			if(!e->lex || !e->lex->word || e->rule)exit(2);
+			fprintf(out,"\t%s",e->lex->word);
 		}
 		fprintf(out,"\t%d\t%d\n",start,stop);
 	}

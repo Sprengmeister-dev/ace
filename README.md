@@ -129,24 +129,33 @@ On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Expl
 
 The running service detects local changes to Explorer code, browser assets, the ACE executable, the GG image and its lookup tables. After the files settle and active requests finish, it restarts on the same socket. Open tabs check the server instance every five seconds and when they become visible. Each tab keeps its input across the reload and reruns a submitted sentence. Unsubmitted drafts stay unsubmitted. The service does not fetch updates or rebuild the grammar. Run `python3 explorer/test_restart.py` to test repeated updates on a temporary local port.
 
-**Optional Jev preview.** Build the additional executable with
+**Optional Jev preview and parallel search.** Build the additional executable with
 `./apple-silicon/build.sh --jev-preview` alongside the regular ACE binary.
 Click *⚡ Jev ↗* for a single assisted parse. This sends the sentence with
 word class, verb form and auxiliary questions to TypeSafe in one HTTPS
 request. API charges may apply. Opening a tab, selecting an example or
 clicking *Analyze* never triggers this request.
 
-The normal search starts immediately. A separate ACE process loads the same
+The full search starts immediately. A separate ACE process loads the same
 GG image and prepares its lexical candidates while Jev answers. The candidates
 stay on the machine. The preview worker tries a subset, asks ACE for one
 reading and returns only a complete derivation under the selected root, case
 and spelling settings. The heuristic can miss. It favors ordinary verb
 arguments, personal passives and verbal PP attachment. The preview is
-read-only and has no persistent rank. The normal search alone supplies the
+read-only and has no persistent rank. The full search alone supplies the
 final list, feature requests and filters. It ignores late previews. The extra
 process consumes CPU and memory, so a short or easy parse may take longer.
 Only one preview runs at a time, with ACE chart and unpack limits of 256 MB
 each. The service skips previews exceeding 80 questions.
+
+For longer sentences containing a potential form of *werden*, the same
+prediction can guide the full search. If Jev identifies a passive participle
+with enough lexical alternatives, four local workers partition the search
+at that position. *Parallel ACE* reports wall time and the chart counter
+sums work across all four processes. Every lexical path remains eligible.
+Resource limits, ambiguous cross-worker score ties or incomplete results
+trigger a fresh ordinary parse. The additional workers use more memory.
+Without clicking Jev, the Explorer continues to use the regular local ACE.
 
 **Optional Jev ranking.** For distinct interpretations, choose *Mit Jev sortieren ↗*
 or *Rank with Jev ↗* in the reading-order menu. After confirmation, the local
@@ -168,7 +177,7 @@ alternatives. Indistinguishable summaries share a weight, so repeated
 trees should not be summed. ACE ranks, feature requests and the existing
 reading filters remain available. Incomplete results, a single distinct
 summary, more than 255 choices or a question larger than 32 KiB skip Jev.
-Run `cd explorer && python3 -m unittest test_jev test_jev_preview` with a local GG image
+Run `cd explorer && python3 -m unittest test_jev test_jev_preview test_jev_search` with a local GG image
 to check the integration without sending a request. The parallel integration
 test requires the preview binary. See the [Jev benchmark](apple-silicon/JEV.md)
 for timings, tradeoffs and live reproduction instructions.

@@ -197,6 +197,10 @@ async function analyze(estimate=false,retryUntil=0,example=null,repair=null,quic
  let pending=true,early=null,miss=null;
  try{
   const payload={sentence:input.value.trim(),estimate,spelling,sentencesOnly:sentencesOnly.getAttribute('aria-checked')==='true',strictCase:strictCase.getAttribute('aria-pressed')!=='false'};
+  if(quick){
+   payload.jevId=crypto.randomUUID().replaceAll('-','');
+   payload.useJev=true;
+  }
   const started=performance.now();
   if(quick)requestPreview(payload).then(data=>{
    if(!pending)return;
@@ -259,7 +263,7 @@ async function analyze(estimate=false,retryUntil=0,example=null,repair=null,quic
   $('stats').innerHTML=[
    ['MRS-Gruppen',result.groups,'groups'],
    ['Chart-Kanten',result.edges?counter(result.edges):'–','edge'],
-   ['ACE inkl. Start',counter(result.ms)+' ms','time']
+   [result.search?'ACE parallel':'ACE inkl. Start',counter(result.ms)+' ms','time']
   ].map(([k,v,term])=>'<div data-term="'+term+'" tabindex="0">'+k+'<b>'+v+'</b></div>').join('');
   if(quick){
    const stat=document.createElement('div'),value=document.createElement('b');
@@ -1364,7 +1368,7 @@ async function inspect(side,t,pos=0){
  if(t.branch)$('foldDetail').onclick=()=>toggle(side,t);
  try{
   if(!features.has(rank)){
-   const promise=api({sentence:result.sentence,rank,estimate:!!result.estimates?.length,spelling:result.spelling,sentencesOnly:result.sentencesOnly,strictCase:result.strictCase});
+   const promise=api({sentence:result.sentence,rank,route:result.search?.routes[rank-1],estimate:!!result.estimates?.length,spelling:result.spelling,sentencesOnly:result.sentencesOnly,strictCase:result.strictCase});
    features.set(rank,promise);
    promise.catch(()=>{if(features.get(rank)===promise)features.delete(rank)});
   }
@@ -1404,7 +1408,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Lesarten</b> · „Alle Analysen“ zeigt sämtliche Ableitungen. „Eine je Bedeutung“ zeigt die erste Analyse jeder MRS-Gruppe mit ihrem ursprünglichen Rang. „Gruppiert“ lässt dich die Varianten aufklappen. Beim Vergleich der Strukturen bleiben Variablennummern, Reihenfolge der Relationen und Textpositionen unberücksichtigt. Rollen, Eigenschaften und Bezüge müssen übereinstimmen. Der JSON-Export enthält immer alle geladenen Analysen. Die Nummern entsprechen dem Rang bei ACE. Der ACE-Score gibt keine Wahrscheinlichkeit an.</p>
 <p><b>Stoff im Singular</b> · Bei „Er trinkt Wasser“ zeigt der Explorer bevorzugt den Stoff im Singular. Er blendet eine Pluralvariante nur aus, wenn dieselbe Analyse auch im Singular vorliegt. „Zwei Wasser“ bleibt als Mengenangabe erhalten. „Alle Analysen“ zeigt wieder beide Varianten.</p>
 <p><b>Bevorzugte Analysen</b> · Gleiche Extraktionsvarianten werden zusammengefasst. Bei konkurrierenden Bewegungslesarten erhalten ein passender Richtungsrahmen und das Perfekt den Vorzug. „Warum diese Auswahl?“ zeigt die betroffenen ACE-Ränge. Für den vollständigen Vergleich wähle „Alle Analysen“ und „ACE-Reihenfolge“.</p>
-<p><b>⚡ Jev ↗</b> · Mit diesem Knopf sendest du den Satz an TypeSafe. Jev schätzt Wortarten und Verbformen. Ein zweiter ACE-Prozess versucht damit, früh einen Syntaxbaum zu zeigen. Die Vorschau kann ausbleiben. Sobald die normale Suche fertig ist, ersetzt sie den vorläufigen Baum. Bei kurzen Sätzen ist „Analysieren“ häufig schneller.</p>
+<p><b>⚡ Jev ↗</b> · Mit diesem Knopf sendest du den Satz an TypeSafe. Jev schätzt Wortarten und Verbformen. ACE versucht damit, früh einen Syntaxbaum zu zeigen. Bei mehrdeutigen Passivformen kann Jev auch die vollständige Suche auf vier ACE-Prozesse verteilen. „ACE parallel“ zeigt deren gemeinsame Laufzeit. Die Zahl der Chart-Kanten umfasst alle vier Prozesse. Die vollständige Suche ersetzt die Vorschau, sobald sie fertig ist. Bei kurzen Sätzen ist „Analysieren“ häufig schneller.</p>
 <p><b>Mit Jev sortieren ↗</b> · Im Menü für die Reihenfolge kannst du zusätzlich den Satz und die Bedeutungsunterschiede bewerten lassen. Der Prozentwert gilt für die ganze Bedeutungsvariante. Mehrere Analysen können sich den Wert teilen. Beide Jev-Funktionen können API-Kosten verursachen. „Analysieren“ bleibt lokal.</p>
 <p><b>Passiv-Ranking</b> · Bei „von der Frau gesehen“ stehen Lesarten vorn, in denen die Frau diejenige ist, die sieht. Bei „von der Brücke aus“ erhält die zusammengehörige Ortsangabe Vorrang. Über „ACE-Reihenfolge“ siehst du die ursprüngliche Sortierung. Beide Ansichten enthalten dieselben Analysen.</p>
 <p>ACE 0.9.34 · GG (1337) · bis 500 Analysen pro Satz</p>
@@ -1428,7 +1432,7 @@ $('help').onclick=()=>dialog('ACE Explorer',L(`
 <p><b>Readings</b> · “All analyses” shows every derivation. “One per meaning” shows the first analysis of each MRS group with its original rank. “Grouped” lets you expand each group. Structural comparison ignores variable numbering, relation order and character offsets. Roles, properties and links must match. JSON always includes all loaded analyses. Numbers show the original ACE ranks. The ACE score is not a probability.</p>
 <p><b>Mass noun as singular</b> · For “Er trinkt Wasser” (he drinks water), the Explorer hides a plural variant only if the same analysis exists in the singular. Explicit quantities such as “zwei Wasser” (two waters) remain visible. Choose “All analyses” to see both variants.</p>
 <p><b>Preferred analyses</b> · Equivalent extraction variants are collapsed. Competing motion readings favour a matched goal frame and the perfect. “Why this selection?” lists the affected ACE ranks. Select “All analyses” and “ACE order” to inspect the full output.</p>
-<p><b>⚡ Jev ↗</b> · This sends the sentence to TypeSafe. Jev estimates word classes and verb forms. A second ACE process uses them to try to display a syntax tree early. The preview may be unavailable. The regular search replaces it as soon as it finishes. For short sentences, “Analyze” is often faster.</p>
+<p><b>⚡ Jev ↗</b> · This sends the sentence to TypeSafe. Jev estimates word classes and verb forms. ACE uses them to try to display a syntax tree early. For ambiguous passive forms, Jev can also distribute the full search across four ACE processes. “Parallel ACE” shows elapsed time. Chart edges include all four processes. The full search replaces the preview as soon as it finishes. For short sentences, “Analyze” is often faster.</p>
 <p><b>Rank with Jev ↗</b> · The reading order menu lets you send the sentence and differences in meaning for scoring. Percentages refer to whole interpretations. Several analyses may share a score. Both Jev functions may incur API charges. “Analyze” runs locally.</p>
 <p><b>Passive ranking</b> · For “von der Frau gesehen” (seen by the woman), readings in which the woman does the seeing come first. For “von der Brücke aus” (from the bridge), the full viewpoint expression takes priority. Choose “ACE order” to restore the original order. Both views contain the same analyses.</p>
 <p>ACE 0.9.34 · GG (1337) · up to 500 analyses per sentence</p>
@@ -1463,7 +1467,7 @@ $('export').onclick=()=>{
    download('ACE-'+(ranks[side]+1)+'.svg',new XMLSerializer().serializeToString(svg),'image/svg+xml');
  });
  $('saveMRS').onclick=()=>download('ACE.mrs',indices().map(s=>rows[ranks[s]].mrs).join('\n'),'text/plain');
- $('saveAll').onclick=()=>download('ACE.json',JSON.stringify(result,(k,v)=>['preview','signatures','jevTicket'].includes(k)?undefined:v),'application/json');
+ $('saveAll').onclick=()=>download('ACE.json',JSON.stringify(result,(k,v)=>['preview','signatures','jevTicket','routes'].includes(k)?undefined:v),'application/json');
 };
 $('close').onclick=()=>$('dialog').close();
 $('dismiss').onclick=closeDetail;

@@ -1,6 +1,6 @@
-"""Speculative first reading. The independent, exhaustive worker is never filtered."""
+"""Speculative first reading and shared Jev predictions for parallel search."""
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
+from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError as FutureTimeout
 import json
 import re
 import socket
@@ -137,19 +137,42 @@ def mask(lines, predictions):
     return selected
 
 
-def preview(binary, image, sentence, options, env):
+# Two same-origin HTTP requests correspond to one click. Only the explicit
+# preview request can start a paid prediction. The other request subscribes
+# to it and can always fall back to ordinary ACE.
+_pending = {}
+_pending_lock = threading.Lock()
+
+
+def guidance(key, sentence):
+    with _pending_lock:
+        now = time.monotonic()
+        for k in list(_pending):
+            if _pending[k][0] <= now:
+                del _pending[k]
+        identity = key, sentence
+        if identity not in _pending:
+            if len(_pending) >= 16:
+                del _pending[next(iter(_pending))]
+            _pending[identity] = now+30, Future()
+        return _pending[identity][1]
+
+
+def preview(binary, image, sentence, options, env, shared=None):
     if not binary.is_file():
         raise jev.Unavailable('build')
     question = questions(sentence)
     if not 1 <= len(question['questions']) <= 80 or not _lock.acquire(False):
         raise jev.Unavailable('skip')
     try:
-        return _preview(binary, image, sentence, options, env, question)
+        if shared is not None and (shared.done() or shared.running()):
+            raise jev.Unavailable('skip')
+        return _preview(binary, image, sentence, options, env, question, shared)
     finally:
         _lock.release()
 
 
-def _preview(binary, image, sentence, options, env, question):
+def _preview(binary, image, sentence, options, env, question, shared):
     # Only our private socket carries lexical data. Jev receives the sentence
     # and ordinary grammatical questions while ACE prepares the lattice.
     start = time.monotonic()
@@ -163,7 +186,21 @@ def _preview(binary, image, sentence, options, env, question):
                               stderr=subprocess.PIPE, pass_fds=(fd,),
                               env=dict(env, ACE_PREVIEW_FD=str(fd))) as proc:
             child.close()
-            future = _network.submit(predict, question)
+
+            def publish():
+                if shared is not None and not shared.set_running_or_notify_cancel():
+                    raise jev.Unavailable('skip')
+                try:
+                    result = predict(question)
+                except jev.Unavailable as exc:
+                    if shared is not None:
+                        shared.set_exception(jev.Unavailable(str(exc)))
+                    raise
+                if shared is not None:
+                    shared.set_result(result)
+                return result
+
+            future = _network.submit(publish)
             try:
                 proc.stdin.write((sentence+'\n').encode())
                 proc.stdin.flush()

@@ -1,4 +1,86 @@
-# A speculative first tree with Jev and GG 1337
+# Parallel full search and preview with Jev and GG 1337
+
+## Full search
+
+Across two live passes over eight constructed sentences, **all readings**
+took 23.208 s with local ACE and 15.400 s with Jev and the parallel search
+(1.51×). Both conditions returned the same ordered 498 derivations after
+removing chart-local edge numbers. This is a small, passive-heavy sample.
+
+The totals below include both passes. The assisted times include Jev latency
+and competition from the preview. The first three cases kept a single full
+search worker. The other five used four each time. The 1.63× aggregate gain
+on those ten runs reflects parallel work. This comparison does not isolate
+Jev's contribution to choosing a position. The aggregate ACE arena counters
+for the full search rose by 60% over all 16 runs, excluding the preview.
+Those counters sum allocations across workers, not peak RSS.
+
+| # | Construction | Local full (ms) | Assisted full (ms) |
+|---|---|---:|---:|
+| 1 | Relative clause and reported speech | 1454 | 1547 |
+| 2 | Relative clause with PP | 684 | 654 |
+| 3 | Elliptical coordination | 664 | 646 |
+| 4 | Future perfect passive | 2309 | 1241 |
+| 5 | Passive with time and location | 5677 | 3235 |
+| 6 | Passive inside relative clause | 2394 | 1769 |
+| 7 | Passive question with relative clause | 6844 | 3572 |
+| 8 | Declarative passive with relative clause | 3182 | 2736 |
+
+### Additional controls
+
+A separate live pass over ten more sentences took 11.173 s locally and
+10.615 s assisted. The eight positive cases went from 5.712 to 4.013 s.
+The two rejected inputs went from 5.461 to 6.602 s because an empty
+partitioned search is checked by ordinary ACE, including diagnostics.
+All 53 ordered derivations and both rejections matched. The inputs below
+include alternative verbs, an active future, agreement failure and missing
+final punctuation. These are individual observations without repetitions.
+
+| Sentence | Local (ms) | Assisted (ms) | Readings | Full workers used for final list |
+|---|---:|---:|---:|---:|
+| Der Mann wurde gestern von der Frau nach dem Weg gefragt. | 1659 | 617 | 6 | 4 |
+| Der Brief ist gestern von der Frau im Garten geschrieben worden. | 1394 | 726 | 6 | 4 |
+| Ist das Buch von den Kindern in der Schule gelesen worden? | 309 | 366 | 7 | 1 |
+| Das neue Auto wurde gestern von dem Mann in Berlin gekauft. | 428 | 364 | 8 | 4 |
+| Die Frau ist gestern von dem Mann in der Stadt getroffen worden. | 711 | 574 | 6 | 4 |
+| Der alte Mann wurde gestern von seiner Tochter im Krankenhaus besucht. | 131 | 183 | 4 | 1 |
+| Die Tür wurde am Abend von einem Mann mit einem Schlüssel geöffnet. | 616 | 492 | 12 | 4 |
+| Der Mann wird morgen mit seiner Frau in die Stadt fahren. | 464 | 691 | 4 | 1 |
+| Die Kinder wurde gestern von dem Mann im Garten gefragt. | 2949 | 2819 | 0 | 1 |
+| Wird der Mann von der Frau mit dem Fernglas gesehen worden sein | 2512 | 3783 | 0 | 1 |
+
+### Why the partition covers every path
+
+ACE assigns topologically ordered numbers to lattice vertices. A path from
+the start to the end crosses a cut at position `k` exactly once on an edge
+with `left <= k < right`. This includes arcs spanning multiple tokens. Each
+such arc belongs to exactly one worker. All other arcs are available to every
+worker. Identical descriptions stay together and their multiplicity is
+preserved. The loop in `prepare_parse_chart` retains the original lexical
+seed order. No worker uses a probability threshold to remove a path.
+
+The scheduler looks for a form of *werden* in at least ten words. Of the
+positions with at least four personal passive candidates, it chooses the
+largest product of candidate count and Jev passive probability (minimum
+probability 0.5). This is a scheduling heuristic. Each worker allows 400 ms
+after lexical preparation for the shared answer. Its ACE chart and unpack
+limits are 384 MB each. A missing answer or unsuitable position reverts to
+ordinary ACE. The regular executable contains no candidate mask.
+
+The coordinator checks identical lattice descriptions, process status,
+reading counts, limits and fallback roots. It combines all readings by
+ACE score, without deduplication. On failure, empty results, a cross-worker
+score tie or more than 500 combined readings, ordinary ACE handles the
+entire input. Feature inspection replays the owning worker and local rank.
+The browser checks that the returned derivation matches the displayed tree.
+The path argument establishes coverage at the lexical boundary. It does
+not prove implementation equivalence of ACE packing on arbitrary grammars.
+
+Run `python3 explorer/benchmark_jev.py --live --parallel --runs 2` with the
+build described below. This makes up to 16 paid requests. The earlier
+preview-only experiment is reproduced by omitting `--parallel`.
+
+## Earlier preview-only measurements
 
 In 24 live trials the time to the first available tree fell from a total of
 31.504 s to 9.117 s (3.46×). Returning **all** readings took 35.144 s

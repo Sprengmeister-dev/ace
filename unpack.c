@@ -1942,6 +1942,12 @@ extern int do_itsdb;
 		if((slab_usage() / (1024*1024)) >= max_unpack_megabytes && !arbiter_request_memory())
 			longjmp(out_of_memory_jump, 1);
 	}
+#ifdef ACE_JEV_PREVIEW
+	// Fallback roots are conditional on the absence of ordinary readings
+	// across ALL partitions. Let the coordinator resolve that case locally.
+	if(!count && ndeferred && getenv("ACE_JEV_PARTITION"))
+		fprintf(stderr, "NOTE: conditional fallback root\n");
+#endif
 	if(!count && !cancel_task)
 		for(struct deferred_root *r=deferred; r && (!nbest || count<nbest); r=r->next)
 			count += process(r->hyp, r->mrs, r->probability);
