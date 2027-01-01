@@ -129,12 +129,16 @@ On macOS, `./explorer/desktop.sh` creates a standalone launcher named **ACE Expl
 
 The running service detects local changes to Explorer code, browser assets, the ACE executable, the GG image and its lookup tables. After the files settle and active requests finish, it restarts on the same socket. Open tabs check the server instance every five seconds and when they become visible. Each tab keeps its input across the reload and reruns a submitted sentence. Unsubmitted drafts stay unsubmitted. The service does not fetch updates or rebuild the grammar. Run `python3 explorer/test_restart.py` to test repeated updates on a temporary local port.
 
-**Optional Jev preview and parallel search.** Build the additional executable with
+**Jev preview and parallel search.** Build the additional executable with
 `./apple-silicon/build.sh --jev-preview` alongside the regular ACE binary.
-Click *⚡ Jev ↗* for a single assisted parse. This sends the sentence with
-word class, verb form and auxiliary questions to TypeSafe in one HTTPS
-request. API charges may apply. Opening a tab, selecting an example or
-clicking *Analyze* never triggers this request.
+The *⚡ Jev ↗* switch is on by default. *Analyze* and Enter submit the
+sentence to TypeSafe for word class, verb form and auxiliary predictions.
+When the result has distinct meanings eligible for ranking, the Explorer
+also requests scores automatically. Both requests may incur API charges.
+Turn the switch off before analyzing to keep subsequent searches local.
+The browser remembers your choice. Opening or automatically restoring a
+tab, replaying a teaching example with preset readings and requesting
+estimated word classes stay local.
 
 The full search starts immediately. A separate ACE process loads the same
 GG image and prepares its lexical candidates while Jev answers. The candidates
@@ -156,7 +160,7 @@ passives. A unique promising position needs no network wait. Jev helps
 choose among competing positions. *Parallel ACE* reports the worker count
 and elapsed time. Chart edges sum work across workers. Every lexical path
 remains eligible. On resource errors, ambiguous cross-worker score ties
-or incomplete results the Explorer retries ordinary ACE. *Analyze* stays local.
+or incomplete results the Explorer retries ordinary ACE.
 
 ACE defaults to a **1.5 GiB (1536 MiB) sentence arena**. Chart building
 and unpacking check the same allocation. The assisted search reserves
@@ -166,20 +170,19 @@ after the preview exits. The mapped grammar, other process memory and the
 browser are outside the arena. Rebuild both executables after updating.
 The new partition protocol checks the worker count before syntax begins.
 
-**Optional Jev ranking.** For distinct interpretations, choose *Mit Jev sortieren ↗*
-or *Rank with Jev ↗* in the reading-order menu. After confirmation, the local
-server sends the displayed sentence and contrasting semantic facts to
+**Jev ranking.** When available, Jev order is the default with the switch
+on. You can also select *Rank with Jev ↗* manually for a single result.
+Both paths send the sentence and contrasting semantic facts to
 [TypeSafe](https://docs.typesafe.ai/introduction) as one `choice` question to
-`jev-latest`. API charges may apply. Ordinary parsing and switching back to
-ACE order make no external requests. Ranking runs after the search. A remote
-failure leaves the local results available.
+`jev-latest` without a confirmation dialog. Local results appear immediately.
+A remote failure leaves them available. Switching back to ACE order makes
+no external request.
 
 The Python service reads `TYPESAFE_API_KEY`, then a plain key in
 `~/jev.txt`, then a macOS generic password named `api.typesafe.ai`.
 Keep the key outside this checkout. The browser gets a single-use ticket
-valid for ten minutes for one of the 16 most recent questions. A new
-analysis requires another explicit selection. Reordering an already scored
-result reuses its scores.
+valid for ten minutes for one of the 16 most recent questions. Reordering
+an already scored result reuses its scores.
 
 Each percentage is a relative weight for one meaning among the presented
 alternatives. Indistinguishable summaries share a weight, so repeated
@@ -188,7 +191,10 @@ reading filters remain available. Incomplete results, a single distinct
 summary, more than 255 choices or a question larger than 32 KiB skip Jev.
 Run `cd explorer && python3 -m unittest test_jev test_jev_preview test_jev_search` with a local GG image
 to check the integration without sending a request. The parallel integration
-test requires the preview binary. See the [Jev benchmark](apple-silicon/JEV.md)
+test requires the preview binary. With Chrome, Playwright and a local
+Explorer on port 8765, run `node explorer/test_jev_default.cjs` to check
+the browser defaults, local mode, manual override and fallback with mocked
+Jev responses. See the [Jev benchmark](apple-silicon/JEV.md)
 for timings, tradeoffs and live reproduction instructions.
 
 - Choose a German example or enter one sentence (up to 320 characters). The UI shows up to 500 analyses. Each parser request has a 45-second timeout.

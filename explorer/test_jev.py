@@ -44,6 +44,22 @@ class JevTest(unittest.TestCase):
         self.assertIn('sah [3:6] → einsehen-understand', items)
         self.assertNotIn('n-a-haben', str(items))
 
+    def test_negative_determiner_and_support_compete_with_pronoun(self):
+        sentence = 'Er nimmt keine Rücksicht auf Verluste.'
+        result = parse(sentence, sentences_only=True)
+        payload, members = jev.prepare(result)
+        criteria = json.loads(payload)['questions']['reading']['criteria']
+        rows = result['analyses']
+        rank = result['readingOrder'][0]
+        self.assertIn('_nehmen_v_rücksicht-auf_rel', rows[rank-1]['mrs'])
+        self.assertEqual(sorted(result['readingOrder']), list(range(1, len(rows)+1)))
+        best = next(criteria[k] for k, indexes in members.items() if rank in indexes)
+        self.assertIn('Funktionsverbgefüge „Rücksicht nehmen“ mit Ergänzung „auf“', best)
+        self.assertTrue(any('bestimmt → Rücksicht' in item for item in best))
+        self.assertTrue(any('eigenständiges verneinendes Pronomen' in item
+                            for items in criteria.values() for item in items))
+        self.assertFalse(any('eigenständiges' in item for item in best))
+
     def test_request_and_shared_scores(self):
         first, second = self.example['analyses']
         original = dict(self.example, analyses=[first, second, first])

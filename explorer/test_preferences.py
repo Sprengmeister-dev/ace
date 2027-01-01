@@ -32,13 +32,27 @@ def arguments(row):
 
 
 class Preferences(unittest.TestCase):
+    def test_support_preference_preserves_ordinals(self):
+        for text in ('Der Mann nimmt keine Rücksicht auf Verluste.',
+                     'Er nimmt große Rücksicht auf die Kinder.',
+                     'Er nimmt Einfluss auf die Politik.'):
+            with self.subTest(text=text):
+                r = result(text)
+                order = r['readingOrder']
+                self.assertEqual(sorted(order), list(range(1, len(r['analyses'])+1)))
+                self.assertRegex(r['analyses'][order[0]-1]['mrs'], '_nehmen_v_(rücksicht|einfluss)-auf_rel')
+                self.assertIn('support', r['preference']['reasons'].values())
+                self.assertEqual(len(visible(r)), len(r['analyses']))
+
     def test_why_motion_all_steps(self):
         r = result(TARGET)
         rows, p = r['analyses'], r['preference']
-        self.assertEqual((len(rows), r['groups'], len(visible(r))), (28, 16, 4))
+        # GG 1337's secondary predication restrictions leave six
+        # state alternatives and retain all four distinct assignments.
+        self.assertEqual((len(rows), r['groups'], len(visible(r))), (26, 14, 4))
         self.assertEqual(Counter(p['reasons'][i] for i in p['alternatives']),
-                         {'extraction': 12, 'state': 8, 'goal': 4})
-        self.assertEqual(sorted(p['order']), list(range(1, 29)))
+                         {'extraction': 12, 'state': 6, 'goal': 4})
+        self.assertEqual(sorted(p['order']), list(range(1, len(rows)+1)))
         self.assertFalse(set(p['alternatives']) & set(p['alternatives'].values()))
         readings = [arguments(row) for row in visible(r)]
         for rel in readings:

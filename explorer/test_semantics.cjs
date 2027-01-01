@@ -120,7 +120,8 @@ const silentShare='Mehr als jeder Zweite schläft.';
 const periodHost='Die Sitzung gestern Abend war lang.',periodPP='Seit gestern Abend schläft er.';
 const subsetLocal='Die Männer, darunter ein Arzt, kamen.',subsetFinal='Drei Männer kamen, darunter ein Arzt.';
 const exampleCity='Viele Städte wie zum Beispiel Berlin sind groß.';
-const samples=[...examples,comparedPeriod,projectedSpeed,comparedAmount,comparedPP,comparedTime,periodHost,periodPP,subsetLocal,subsetFinal,exampleCity,groupShare,ordinalShare,silentShare,clausalWas,clausalPrep,clausalCause,nominalCause,outward,inward,serialLabel,dateline,topicFrame,eventHeading,dashHeading,detailPP,detailAdv,beforeGame,beforeHouse,nominalContent,nominalQuestion,nominalInfinitive,progress,ability,correlatedQuestion,correlatedAction,march,noon,shopping,shoes,affiliations,temperature,flight,distance,course,...durations,measuredBridge,tallMan,heavy,ages,...reports,member,fraction,...Object.keys(moods),proverb,dinner,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,like,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
+const supportExample='Er nimmt keine Rücksicht auf Verluste.';
+const samples=[...examples,supportExample,comparedPeriod,projectedSpeed,comparedAmount,comparedPP,comparedTime,periodHost,periodPP,subsetLocal,subsetFinal,exampleCity,groupShare,ordinalShare,silentShare,clausalWas,clausalPrep,clausalCause,nominalCause,outward,inward,serialLabel,dateline,topicFrame,eventHeading,dashHeading,detailPP,detailAdv,beforeGame,beforeHouse,nominalContent,nominalQuestion,nominalInfinitive,progress,ability,correlatedQuestion,correlatedAction,march,noon,shopping,shoes,affiliations,temperature,flight,distance,course,...durations,measuredBridge,tallMan,heavy,ages,...reports,member,fraction,...Object.keys(moods),proverb,dinner,judge,personal,plainDegree,'Das ist mir gut genug.',...sequences.map(([s])=>s),...requests.map(([s])=>s),'Wie viele Männer schlafen?','Was sieht er?',when,whereYesterday,appointment,both,windowState,askTopic,askPassive,ask,askWh,askRel,finalGap,mixed,gap,sharedObj,colors,withNoun,result,runner,nominal,like,faster,taller,bare,pluperfect,pastArrival,presentPerfect,earlier,surprise,exclaim,command,address,aside,title,fronted,negative,passive,dative,together,tag,future,futurePerfect,passivePerfect];
 const data=new Map(samples.map(s=>[s,[]]));
 function parseBatch(samples){
  const out=execFileSync(process.env.ACE||'build/ace',['-g',process.argv[2]||'build/gg.dat','-T'],{
@@ -140,6 +141,16 @@ function parseBatch(samples){
 }
 const out=parseBatch(samples);
 const model=(s,i=0)=>app.meaningMap(data.get(s)[i]);
+{
+ const readings=data.get(supportExample);
+ const support=readings.find(m=>m.rels.some(r=>r.name==='_nehmen_v_rücksicht-auf_rel'));
+ const card=app.meaningMap(support).cards[0];
+ assert.equal(card.action.text,'Rücksicht nehmen');
+ assert.ok(card.cols.some(c=>c.text==='keine Rücksicht'&&c.tip.includes('berücksichtigen')&&c.tip.includes('verneint')));
+ assert.ok(card.cols.some(c=>c.text==='auf Verluste'));
+ const ordinary=readings.find(m=>m.rels.some(r=>r.name==='_nehmen_v_n-a-haben_rel'));
+ assert.equal(app.meaningMap(ordinary).cards[0].action.text,'nimmt');
+}
 function checkReportFrames(datelineLabel,topicLabel,when,where){
  for(const [sentence,text] of [[detailPP,'in Berlin'],[detailAdv,'heute']]){
   assert.ok(data.get(sentence).some(m=>app.meaningMap(m).items.some(n=>

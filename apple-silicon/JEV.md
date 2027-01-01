@@ -235,3 +235,21 @@ They exclude browser rendering, loopback HTTP and the separate optional
 ranking action. The standalone one-reading measurement ends at ACE output.
 The preview also builds the Explorer tree. The order of the three conditions
 is fixed, so variation from caches and competing CPU load is possible.
+
+## Modal passives in the preview
+
+GG can derive the infinitive in a modal passive through a passive lexical
+rule. The preview now follows connected lexical arcs for infinitival *zu*,
+the passivized bare form and modal *sein*. A coordinating conjunction can
+connect a preceding pair of *zu* and an infinitive. The infinitives must
+have Jev support. A preposition at the same spelling elsewhere does not
+activate this preference. Full search and its partitioning are independent.
+
+The ordinary run on the first 5,000 development items from Leipzig 2023
+used 14 seconds and 1,536 MiB per input. For four selected timeouts we
+recorded Jev predictions separately. With those answers replayed locally
+and the normal 256 MiB preview limit, one of four yielded a complete
+sentence derivation. For item 6212 the preview kept 27 of 318 lexical
+candidates and ACE reported 54,288 KiB. This is a diagnostic on selected
+inputs. Replay excludes service latency and the result does not enter
+the ordinary coverage count.

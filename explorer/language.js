@@ -16,7 +16,7 @@ Warum diese Auswahl?|Why this selection?
 Bevorzugt passende Rollen und Valenzrahmen. Die Nummern bleiben die ACE-Ränge.|Favors plausible roles and valency frames. Numbers are original ACE ranks.
 Passiv-Ranking|Passive ranking
 ACE-Reihenfolge|ACE order
-Vorschau mit Jev. Sendet den Satz an TypeSafe. API-Kosten möglich. ACE sucht parallel alle Lesarten.|Preview with Jev. Sends the sentence to TypeSafe. API charges may apply. ACE searches for all readings in parallel.
+Jev für Vorschau und Sortierung. Sendet Satz und Bedeutungsunterschiede an TypeSafe. API-Kosten möglich.|Jev preview and ranking. Sends the sentence and differences in meaning to TypeSafe. API charges may apply.
 ACE parallel ×2|Parallel ACE ×2
 ACE parallel ×3|Parallel ACE ×3
 Jev-Vorschau|Jev preview

@@ -36,6 +36,29 @@ class PreviewTest(unittest.TestCase):
         self.assertEqual(payload['state'], {'Satz': 'Über wen spricht sie?'})
         self.assertNotIn('aux-le', json.dumps(payload))
 
+    def test_modal_passive_uses_connected_infinitives_only(self):
+        def arc(i, category, *chain):
+            return '\t'.join([str(i), str(i+1), category, *chain, str(i), str(i+1)])
+
+        def infinitive(i):
+            return [arc(i, 'mod-prep-le'), arc(i, 'zu-dummy'),
+                    arc(i+1, 'actor-nonresult-le', 'tensed-non-fin-lrule'),
+                    arc(i+1, 'actor-nonresult-le', 'pers-passiv-lrule-1',
+                        'vx-sup-bare_suffix_infl_rule')]
+
+        lines = [*infinitive(0), arc(2, 'sgf-coord-conj-le'), *infinitive(3),
+                 arc(5, 'sein-modal-le', 'tensed-non-fin-lrule'),
+                 arc(5, 'sein-perfect-le', 'tensed-non-fin-lrule'),
+                 '0\t2\tother\t0\t2']
+        predictions = {f'w{i}': {'inf' if i in (1, 4, 5) else 'prep': 1}
+                       for i in (0, 1, 3, 4, 5)}
+        self.assertEqual(guided.mask(lines, predictions), b'010110101101')
+        lines[4] = arc(2, 'count-noun-le')
+        self.assertEqual(guided.mask(lines, predictions), b'101010101101')
+        lines[9] = arc(5, 'sein-copula-le', 'tensed-non-fin-lrule')
+        self.assertEqual(guided.mask(lines, predictions), b'101011010111')
+        self.assertEqual(guided.mask(lines, {}), b'1' * len(lines))
+
     def test_each_arc_survives(self):
         lines = ['0\t1\tcount-noun-le\t0\t4', '0\t1\tstrong-det-le\t0\t4',
                  '0\t2\tstrong-det-le\t0\t9', '1\t2\tother\t5\t9']
@@ -49,6 +72,18 @@ class PreviewTest(unittest.TestCase):
             with self.assertRaises(jev.Unavailable):
                 guided.preview(server.BUILD / 'ace', None, 'ist '*60, [], {})
             request.assert_not_called()
+
+    @unittest.skipUnless((server.BUILD / 'ace-jev').is_file(), 'build --jev-preview first')
+    def test_cached_predictions_require_fresh_ace_tree_without_network(self):
+        with patch.object(jev, 'request', side_effect=planned) as request:
+            scores, _ = guided.predict(guided.questions(self.sentence))
+            raw, stats = guided.replay(server.BUILD/'ace-jev', server.BUILD/'gg.dat', self.sentence,
+                                       server.grammar_options(True, 'CH', True),
+                                       {'LC_ALL': 'en_US.UTF-8'}, scores)
+            self.assertEqual(request.call_count, 1)
+            self.assertTrue(raw.startswith('[ LTOP:'))
+            self.assertEqual(stats['networkMs'], 0)
+            self.assertLess(stats['kept'], stats['total'])
 
     @unittest.skipUnless((server.BUILD / 'ace-jev').is_file(), 'build --jev-preview first')
     def test_simultaneous_search_and_failure_isolation(self):

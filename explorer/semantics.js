@@ -670,7 +670,25 @@ function meaningMap(m,{withLedger=true}={}){
  }
  const recovered=v=>pairs.get(v)?.copy&&pairs.get(v).left!==v;
  const shared=v=>pairs.get(v)?.sharedTail;
+ // The lexical frame and both MRS links must be present. Word order
+ // and the presence of an article do not identify a support construction.
+ const support=new Map();
+ for(const v of rels.filter(r=>r.pos==='v'&&r.ARG2&&r.ARG3)){
+  const [noun,prep,...extra]=v.frame.split('-');
+  if(extra.length||at(v.ARG2)?.lemma!==noun||
+     !rels.some(p=>p.name==='_'+prep+'_p_sel_rel'&&p.ARG2===v.ARG3))continue;
+  const phrase=noun[0].toUpperCase()+noun.slice(1)+' '+v.lemma;
+  const sense={
+   'Rücksicht nehmen':L('berücksichtigen','take into account'),
+   'Einfluss nehmen':L('beeinflussen','influence'),
+   'Bezug nehmen':L('sich beziehen','refer'),
+   'Wert legen':L('wichtig finden','attach importance'),
+   'Abstand nehmen':L('von etwas absehen','refrain')
+  }[phrase];
+  if(sense)support.set(v,{phrase,sense});
+ }
  const eventName=r=>{
+  if(support.has(r))return support.get(r).phrase;
   if(r.name==='udef_communicat_rel'&&r.ARG2)return L('äußert sich','speaks');
   if(shared(r))return sentencePart(pairs.get(r).left);
   if(recovered(r))return senseGlosses.get(r.name)?.lemma||r.lemma.split('-')[0].replaceAll('+','');
@@ -770,7 +788,8 @@ function meaningMap(m,{withLedger=true}={}){
    if(!text)return;
    const topic=prep?.lemma==='nach'&&v.lemma==='fragen'&&
     ((v.frame==='n-a-nach-haben'&&n===3)||(v.frame==='n-nach-haben'&&n===2));
-   const label=topic?L('Fragethema','Question topic'):prep?L('Ergänzung mit „'+sentencePart(prep)+'“','Complement with “'+sentencePart(prep)+'”'):roleLabel(v,n);
+   const frame=support.get(v);
+   const label=frame&&n===2?L('Teil der Wendung','Part of the expression'):topic?L('Fragethema','Question topic'):prep?L('Ergänzung mit „'+sentencePart(prep)+'“','Complement with “'+sentencePart(prep)+'”'):roleLabel(v,n);
    const determiner=rels.find(r=>r.pos==='q'&&r.ARG0===id&&r.word);
    const kind=determiner?.lemma;
    const detail={
@@ -783,7 +802,8 @@ function meaningMap(m,{withLedger=true}={}){
     !label.endsWith('?')?L(quote(text)+' ist eine Ergänzung zu '+quote(eventName(v))+'.',quote(text)+' is a complement of '+quote(eventName(v))+'.'):L('Bei '+quote(eventName(v))+' beantwortet '+quote(text)+' die Frage „'+label+'“.',
                 'For '+quote(eventName(v))+', '+quote(text)+' answers the question “'+label+'”.');
    const modifiers=silentHeads.get(arg)||[];
-   const explanation=edge?L('Das Nomen in eckigen Klammern steht erst im zweiten Teil. Beide Adjektive beziehen sich auf unterschiedliche Dinge.',
+   const explanation=frame&&n===2?L(quote(frame.phrase)+' bedeutet hier '+quote(frame.sense)+'.',
+     quote(frame.phrase)+' here means '+quote(frame.sense)+'.'):edge?L('Das Nomen in eckigen Klammern steht erst im zweiten Teil. Beide Adjektive beziehen sich auf unterschiedliche Dinge.',
      'The noun in brackets appears in the second part. Each adjective describes a different referent.'):modifiers.length?L('Hier steht ein Adjektiv für die ganze Nominalgruppe. Ein eigenes Nomen ist nicht ausgesprochen.',
      'An adjective stands for the whole noun phrase here. There is no overt noun.'):null;
    const number=pairs.has(v)&&n===1&&arg.lemma==='pron'&&text.toLowerCase()==='sie'&&attr(id,'PERS')==='3'?

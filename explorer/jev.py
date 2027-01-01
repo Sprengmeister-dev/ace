@@ -14,9 +14,9 @@ import threading
 import time
 
 if __package__:
-    from .mrs_groups import read_mrs
+    from .mrs_groups import read_mrs, support_frames
 else:
-    from mrs_groups import read_mrs
+    from mrs_groups import read_mrs, support_frames
 
 
 class Unavailable(Exception):
@@ -99,12 +99,18 @@ def facts(sentence, mrs, dictionary):
     variables, triples = read_mrs(mrs, with_spans=True)
     anchors = defaultdict(set)
     relations = []
+    quantifiers = []
     for kind, key, fields in triples:
         if kind != 'relation':
             continue
         pred, span = key
         pred = pred.strip('"')
-        if not span or '_q_' in pred or pred.endswith('_d_rel'):
+        if pred.endswith('_d_rel'):
+            continue
+        if '_q_' in pred:
+            quantifiers.append((pred, span, dict(fields)))
+            continue
+        if not span:
             continue
         i, j = map(int, span[1:-1].split(':'))
         if not 0 <= i < j <= len(sentence):
@@ -116,12 +122,35 @@ def facts(sentence, mrs, dictionary):
         relations.append((anchor, pred, args))
 
     items = set()
+    for span, verb, noun, prep in support_frames(triples):
+        items.add(f'Funktionsverbgefüge „{noun.capitalize()} {verb}“ mit Ergänzung „{prep}“')
+    # An overt determiner and an independent quantificational pronoun
+    # may have the same spelling. Link them by bound variable, not proximity.
+    for quantifier, span, fields in quantifiers:
+        index = fields.get('ARG0:')
+        if not index or not anchors.get(index):
+            continue
+        if quantifier == '_kein_q_rel':
+            for target in anchors[index]:
+                if any(p == 'abstr_nom_rel' and a.get('ARG0:') == index and src == target
+                       for src, p, a in relations):
+                    items.add(f'{target} ist eigenständiges verneinendes Pronomen ohne genanntes Bezugsnomen')
+                else:
+                    items.add(f'kein verneint das Nomen → {target}')
+        if span:
+            start, end = map(int, span[1:-1].split(':'))
+            if 0 <= start < end <= len(sentence):
+                word = f'{sentence[start:end]} [{start}:{end}]'
+                for target in anchors[index] - {word}:
+                    items.add(f'{word} bestimmt → {target}')
     for source, pred, args in relations:
         sense = dictionary.get(pred)
         # Drop grammar-specific valence and inflection suffixes. Keep
         # lexical meaning distinctions such as ein+sehen-understand.
         lemma = pred.strip('_').split('_', 1)[0].replace('+', '')
         label = ' · '.join(sense)[:160] if sense else lemma
+        if pred == 'abstr_nom_rel':
+            label = 'nicht ausdrücklich genanntes Nomen'
         if label:
             items.add(f'{source} → {label}')
         for role, var in args.items():

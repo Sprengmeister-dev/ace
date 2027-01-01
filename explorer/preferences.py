@@ -8,10 +8,10 @@ from typing import NamedTuple, Optional
 import re
 
 if __package__:
-    from .mrs_groups import canonical, read_mrs
+    from .mrs_groups import canonical, read_mrs, support_frames
     from .passive import human_entries, human_spans
 else:
-    from mrs_groups import canonical, read_mrs
+    from mrs_groups import canonical, read_mrs, support_frames
     from passive import human_entries, human_spans
 
 
@@ -182,9 +182,13 @@ def preferences(rows, build, prior=None):
     humans = human_entries(build)
     projections, clusters, forms = {}, defaultdict(list), {}
     reasons, alternatives = {}, {}
+    selected = defaultdict(set)
     for rank in order:
         row = rows[rank-1]
         try:
+            if '-fvg ' in row['udf']:
+                for span, verb, _, _ in support_frames(read_mrs(row['mrs'], with_spans=True)[1]):
+                    selected[span, verb].add(rank)
             if GAP in row['udf'] and RAISE in row['udf']:
                 key = (row['group'], extraction_key(row['tree']))
                 if key in forms:
@@ -225,6 +229,13 @@ def preferences(rows, build, prior=None):
             reasons.setdefault(i, 'agent')
         elif number == 'pl' and label in singular:
             reasons.setdefault(i, 'number')
+    # A lexicalized frame competes only with an ordinary use of
+    # the same verb token. Never merge their distinct meanings.
+    for (span, verb), licensed in selected.items():
+        ordinary = re.compile(r'_' + re.escape(verb) + r'_v_n-[^"<> ]+_rel"?' + re.escape(span))
+        for rank in order:
+            if rank not in licensed and ordinary.search(rows[rank-1]['mrs']):
+                reasons.setdefault(rank, 'support')
     if not reasons:
         return None
     # Explanations refer to each direct step. Navigation needs the final
@@ -233,6 +244,6 @@ def preferences(rows, build, prior=None):
     for i in alternatives:
         while alternatives[i] in alternatives:
             alternatives[i] = alternatives[alternatives[i]]
-    priority = {None: 0, 'number': 1, 'agent': 2, 'goal': 3, 'state': 4, 'extraction': 5}
+    priority = {None: 0, 'number': 1, 'agent': 2, 'goal': 3, 'state': 4, 'extraction': 5, 'support': 3}
     ranked = sorted(order, key=lambda i: priority[reasons.get(i)])
     return dict(order=ranked, alternatives=alternatives, steps=steps, reasons=reasons)

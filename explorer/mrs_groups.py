@@ -145,3 +145,22 @@ def group_readings(readings):
             exact[text] = groups.setdefault(key, len(groups) + 1)
         reading['group'] = exact[text]
     return len(groups)
+
+
+def support_frames(triples):
+    """GG encodes selected support frames as _VERB_v_NOUN-PREP_rel.
+
+    Verify both dependencies by variable identity. In particular the
+    preposition must be selected and its object must fill ARG3.
+    """
+    relations = [(key[0].strip('"'), key[1], dict(args))
+                 for kind, key, args in triples if kind == 'relation']
+    for predicate, span, args in relations:
+        form = re.fullmatch(r'_(\w+)_v_([^_-]+)-([^_-]+)_rel', predicate)
+        if not form or not span or not args.get('ARG2:') or not args.get('ARG3:'):
+            continue
+        verb, noun, prep = form.groups()
+        if (any(p == f'_{noun}_n_rel' and a.get('ARG0:') == args['ARG2:'] for p, _, a in relations)
+                and any(p == f'_{prep}_p_sel_rel' and a.get('ARG2:') == args['ARG3:']
+                        for p, _, a in relations)):
+            yield span, verb, noun, prep

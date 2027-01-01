@@ -92,6 +92,50 @@ def form(category, chain):
     return 'other'
 
 
+def modal_zu(arcs, predictions):
+    """Prefer the modal passive when ACE can build a whole zu ... sein chain.
+
+    Jev labels the infinitive, but the GG derives it via a passive rule.
+    Only override the preview for adjacent arcs with all three lexical
+    witnesses. Separate tokenizations keep their own candidates.
+    """
+    if not any(e[3] == 'zu-dummy' for entries in arcs.values() for e in entries):
+        return {}
+    markers, verbs, modals, links = (defaultdict(list) for _ in range(4))
+    for arc, entries in arcs.items():
+        left, right, start, _ = arc
+        scores = predictions.get('w'+start, {})
+        infinitive = scores.get('inf', 0) >= .5
+        for entry in entries:
+            _, kind, _, cat, rules = entry
+            if cat == 'zu-dummy':
+                markers[right].append((arc, entry))
+            elif cat.endswith('coord-conj-le'):
+                links[right].append(left)
+            elif infinitive and cat == 'sein-modal-le' and kind == 'inf':
+                modals[left].append((arc, entry))
+            elif (infinitive and cat == 'actor-nonresult-le'
+                  and 'pers-passiv-lrule-1' in rules
+                  and any('sup-bare' in r for r in rules)):
+                verbs[right].append((arc, entry))
+    preferred = defaultdict(list)
+    for end, heads in modals.items():
+        pending, visited = [end], set()
+        while pending:
+            position = pending.pop()
+            if position in visited:
+                continue
+            visited.add(position)
+            for verb, v in verbs.get(position, ()):
+                for marker, z in markers.get(verb[0], ()):
+                    preferred[marker].append(z)
+                    preferred[verb].append(v)
+                    for head, h in heads:
+                        preferred[head].append(h)
+                    pending.extend(links.get(marker[0], ()))
+    return preferred
+
+
 def mask(lines, predictions):
     # Keep each lattice arc separately, including alternate tokenizations.
     # A missing or weak prediction leaves all its candidates eligible.
@@ -102,7 +146,13 @@ def mask(lines, predictions):
         arcs[left, right, start, end].append((index, form(category, rules),
                                              AUX_TYPES.get(category, 'other'), category, rules))
     selected = bytearray(b'0'*len(lines))
-    for (_, _, start, _), entries in arcs.items():
+    modal = modal_zu(arcs, predictions)
+    for arc, entries in arcs.items():
+        if arc in modal:
+            for e in modal[arc]:
+                selected[e[0]] = ord('1')
+            continue
+        start = arc[2]
         for prefix, column in [('w', 1), ('a', 2)]:
             distribution = predictions.get(prefix+start, {})
             scores = [distribution.get(e[column], 0) for e in entries]
@@ -173,7 +223,14 @@ def preview(binary, image, sentence, options, env, shared=None):
         preview_slot.release()
 
 
-def _preview(binary, image, sentence, options, env, question, shared):
+def replay(binary, image, sentence, options, env, predictions):
+    """Parse again with local Jev hints, without submitting a network task."""
+    future = Future()
+    future.set_result((predictions, 0))
+    return _preview(binary, image, sentence, options, env, None, None, cached=future)
+
+
+def _preview(binary, image, sentence, options, env, question, shared, *, cached=None):
     # Only our private socket carries lexical data. Jev receives the sentence
     # and ordinary grammatical questions while ACE prepares the lattice.
     start = time.monotonic()
@@ -201,7 +258,7 @@ def _preview(binary, image, sentence, options, env, question, shared):
                     shared.set_result(result)
                 return result
 
-            future = _network.submit(publish)
+            future = cached if cached is not None else _network.submit(publish)
             try:
                 proc.stdin.write((sentence+'\n').encode())
                 proc.stdin.flush()
