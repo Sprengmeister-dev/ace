@@ -1,3 +1,4 @@
+#include "search-stats.h"
 #include	<stdlib.h>
 #include	<stdio.h>
 #include	<string.h>
@@ -19,6 +20,10 @@
 #include	"timeout.h"
 #ifdef GG_LEXICAL_PROFILE
 #include "gg-lexical-profile.h"
+#endif
+
+#ifdef TIM_IN
+struct search_counts search_counts;
 #endif
 
 double	ubertagging_threshold = 0.0001;
@@ -76,6 +81,67 @@ struct profiler	*start_sign_profiler(struct edge	*e)
 		start_and_alloc_profiler(&active_rule_profilers[r->rnum], name, chart_parsing_profiler, NULL);
 		return active_rule_profilers[r->rnum];
 	}
+}
+
+/* On a zero-width boundary, the active list consists of the grammar's
+ * initial rules in agenda order. Index each such list by the incoming
+ * daughter's rule. A growing list invalidates its row. The ordinary
+ * filter still checks every surviving pair, including span conditions. */
+#define STARTER_SLOTS 2048
+struct starter_row {
+	int boundary, direction, count, daughter, used, capacity;
+	unsigned short *offset;
+};
+static struct starter_row starters[STARTER_SLOTS];
+
+static void reset_starters(void)
+{
+	for(int k=0;k<STARTER_SLOTS;k++)starters[k].count = 0;
+}
+
+static struct starter_row *starter_candidates(struct edge **list, int n,
+                                             struct edge *passive)
+{
+	if(n<12 || n>65535 || !passive->rule || !(passive->lex || passive->daughters)
+		|| trace || g_profiling)return NULL;
+	int daughter = passive->rule->rnum;
+	int boundary = list[0]->from, direction = list[0]->rtl;
+	unsigned key = (unsigned)daughter * 137u + boundary * 17u + direction;
+	struct starter_row *r = &starters[key % STARTER_SLOTS];
+	if(r->count!=n || r->boundary!=boundary || r->direction!=direction ||
+	   r->daughter!=daughter)
+	{
+		if(r->capacity<n)
+		{
+			unsigned short *larger = realloc(r->offset, n*sizeof(*larger));
+			if(!larger)return NULL;
+			r->capacity = n;
+			r->offset = larger;
+		}
+		COUNT_SEARCH(index_fills, 1);
+		r->boundary = boundary;
+		r->direction = direction;
+		r->count = n;
+		r->daughter = daughter;
+		r->used = 0;
+		for(int i=0;i<n;i++)
+		{
+			struct edge *a = list[i];
+			if(a->have || check_rf(a->rule, passive->rule, a->rtl ? a->need-1 : 0))
+				r->offset[r->used++] = i;
+		}
+	}
+#ifdef ACE_VERIFY_SEARCH
+	int k = 0;
+	for(int i=0;i<n;i++)
+	{
+		struct edge *a = list[i];
+		if(k<r->used && r->offset[k]==i)k++;
+		else assert(!a->have && !check_rf(a->rule, passive->rule, a->rtl ? a->need-1 : 0));
+	}
+	assert(k==r->used);
+#endif
+	return r;
 }
 
 static int	parse_process_edge(struct edge	*e)
@@ -175,6 +241,18 @@ static int	parse_process_edge(struct edge	*e)
 		for(i=0;i<=from;i++)
 		{
 			struct edge	**E = c[i*chart_size].al_edges, **F = E+c[i*chart_size].al_nedges;
+			struct starter_row *row = i==from ?
+					starter_candidates(E, c[i*chart_size].al_nedges,e) : NULL;
+			if(row)
+			{
+				COUNT_SEARCH(pairs_skipped, F-E-row->used);
+				for(int k=0;k<row->used;k++)
+				{
+					struct edge *a = E[row->offset[k]];
+					if(to + (a->need - a->have - 1) < chart_size)LADD(a);
+				}
+				continue;
+			}
 			for(;E<F;E++) if(to + ((*E)->need - (*E)->have - 1) < chart_size)
 //				if(!fil[2*(*E)->rule->rnum + 0] || !fil[2*(*E)->rule->rnum + 1])
 					LADD(*E);
@@ -183,6 +261,18 @@ static int	parse_process_edge(struct edge	*e)
 		for(i=to;i<chart_size;i++)
 		{
 			struct edge	**E = c[i].ar_edges, **F = E+c[i].ar_nedges;
+			struct starter_row *row = i==to ?
+					starter_candidates(E, c[i].ar_nedges,e) : NULL;
+			if(row)
+			{
+				COUNT_SEARCH(pairs_skipped, F-E-row->used);
+				for(int k=0;k<row->used;k++)
+				{
+					struct edge *a = E[row->offset[k]];
+					if(from - (a->need - a->have - 1) >= 0)LADD(a);
+				}
+				continue;
+			}
 			for(;E<F;E++) if(from - ((*E)->need - (*E)->have - 1) >= 0)
 //				if(!fil[2*(*E)->rule->rnum + 0] || !fil[2*(*E)->rule->rnum + 1])
 					LADD(*E);
@@ -408,6 +498,7 @@ int	prepare_parse_chart(struct lattice	*token_chart, struct lattice	*lexical_cha
 
 	// setup the chart
 	clear_chart(nwords+1);
+	reset_starters();
 
 	// put lexical edges into agenda
 	int i;
@@ -851,7 +942,15 @@ finished:
 
 int parse_line(char	*line)
 {
+#ifdef TIM_IN
+	memset(&search_counts, 0, sizeof(search_counts));
+#endif
 	int res = parse_line1(line);
+#ifdef TIM_IN
+	fprintf(stderr, "index_fills=%llu join_hits=%llu packing_hits=%llu path_rejects=%llu unchanged_arcs=%llu pairs_skipped=%llu\n",
+		search_counts.index_fills, search_counts.join_hits, search_counts.packing_hits,
+		search_counts.path_rejects, search_counts.unchanged_arcs, search_counts.pairs_skipped);
+#endif
 #ifdef GG_LEXICAL_AUDIT
     fprintf(stderr, "@L\tend\n");
 #endif

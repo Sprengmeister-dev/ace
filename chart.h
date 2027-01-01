@@ -89,6 +89,7 @@ struct chart_cell
 void gg_start(struct lattice *lex);
 void gg_report(void);
 #endif
+int packing_compare(struct edge *h, struct edge *e);
 int		combine(struct edge	*a, struct edge	*b);
 int	filter(struct edge	*a, struct edge	*b);
 int	unify_and_build1(struct edge	*a, struct edge	*b, struct edge	**Eout, int	force_noha);

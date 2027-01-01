@@ -1,3 +1,4 @@
+#include "search-stats.h"
 #include	<stdarg.h>
 #include	<stdlib.h>
 #include	<stdio.h>
@@ -7,6 +8,7 @@
 #include	<unistd.h>
 #include	<sys/mman.h>
 #include	"dag.h"
+#include	"chart.h"
 #include	"conf.h"
 //#include	<asm/mman.h>
 
@@ -660,7 +662,33 @@ int	subsume_dg1(struct dg	*a, struct dg	*b)
 	return 1;
 }
 
-int	equivalent_dg(struct dg	*a, struct dg	*b, int Fw, int Bk, int	leave_marks)
+/* A failed comparison suggests a distinguishing path for the next
+ * pair. The key only selects a hint. Verify the path and the types
+ * on both current graphs before rejecting anything. No graph pointers
+ * survive a comparison. See the !local_ss case in subsume_dg1. */
+#define WITNESS_DEPTH 16
+struct packing_hint {
+	int length;
+	unsigned short label[WITNESS_DEPTH];
+};
+static struct packing_hint hints[1024];
+
+static int incompatible_at(struct dg *a, struct dg *b, struct packing_hint *hint)
+{
+	for(int i=0;i<hint->length;i++)
+	{
+		a = dg_hop(a, hint->label[i]);
+		if(!a)return 0;
+		b = dg_hop(b, hint->label[i]);
+		if(!b || a==b)return 0;
+	}
+	struct type *x = a->xtype, *y = b->xtype;
+	if(x==y || x->tnum==-1 || y->tnum==-1)return 0;
+	struct type *lower = glb(x,y);
+	return lower!=x && lower!=y;
+}
+
+static int compare_graphs(struct dg *a, struct dg *b, int Fw, int Bk, int leave_marks, struct packing_hint *hint)
 {
 	int	res;
 	extern unsigned int	generation;
@@ -680,6 +708,11 @@ int	equivalent_dg(struct dg	*a, struct dg	*b, int Fw, int Bk, int	leave_marks)
 	gsubsume_forward = 1;
 	gsubsume_backward = 1;
 	res = subsume_dg1(a, b);
+	if(!res && hint && upathl>0 && upathl<=WITNESS_DEPTH)
+	{
+		hint->length = upathl;
+		for(int i=0;i<upathl;i++)hint->label[i] = upath[i];
+	}
 	if(!leave_marks)
 	{
 		generation++;
@@ -713,6 +746,26 @@ int	equivalent_dg(struct dg	*a, struct dg	*b, int Fw, int Bk, int	leave_marks)
 	}
 	return 0;
 	//return res;
+}
+
+int equivalent_dg(struct dg *a,struct dg *b,int fw,int bk,int leave_marks)
+{
+	return compare_graphs(a,b,fw,bk,leave_marks,NULL);
+}
+
+int packing_compare(struct edge *h, struct edge *e)
+{
+	unsigned key = (h->rule ? h->rule->rnum+1 : 0)*137u + (e->rule ? e->rule->rnum+1 : 0);
+	struct packing_hint *hint = &hints[key % 1024];
+	if(hint->length && incompatible_at(h->dg,e->dg,hint))
+	{
+		COUNT_SEARCH(path_rejects, 1);
+#ifdef ACE_VERIFY_SEARCH
+		assert(!equivalent_dg(h->dg,e->dg,1,1,0));
+#endif
+		return 0;
+	}
+	return compare_graphs(h->dg,e->dg,1,1,0,hint);
 }
 
 int		*introduce;	// what type introduced this fname?

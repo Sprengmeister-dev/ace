@@ -1,3 +1,4 @@
+#include "search-stats.h"
 // implementation of Tomabechi's SS Quasi-Destructive Unifier
 
 #include	<stdio.h>
@@ -331,19 +332,22 @@ extern struct darc	*carcstack;
 
 	if(dg->gen != generation)
 	{
+		/* A leaf outside this unification is already acyclic.
+		 * It needs no writes, even to the generation scratch fields. */
+		if(!dg->narcs && !FROZENLY_UNSHARABLE(dg))
+		{
+#ifdef COPY_COUNTS
+			copysharecount++;
+#endif
+			*chret = forwarded;
+			return dg;
+		}
 		dg->copy = 0;
 		dg->forwarded = 0;
 		dg->ncarcs = 0;
 		dg->carcs = 0;
 		dg->type = dg->xtype;
 		dg->gen = generation;
-		if(!dg->narcs && !FROZENLY_UNSHARABLE(dg))
-		{
-#ifdef	COPY_COUNTS
-			copysharecount++;
-#endif
-			goto share;
-		}
 	}
 	else
 	{
@@ -419,6 +423,64 @@ extern struct darc	*carcstack;
 				na++;
 			}
 		}
+	}
+
+	/* An unchanged chart node needs no storage, even temporarily.
+	 * Until the first changed daughter, all earlier results are the
+	 * original pointers. Only then copy that prefix. Maintain the same
+	 * visiting and sharing markers for cycles and reentrancies. */
+	if(!dg->ncarcs && na==dg->narcs && dg->type==dg->xtype &&
+	   !FROZENLY_UNSHARABLE(dg) && !discard_inappropriate_types_during_copy)
+	{
+		optr = DARCS(dg);
+		newcopy = NULL;
+		for(int k=0;k<na;k++)
+		{
+#ifdef COPY_PATHS
+			assert(copypathp < MAX_COPY_PATH);
+			int feature = dg->label[k];
+			copypath[copypathp++] = feature;
+			if(feature==slash_fname)in_slash++;
+#endif
+			ch = 0;
+			struct dg *child = copy_dg_with_comp_arcs_ss(optr[k], &ch);
+#ifdef COPY_PATHS
+			if(feature==slash_fname)in_slash--;
+			copypathp--;
+#endif
+			if(!child)return NULL;
+			if(!newcopy)
+			{
+				if(!ch)
+				{
+#ifdef ACE_VERIFY_SEARCH
+					assert(child==optr[k]);
+#endif
+					COUNT_SEARCH(unchanged_arcs, 1);
+					continue;
+				}
+				int header = sizeof(struct dg) + DAG_EXTRA_LABELS_SIZE(dg);
+				newcopy = slab_alloc(header + na*sizeof(*optr));
+				memcpy(newcopy, dg, header + k*sizeof(*optr));
+				newcopy->copy = NULL;
+				newcopy->carcs = NULL;
+				aptr = DARCS(newcopy);
+			}
+			aptr[k] = child;
+		}
+		if(!newcopy)
+		{
+#ifdef COPY_COUNTS
+			copysharecount++;
+#endif
+			goto share;
+		}
+		dg->copy = newcopy;
+		*chret = 1;
+#ifdef COPY_COUNTS
+		copycount++;
+#endif
+		return newcopy;
 	}
 
 	//int	ab = (na-2 + 3)/4 * 4;

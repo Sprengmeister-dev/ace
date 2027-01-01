@@ -1,3 +1,4 @@
+#include "search-stats.h"
 #include <stdint.h>
 #include	<stdlib.h>
 #include	<assert.h>
@@ -278,9 +279,67 @@ struct qc	*copy_qc(struct qc	*in)
 #define QC_SLOTS 8192
 static struct qc *chart_vectors[QC_SLOTS][2];
 
+/* QC vectors in a live parse chart are immutable. Reuse a result
+ * only after comparing both interned addresses, in the same order.
+ * No entries reference temporary lexical/unification scratch space. */
+struct pair_check {
+	const struct qc *left, *right;
+	int result, fw, bk, gz;
+};
+#define CHECK_SLOTS 8192
+static struct pair_check packing_checks[CHECK_SLOTS], joining_checks[CHECK_SLOTS];
+
+static inline unsigned check_index(const struct qc *a, const struct qc *b)
+{
+	uintptr_t key = ((uintptr_t)a >> 2) * 257u + ((uintptr_t)b >> 2);
+	return (key ^ (key >> 16)) % CHECK_SLOTS;
+}
+
+int chart_join_check(struct qc *a,struct qc *b)
+{
+	struct pair_check *entry = &joining_checks[check_index(a,b)];
+	if(entry->left==a && entry->right==b)
+	{
+		COUNT_SEARCH(join_hits, 1);
+#ifdef ACE_VERIFY_SEARCH
+		assert(entry->result==quickcheck(a,b));
+#endif
+		return entry->result;
+	}
+	entry->left=a;
+	entry->right=b;
+	return entry->result=quickcheck(a,b);
+}
+
+int chart_pack_check(struct qc *a,struct qc *b,int *fw,int *bk,int *gz)
+{
+	struct pair_check *entry = &packing_checks[check_index(a,b)];
+	if(entry->left!=a || entry->right!=b)
+	{
+		entry->left=a;
+		entry->right=b;
+		entry->result=equiv_quickcheck(a,b,&entry->fw,&entry->bk,&entry->gz);
+	}
+	else
+	{
+		COUNT_SEARCH(packing_hits, 1);
+#ifdef ACE_VERIFY_SEARCH
+		int f, bwd, g;
+		int result = equiv_quickcheck(a,b,&f,&bwd,&g);
+		assert(result==entry->result && f==entry->fw && bwd==entry->bk && g==entry->gz);
+#endif
+	}
+	*fw=entry->fw;
+	*bk=entry->bk;
+	*gz=entry->gz;
+	return entry->result;
+}
+
 void reset_chart_vectors(void)
 {
 	memset(chart_vectors, 0, sizeof(chart_vectors));
+	memset(joining_checks, 0, sizeof(joining_checks));
+	memset(packing_checks, 0, sizeof(packing_checks));
 }
 
 static struct qc **vector_slot(const struct qc *q)

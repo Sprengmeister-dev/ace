@@ -415,7 +415,7 @@ int	pack_edge(struct edge	*edge)
 
 			packtry++;
 #ifndef	GEN_SUBSUMPTION_QC
-			if(!gen_qc && !packing_active && equiv_quickcheck(h->qc, edge->qc, &fw, &bk, &gz))continue;
+			if(!gen_qc && !packing_active && (g_mode==PARSING ? chart_pack_check : equiv_quickcheck)(h->qc, edge->qc, &fw, &bk, &gz))continue;
 #endif
 			packqc++;
 
@@ -457,7 +457,7 @@ int	pack_edge(struct edge	*edge)
 #endif
 
 			//ssd = equivalent_dg(h->dg, edge->dg, fw, bk, 0);
-			ssd = equivalent_dg(h->dg, edge->dg, 1, 1, 0);
+			ssd = (g_mode==PARSING && !gen_qc) ? packing_compare(h, edge) : equivalent_dg(h->dg, edge->dg, 1, 1, 0);
 			assert(!(ssd == -1 && !bk));
 			if(ssd == 3 || ssd == -3)
 			{
@@ -620,7 +620,7 @@ int	pack_edge(struct edge	*edge)
 		for(i=0;!generalizable_host && i<ngeneralization_candidates;i++)
 		{
 			struct edge	*h = generalization_candidates[i];
-			int ssd = equivalent_dg(h->dg, edge->dg, 1, 1, 0);
+			int ssd = (g_mode==PARSING && !gen_qc) ? packing_compare(h, edge) : equivalent_dg(h->dg, edge->dg, 1, 1, 0);
 			if(ssd == 3 || ssd == -3)
 				generalizable_host = h;
 		}

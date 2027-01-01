@@ -27,6 +27,12 @@ elif [[ ${1:-} == --lexical-audit ]]; then
 elif [[ ${1:-} == --lexical-profile ]]; then
     flags="$flags -DGG_LEXICAL_AUDIT -DGG_LEXICAL_PROFILE"
     out=ace-lexical-profile
+elif [[ ${1:-} == --verify-search ]]; then
+    flags="$flags -DACE_VERIFY_SEARCH"
+    out=ace-verify-search
+elif [[ ${1:-} == --profile-stages ]]; then
+    python3 apple-silicon/profile_stages.py "$work/src"
+    out=ace-profile-stages
 elif [[ ${1:-} == --profile ]]; then
     python3 apple-silicon/instrument.py "$work/src"
     flags="$flags -DTIM_IN"

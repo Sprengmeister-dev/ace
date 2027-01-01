@@ -138,3 +138,74 @@ these differences on those five cases. ACE's generalization code
 uses pointer identity, so the effects of additional sharing on
 packing require further investigation before general use. None of
 the main measurements above use this option.
+
+## Search inside an individual sentence
+
+See [the measured breakdown for GG 1337](SEARCH-PROFILE.md) for results, examples and limitations.
+
+The search changes operate on ACE's packed chart. They do not impose a
+beam, predict senses or stop at the first complete constituent.
+
+* Each zero-width cell has an ordered list of initial rules. A bounded
+  index stores the offsets passing the existing rule filter for a daughter
+  rule at that position and direction. ACE scans the full list for
+  generalized daughters, short lists and tracing. A different list
+  length invalidates the entry. All remaining tests run in agenda order.
+* Pair caches for quick checks use the ordered addresses of two immutable
+  chart vectors. They distinguish joining from packing. A hash collision
+  replaces the entry. Clearing the arena invalidates both caches.
+* A failed packing comparison suggests a feature path for the next
+  comparison between the same rules. This path is only a hint. ACE must
+  find both paths on the current graphs and confirm that neither type
+  subsumes the other. A miss, a string type or missing path falls back
+  to ordinary graph comparison.
+* Copying on change avoids writing an entire prospective node and then
+  rolling it back. For a non-frozen chart node with unchanged type and
+  arc set, the first changed child triggers allocation. The unchanged
+  prefix is then taken from the original node. Shared children, variable
+  identity and cycle detection still use ACE's generation markers.
+  No result spanning two sentences is cached.
+
+### Reproduce the search checks
+
+Keep a reference binary built from `8c74646`. Use the same grammar image
+for all runs. Build from the repository root.
+
+```sh
+./apple-silicon/build.sh
+./apple-silicon/build.sh --verify-search
+./apple-silicon/build.sh --profile
+./apple-silicon/build.sh --profile-stages
+python3 apple-silicon/check_chart_search.py build/gg.dat --reference "$OLD" --repeat 3
+python3 apple-silicon/check_chart_search.py build/gg.dat --reference "$OLD" --ace build/ace-verify-search
+```
+
+The verification build repeats cached checks, including both directions
+of subsumption. It checks skipped starter rules and runs the original
+graph comparison for every path-based rejection. The Python check
+compares complete ordered derivation strings and chart statistics.
+It rejects a truncated enumeration, a resource warning or a changed
+decision on a positive or negative control. It ignores the MRS field.
+
+### Profile the same five complex inputs
+
+```sh
+export LC_ALL=en_US.UTF-8
+PYTHONPATH=apple-silicon python3 -c 'from check_chart_search import LONG; print(*LONG, sep="\n")' > build/complex.txt
+for mode in profile profile-stages
+do
+  build/ace-"$mode" -g build/gg.dat -n 501 --timeout 20 \
+    --max-chart-megabytes 900 --max-unpack-megabytes 900 \
+    -r 'utterance-v-scnd utterance-turn-seq utterance-coord' \
+    < build/complex.txt > /dev/null 2> "build/$mode.log"
+done
+python3 apple-silicon/summarize_stages.py build/profile-stages.log --counts build/profile.log
+```
+
+The stage build measures wall time from engine initialization to shutdown
+in a separate process. Use file input. Startup includes input waits and
+between-sentence housekeeping. The timer pauses the enclosing stage while
+a nested scope runs. Per-rule totals include nested work and overlap
+the function breakdown. Allocation and cache counters use a separate
+executable to avoid measuring the extra counter increments as parser
+time. Use ordinary, uninstrumented executables for speed comparisons.

@@ -869,7 +869,8 @@ int	filter(struct edge	*a, struct edge	*b)
 	if(rf)return 0;
 
 	unify_attempts_pass_rf++;
-	if(!gen_qc && quickcheck(a->qc, b->qc))return 0;	// quickcheck rejected this combination
+	if(!gen_qc && ((gmode==PARSING && !a->rule->lexical && !inhibit_pack)
+			? chart_join_check(a->qc, b->qc) : quickcheck(a->qc, b->qc)))return 0;	// quickcheck rejected this combination
 	unify_attempts_pass_qc++;
 	return 1;
 }

@@ -100,6 +100,8 @@ build/ace-profile -g build/gg.dat -T -i < apple-silicon/gg.txt > build/profile.t
 
 The profiling build enables ACE's TIM_IN timers and writes per-sentence operation counts to standard error. Slab bytes measure cumulative requests including reused storage. Recursive copy calls may share existing structures. These counters do not measure physical memory traffic. Use the ordinary build for latency measurements.
 
+See the [timing breakdown and search checks](apple-silicon/SEARCH-PROFILE.md) and [commands for reproducing the measurements](apple-silicon/PERFORMANCE.md#reproduce-the-search-checks).
+
 See the [ACE license](LICENSE) and the separate [GG license](apple-silicon/LICENSE.GG).
 
 ## ACE Explorer
