@@ -17,9 +17,10 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 if __package__:
-    from . import ace_worker, diagnostics, jev, jev_preview, jev_search, passive, preferences, word_classes
+    from . import ace_limits, ace_worker, diagnostics, jev, jev_preview, jev_search, passive, preferences, word_classes
     from .mrs_groups import group_readings
 else:
+    import ace_limits
     import ace_worker
     import diagnostics
     import jev
@@ -206,7 +207,8 @@ def preview(sentence, strict_case, spelling, sentences_only, guidance=None):
 def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', sentences_only=False,
           guidance=None, route=None):
     base = [str(BUILD / 'ace'), '-g', str(BUILD / 'gg.dat')]
-    options = ['--max-chart-megabytes', '900', '--max-unpack-megabytes', '900']
+    budget = ace_limits.GUIDED_MIB if guidance is not None else ace_limits.ARENA_MIB
+    options = ace_limits.options(budget)
     options.extend(grammar_options(strict_case, spelling, sentences_only))
     report = (['-R', '-n', str(rank), '--feature-rank', str(rank)] if rank else
               ['--report-both', '-n', str(LIMIT + 1)])
@@ -231,7 +233,9 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
             raise RuntimeError("Keine sichere Zuordnung der Wortarten möglich.")
         cmd.append('-y')
     parallel = None
-    if guidance is not None and not rank and not estimate:
+    if guidance is not None and not rank and not estimate and jev_search.eligible(sentence):
+        # Do not keep an idle chart resident beside the parallel workers.
+        ace_worker.worker.close()
         parallel = jev_search.search(BUILD / 'ace-jev', BUILD / 'gg.dat', sentence,
                                      grammar_options(strict_case, spelling, sentences_only),
                                      env, guidance, LIMIT)
@@ -249,6 +253,13 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
                               timeout=timeout, encoding='utf8', env=env)
     else:
         proc = ace_worker.worker.run(cmd, text, env, timeout)
+    # A complete unpartitioned retry may need the space reserved for a
+    # simultaneous preview. Only reclaim it once the preview worker exits.
+    if guidance is not None and re.search('memory limit|RAM limit|too much RAM', proc.stderr, re.I):
+        with jev_preview.preview_slot:
+            options = ace_limits.options() + grammar_options(strict_case, spelling, sentences_only)
+            proc = ace_worker.worker.run(base + report + options, text, env,
+                                         max(1, 45 - (time.monotonic() - start)))
     elapsed = round((time.monotonic() - start) * 1000)
     skipped = proc.returncode == 255 and proc.stdout.startswith('SKIP: ')
     if ((proc.returncode and not skipped) or

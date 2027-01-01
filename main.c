@@ -83,7 +83,7 @@ extern int equivalence_packing_only;
 
 extern char	*transfer_config_path;
 
-int	max_chart_megabytes = 1200, max_unpack_megabytes = 1500;
+int	max_chart_megabytes = ACE_DEFAULT_ARENA_MIB, max_unpack_megabytes = ACE_DEFAULT_ARENA_MIB;
 int eager_active = 0;
 int share_chart_templates = 0;
 static int explorer_frames, verify_plan;

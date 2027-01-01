@@ -9,8 +9,9 @@ import threading
 import time
 
 if __package__:
-    from . import jev
+    from . import ace_limits, jev
 else:
+    import ace_limits
     import jev
 
 FORMS = {
@@ -40,7 +41,7 @@ AUX_WORDS = frozenset("""
 AUX_TYPES = {'werden-aux-le': 'future', 'werden-pas-le': 'passive',
              'sein-pas-le': 'passive', 'sein-perfect-le': 'perfect', 'haben-temp-le': 'perfect'}
 _network = ThreadPoolExecutor(max_workers=1, thread_name_prefix='jev')
-_lock = threading.Lock()
+preview_slot = threading.Lock()
 
 
 def questions(sentence):
@@ -162,14 +163,14 @@ def preview(binary, image, sentence, options, env, shared=None):
     if not binary.is_file():
         raise jev.Unavailable('build')
     question = questions(sentence)
-    if not 1 <= len(question['questions']) <= 80 or not _lock.acquire(False):
+    if not 1 <= len(question['questions']) <= 80 or not preview_slot.acquire(False):
         raise jev.Unavailable('skip')
     try:
         if shared is not None and (shared.done() or shared.running()):
             raise jev.Unavailable('skip')
         return _preview(binary, image, sentence, options, env, question, shared)
     finally:
-        _lock.release()
+        preview_slot.release()
 
 
 def _preview(binary, image, sentence, options, env, question, shared):
@@ -177,7 +178,7 @@ def _preview(binary, image, sentence, options, env, question, shared):
     # and ordinary grammatical questions while ACE prepares the lattice.
     start = time.monotonic()
     cmd = [binary, '-g', image, '--report-both', '-n', '1', '--timeout', '5',
-           '--max-chart-megabytes', '256', '--max-unpack-megabytes', '256', *options]
+           *ace_limits.options(ace_limits.PREVIEW_MIB), *options]
     parent, child = socket.socketpair()
     with parent, child:
         parent.settimeout(5)

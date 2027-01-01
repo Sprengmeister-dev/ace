@@ -17,7 +17,7 @@ static char *preview_lexicon(struct lattice *lex)
 	FILE *out = fdopen(dup(fd),"w");
 	if(!out)exit(2);
 	int partition = getenv("ACE_JEV_PARTITION") != NULL;
-	if(partition)fprintf(out,"PART1 ");
+	if(partition)fprintf(out,"PART2 ");
 	fprintf(out,"%d\n",n);
 	for(int i=0;i<n;i++)
 	{
@@ -45,6 +45,17 @@ static char *preview_lexicon(struct lattice *lex)
 		fprintf(out,"\t%d\t%d\n",start,stop);
 	}
 	if(fclose(out))exit(2);
+	// The first worker learns the final worker count only after lexical
+	// analysis. Divide the shared budget before building any syntax edges.
+	if(partition)
+	{
+		extern int max_chart_megabytes, max_unpack_megabytes;
+		unsigned char workers;
+		if(read(fd,&workers,1)!=1 || workers<1 || workers>3)exit(2);
+		max_chart_megabytes /= workers;
+		max_unpack_megabytes /= workers;
+		if(slab_usage()/(1024*1024) >= max_chart_megabytes)exit(2);
+	}
 	char *mask=malloc(n+1);
 	if(!mask)exit(2);
 	int have=0;

@@ -17,7 +17,8 @@ Bevorzugt passende Rollen und Valenzrahmen. Die Nummern bleiben die ACE-Ränge.|
 Passiv-Ranking|Passive ranking
 ACE-Reihenfolge|ACE order
 Vorschau mit Jev. Sendet den Satz an TypeSafe. API-Kosten möglich. ACE sucht parallel alle Lesarten.|Preview with Jev. Sends the sentence to TypeSafe. API charges may apply. ACE searches for all readings in parallel.
-ACE parallel|Parallel ACE
+ACE parallel ×2|Parallel ACE ×2
+ACE parallel ×3|Parallel ACE ×3
 Jev-Vorschau|Jev preview
 Entfallen|Skipped
 ACE schneller|ACE faster

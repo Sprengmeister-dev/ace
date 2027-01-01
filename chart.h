@@ -1,6 +1,9 @@
 #ifndef	CHART_H
 #define	CHART_H
 
+// Chart and unpacking both check the same sentence arena in MiB.
+#define ACE_DEFAULT_ARENA_MIB 1536
+
 #include	"dag.h"
 #include	"morpho.h"
 #include	"bitvec.h"

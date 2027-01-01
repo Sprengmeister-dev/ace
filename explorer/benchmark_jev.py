@@ -6,6 +6,7 @@ import os
 import re
 import time
 
+import ace_limits
 import ace_worker
 import jev
 import server
@@ -39,7 +40,7 @@ def timed(function, *args, **kwargs):
 def first(worker, sentence):
     cmd = [str(server.BUILD / 'ace'), '-g', str(server.BUILD / 'gg.dat'),
            '--report-both', '-n', '1', '-r', server.SENTENCE_ROOTS,
-           '--max-chart-megabytes', '900', '--max-unpack-megabytes', '900']
+           *ace_limits.options()]
     env = dict(os.environ, LC_ALL='en_US.UTF-8')
     env.pop('TYPESAFE_API_KEY', None)
     proc = worker.run(cmd, sentence, env, 45)

@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 
+import ace_limits
 from server import BUILD, tree, sexpr
 
 
@@ -70,7 +71,7 @@ def clean(node):
 
 def batch(sentences):
     cmd = [BUILD / 'ace', '-g', BUILD / 'gg.dat', '--report-both', '-n', '501',
-           '--timeout', '45', '--max-chart-megabytes', '900', '--max-unpack-megabytes', '900']
+           '--timeout', '45', *ace_limits.options()]
     proc = subprocess.run(cmd, input='\n'.join(sentences)+'\n', encoding='utf8',
                           env=dict(os.environ, LC_ALL='en_US.UTF-8'), capture_output=True)
     if proc.returncode not in (0, 255) or re.search('RAM limit|exhausted|taking too long', proc.stderr):

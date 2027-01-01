@@ -1,6 +1,92 @@
 # Parallel full search and preview with Jev and GG 1337
 
-## Full search
+## Adaptive full search
+
+The first process inspects the grammar's lexical lattice and starts other
+workers only when there is enough work to divide. The scheduler considers
+sentences of at least ten words with a possible auxiliary or modal. It
+looks for competing personal passive, perfect participle and infinitive
+entries with at least four candidates at one position. A nearby preposition
+is a rough workload indicator for active perfects. These thresholds decide
+how to run ACE. They never restrict the grammar.
+
+A unique position can start immediately. For competing positions, the
+scheduler allows up to 400 ms for the existing Jev call. It prefers a
+strongly supported passive or infinitive. Splitting on one of several
+active perfect clusters can duplicate a large independent subchart. When
+there is no worthwhile split the first process keeps all lexical edges.
+For the wider participial charts with possible *werden* and at least
+three preposition positions the scheduler uses three workers. Other
+selected charts use two. Inflectional variants of the same lexeme stay
+together for infinitives and three-way splits. This prevents an alternation
+between finite and bare forms from concentrating the infinitives in one job.
+Feature replay uses the stored cut, worker count, grouping and local rank.
+
+### Memory and measurement
+
+ACE checks the same arena during chart construction and unpacking. The
+default for both is 1536 MiB. In the Jev path, 256 MiB are reserved for
+the speculative process, leaving 1280, 640 or 426 MiB per full-search
+worker. Two MiB remain unused for three workers due to integer division.
+The ordinary retry can reclaim the preview allowance. Grammar mappings,
+Python objects and other process costs fall outside these limits.
+
+A memory stress test used “Wird der Mann von der Frau mit dem Fernglas
+gestern im Garten wirklich gesehen worden sein?” With 900 MiB ACE hit
+its limit and returned no complete result. At the new default it returned
+96 readings with an arena of 1,095,541 KiB.
+
+A paired run with the GG 1337 release image used the same 22 sets of
+recorded answers for the previous four-worker scheduler (abf6431) and
+the adaptive version. Both runs matched all 336 locally derived syntax
+trees in order after normalizing chart-local identifiers. During
+exploration, splitting at a different participle changed the order of
+equal-scoring trees on two inputs, although the sets and multiplicities
+matched. No comparison of semantic output was performed.
+
+| Metric | abf6431 | Adaptive |
+|---|---:|---:|
+| Inputs split across workers | 5 | 10 |
+| Highest sampled footprint of simultaneous ACE children | 1,139 MiB | 928 MiB |
+| Mean of 22 per-input peak footprints | 310 MiB | 280 MiB |
+| Mean peak on the 14 additional inputs | 146 MiB | 160 MiB |
+| Total full-search time with replay | 13.247 s | 12.385 s |
+
+These figures are single-run observations on constructed inputs. Memory
+usage falls on the largest cases and rises on some newly split sentences.
+The reduction in peak footprint is about 18.5%. The replay uses a fixed
+delay. It cannot predict network latency or corpus throughput.
+
+A separate single live check compared ordinary ACE to the assisted search
+on four active inputs from the extended suite and the memory stress case.
+Times cover the full ordered result set. All 118 syntax trees matched.
+
+| Construction | Trees | Ordinary ACE | Assisted | Workers |
+|---|---:|---:|---:|---:|
+| Embedded perfect | 3 | 515 ms | 375 ms | 2 |
+| Active future | 5 | 600 ms | 387 ms | 2 |
+| Modal with infinitive | 9 | 527 ms | 370 ms | 2 |
+| Active perfect | 5 | 294 ms | 258 ms | 2 |
+| Passive stress case | 96 | 4,980 ms | 1,828 ms | 3 |
+
+To repeat, rebuild both executables and set `ACE_EXPLORER_BUILD` to the
+directory containing both and the GG image. The first command can issue
+22 paid requests for the fixed inputs. The second replays the saved
+answers with a 180 ms simulated delay and makes no external requests.
+
+```sh
+PYTHONPATH=explorer python3 apple-silicon/benchmark_jev_memory.py build/jev-data --extended --live
+PYTHONPATH=explorer python3 apple-silicon/benchmark_jev_memory.py build/jev-data --extended
+```
+
+For comparison, keep the script and data fixed and point `PYTHONPATH` to
+the other revision's Explorer and `ACE_EXPLORER_BUILD` to its matching
+executables with the same grammar. The measurements use macOS
+`proc_pid_rusage` to sample the sum of simultaneous physical footprints of
+ACE children at approximately 5 ms intervals, including the preview. The
+reference and Python server are excluded. Samples can miss short peaks.
+
+## Earlier four-worker full search at abf6431
 
 Across two live passes over eight constructed sentences, **all readings**
 took 23.208 s with local ACE and 15.400 s with Jev and the parallel search
@@ -59,7 +145,7 @@ worker. Identical descriptions stay together and their multiplicity is
 preserved. The loop in `prepare_parse_chart` retains the original lexical
 seed order. No worker uses a probability threshold to remove a path.
 
-The scheduler looks for a form of *werden* in at least ten words. Of the
+In this earlier revision the scheduler looked for a form of *werden* in at least ten words. Of the
 positions with at least four personal passive candidates, it chooses the
 largest product of candidate count and Jev passive probability (minimum
 probability 0.5). This is a scheduling heuristic. Each worker allows 400 ms

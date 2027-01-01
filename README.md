@@ -145,17 +145,26 @@ arguments, personal passives and verbal PP attachment. The preview is
 read-only and has no persistent rank. The full search alone supplies the
 final list, feature requests and filters. It ignores late previews. The extra
 process consumes CPU and memory, so a short or easy parse may take longer.
-Only one preview runs at a time, with ACE chart and unpack limits of 256 MB
-each. The service skips previews exceeding 80 questions.
+Only one preview runs at a time. The service skips previews exceeding
+80 questions.
 
-For longer sentences containing a potential form of *werden*, the same
-prediction can guide the full search. If Jev identifies a passive participle
-with enough lexical alternatives, four local workers partition the search
-at that position. *Parallel ACE* reports wall time and the chart counter
-sums work across all four processes. Every lexical path remains eligible.
-Resource limits, ambiguous cross-worker score ties or incomplete results
-trigger a fresh ordinary parse. The additional workers use more memory.
-Without clicking Jev, the Explorer continues to use the regular local ACE.
+For longer clauses with ambiguous verb groups and PP attachment, the first
+worker checks the actual lexical lattice. It can continue alone or distribute
+the complete search across two or three processes. This includes active
+perfects, past perfects, infinitives with modals or future auxiliaries and
+passives. A unique promising position needs no network wait. Jev helps
+choose among competing positions. *Parallel ACE* reports the worker count
+and elapsed time. Chart edges sum work across workers. Every lexical path
+remains eligible. On resource errors, ambiguous cross-worker score ties
+or incomplete results the Explorer retries ordinary ACE. *Analyze* stays local.
+
+ACE defaults to a **1.5 GiB (1536 MiB) sentence arena**. Chart building
+and unpacking check the same allocation. The assisted search reserves
+256 MiB for the preview and divides the remaining 1280 MiB between full
+search workers. If necessary, ordinary ACE can retry with the full budget
+after the preview exits. The mapped grammar, other process memory and the
+browser are outside the arena. Rebuild both executables after updating.
+The new partition protocol checks the worker count before syntax begins.
 
 **Optional Jev ranking.** For distinct interpretations, choose *Mit Jev sortieren ↗*
 or *Rank with Jev ↗* in the reading-order menu. After confirmation, the local
