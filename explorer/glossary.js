@@ -1013,6 +1013,7 @@ ax-e|Ergänzt die Adjektivendung „-e“, etwa in „die gute Idee“. Artikel 
 ax-en|Ergänzt die Adjektivendung „-en“, etwa in „den guten Wein“ oder „mit den guten Ideen“. Der Kontext klärt Fall und Zahl.|Adds the adjective ending “-en”, as in “den guten Wein” or “mit den guten Ideen”. Context determines case and number.
 ax-comp|Steigert das Adjektiv mit „-er“ zum Komparativ, etwa „schnell“ → „schneller“. Eine Fallendung kann noch folgen.|Forms the comparative with “-er”, as in “schnell” → “schneller”. A case ending can still follow.
 ax-super|Bildet mit „-st“ den Superlativstamm, etwa „schnellst-“ in „der schnellste Läufer“.|Forms the superlative stem with “-st”, as in “schnellst-” in “der schnellste Läufer”.
+ax-super-est|Bei „resilient“ braucht die höchste Stufe ein zusätzliches e. Auf „resilientest-“ folgt die Endung, etwa in „die resilienteste Gruppe“.|The highest degree of “resilient” requires an extra e. The ending follows “resilientest-”, as in “die resilienteste Gruppe”.
 ax-super-alternant|Bildet den Superlativstamm mit „-est“, etwa „breitest-“ in „die breiteste Stelle“.|Forms the superlative stem with “-est”, as in “breitest-” in “die breiteste Stelle”.
 ax-super-null|Ergänzt die Superlativform auf „-sten“ für den Gebrauch mit „am“, etwa „am schnellsten“.|Completes the superlative in “-sten” used with “am”, as in “am schnellsten”.
 dx-def-das|Bildet „das“ oder eine längere Form wie „dasselbe“ für ein sächliches Nomen im Nominativ oder Akkusativ Singular.|Forms “das” or a longer form such as “dasselbe” for neuter nominative or accusative singular.
@@ -1294,6 +1295,9 @@ kilo-subject|Das Verb steht im Singular passend zur Einheit „Kilo“, obwohl d
 kilogram-count|Die Einheit „Kilogramm“ bestimmt die Menge. Das folgende Nomen im Plural nennt die Dinge oder Personen und steht im selben Fall.|The unit “Kilogramm” (kilogram) gives the quantity. The following plural noun identifies what is counted and shares its case.
 kilogram-subject|Das Verb steht im Singular passend zur Einheit „Kilogramm“, obwohl danach ein Nomen im Plural folgt.|The verb agrees with the singular unit “Kilogramm” (kilogram) even though the following noun is plural.
 ton-count|Die Einheit „Tonne“ bestimmt die Menge. Das folgende Nomen im Plural nennt die Dinge oder Personen und steht im selben Fall.|The unit “Tonne” (tonne) gives the quantity. The following plural noun identifies what is counted and shares its case.
+spoon-content|Verknüpft die Anzahl der Löffel mit ihrem Inhalt, etwa in „zwei Löffel Zucker“.|Links a count of spoonfuls to their contents, as in “zwei Löffel Zucker”.
+tablespoon-content|In „zwei Esslöffel Maisstärke“ gibt „Esslöffel“ die Maßeinheit an und „Maisstärke“ den abgemessenen Stoff.|In “zwei Esslöffel Maisstärke”, tablespoons give the measure and cornstarch is the measured substance.
+teaspoon-content|„Drei Teelöffel Salz“ nennt eine Menge Salz. „Teelöffel“ legt die Größe der Portionen fest.|In “drei Teelöffel Salz”, teaspoons specify the size of each measure of salt.
 glass-content|Nach einer Mengenangabe in „Gläser“ nennt das Nomen den gemessenen Stoff. Es behält seinen eigenen Numerus.|After a measure in glasses, the noun identifies the substance and retains its own number.
 glass-subject|Das Verb richtet sich nach der Zahl der „Gläser“ und steht im Plural. Die Stoffbezeichnung steht im Singular.|The verb agrees with the number of glasses and takes the plural. The substance is expressed in the singular.
 cup-content|Nach einer Mengenangabe in „Tassen“ nennt das Nomen den gemessenen Stoff. Es behält seinen eigenen Numerus.|After a measure in cups, the noun identifies the substance and retains its own number.
@@ -1379,7 +1383,8 @@ coord-comp-prd|Das Bindewort leitet eine weitere Eigenschaft oder Zustandsbeschr
 vcomp-participle|Verbindet ein Partizip mit seinem verbalen Kopf und reicht noch offene Ergänzungen weiter.|Combines a participle with its verbal head and passes on its open complements.
 coord|Verknüpft den ersten Ausdruck mit der bereits durch ein Bindewort eingeleiteten Fortsetzung.|Joins the first expression to a continuation already introduced by a conjunction.
 binary-coord|Fasst zwei gleichrangige Teile zu einer gemeinsamen Gruppe zusammen.|Combines two equal-ranking parts into one coordinated phrase.
-recursive-ev-coord|Erweitert eine Aufzählung um einen weiteren Satz mit finitem Verb.|Extends a list with another tensed clause.
+recursive-ev-coord|Verbindet vollständige Hauptsätze durch Komma oder Semikolon. Jeder Satz kann ein eigenes Subjekt und ein anderes Hilfsverb haben.|Joins complete main clauses with a comma or semicolon. Each clause can have its own subject and a different auxiliary.
+recursive-dependent-ev-coord|Verbindet finite Verbgruppen ohne Bindewort. Offene Ergänzungen müssen zu beiden Gruppen passen.|Joins finite verb phrases without a conjunction. Any outstanding complements must be compatible with both phrases.
 recursive-ev-coord-no_tense|Verbindet weitere Ereignisbeschreibungen ohne eigene finite Zeitform in einer Reihe.|Adds another event description without its own finite tense to a series.
 recursive-ev-coord-none|Erweitert eine Liste von Angaben ohne Tempus. Ein einzelnes Fragewort macht daraus noch keine Fragenreihe.|Extends a list of tenseless modifiers. A single question word cannot turn the list into a series of questions.
 recursive-nom-coord|Erweitert die Aufzählung nominaler Ausdrücke, etwa „Frauen, Männer und Kinder“.|Extends a list of nominal expressions, as in “Frauen, Männer und Kinder”.

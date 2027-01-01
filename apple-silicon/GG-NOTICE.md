@@ -1,23 +1,23 @@
 # German grammar GG
 
 Copyright DFKI GmbH and the respective contributors. Individual notices in
-the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1340)
+the [GG source](https://github.com/Sprengmeister-dev/gg/tree/gg-1341)
 identify the authors and rights holders. The original grammar was developed
 at DFKI and the University of Bonn. This is an independent adaptation.
 
-The forty-one grammar patches in this directory contain portions of GG. They
+The forty-two grammar patches in this directory contain portions of GG. They
 and the grammar are distributed under the **Lesser General Public License
 for Linguistic Resources (LGPLLR)** without warranty. A complete copy,
 including the disclaimer of warranty, is in [LICENSE.GG](LICENSE.GG).
 Keep it with copies of the patches. The [software license](../LICENSE)
 covers ACE and lists terms for included components.
 
-Nicolai Kilian changed the following aspects of GG from 2026-12-13 through 2026-12-27.
+Nicolai Kilian changed the following aspects of GG from 2026-12-13 through 2027-01-01.
 Each patch records its provenance and each affected grammar file carries
 a dated notice. Apply the full series to a clean
 [GG 1311 source tree](https://github.com/Sprengmeister-dev/gg/tree/gg-1311)
 in the order shown in the [build instructions](../README.md#alternative-build-from-gg-1311).
-GG 1340 contains all 41 patches. Start with patch 41 for GG 1339, 40 for GG 1338, 39 for GG 1337, 38 for GG 1336, 37 for GG 1335, 36 for GG 1334, 35 for GG 1333, 34 for GG 1332, 33 for GG 1331, 32 for GG 1330, 31 for GG 1329, 30 for GG 1328, 29 for GG 1327, 28 for GG 1326, 27 for GG 1325, 26 for GG 1324, 25 for GG 1323, 23 for GG 1322, 22 for GG 1321, 21 for GG 1320, 19 for GG 1319, 18 for GG 1318, 17 for GG 1317 and 16 for GG 1316. Continue through patch 41 and refresh the lexical files and notices.
+GG 1341 contains all 42 patches. Start with patch 42 for GG 1340, 41 for GG 1339, 40 for GG 1338, 39 for GG 1337, 38 for GG 1336, 37 for GG 1335, 36 for GG 1334, 35 for GG 1333, 34 for GG 1332, 33 for GG 1331, 32 for GG 1330, 31 for GG 1329, 30 for GG 1328, 29 for GG 1327, 28 for GG 1326, 27 for GG 1325, 26 for GG 1324, 25 for GG 1323, 23 for GG 1322, 22 for GG 1321, 21 for GG 1320, 19 for GG 1319, 18 for GG 1318, 17 for GG 1317 and 16 for GG 1316. Continue through patch 42 and refresh the lexical files and notices.
 
 | Patch | Change |
 | --- | --- |
@@ -62,11 +62,12 @@ GG 1340 contains all 41 patches. Start with patch 41 for GG 1339, 40 for GG 1338
 | [39](gg-news-syntax.patch) | Coordination, nominal projections, everyday verbs and time expressions |
 | [40](gg-lexical-contrasts.patch) | Verb paradigms, nominal gender, adverb groups and question determiners |
 | [41](gg-continued-quotes.patch) | Quotations across sentence boundaries and punctuation of direct speech |
+| [42](gg-clause-series.patch) | Clause coordination, inflection, verb frames, measures and names |
 
-Patch 40 also requires the lexical resources listed in the [GG source notices](https://github.com/Sprengmeister-dev/gg/blob/gg-1340/NOTICE.md). Retain the attribution and license information for each data source.
+Patches 40 and 42 also require the lexical resources listed in the [GG source notices](https://github.com/Sprengmeister-dev/gg/blob/gg-1341/NOTICE.md). Retain the attribution and license information for each data source.
 
 The Explorer reads the user-supplied grammar through ACE. Rebuild the
 image and the optional human-sense index to substitute a compatible
 modified grammar. No frozen grammar image is included in this repository.
 
-Patches 26, 27 and 32 require the three [Wiktionary-derived files](https://github.com/Sprengmeister-dev/gg/blob/gg-1340/docs/wiktionary.md) from GG 1340 (CC BY-SA 4.0). See the build instructions in the README.
+Patches 26, 27, 32 and 42 require the three [Wiktionary-derived files](https://github.com/Sprengmeister-dev/gg/blob/gg-1341/docs/wiktionary.md) from GG 1341 (CC BY-SA 4.0). See the build instructions in the README.
