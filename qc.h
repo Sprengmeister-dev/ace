@@ -1,6 +1,16 @@
 #ifndef	QC_H
 #define QC_H
 
+struct qc_step {
+	int depth;
+	int op;  /* feature id for PUSH, -(slot+1) for REC */
+};
+struct qc_program {
+	int count;
+	struct qc_step steps[];
+};
+struct qc_program *freeze_qc_program(void);
+void use_qc_program(const struct qc_program *program);
 void reset_chart_vectors(void);
 struct qc *chart_copy_qc(struct qc *q);
 struct qc *chart_extract_qc(struct dg *d, int arg);

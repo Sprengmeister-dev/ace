@@ -87,7 +87,7 @@ unsigned long long unify_clock, unify_count;
 struct edge	*sentential = 0;
 
 extern int max_chart_megabytes;
-extern int eager_active, lui_mode, preexisting_lui_fd;
+extern int share_chart_templates, eager_active, lui_mode, preexisting_lui_fd;
 //#define	MAX_CHUNKS	60000	// when to give up on a parse
 //#define	MAX_CHUNKS	6000	// when to give up on a parse
 //#define	MAX_CHUNKS	2560	// when to give up on a parse
@@ -98,6 +98,58 @@ extern int eager_active, lui_mode, preexisting_lui_fd;
 //#define	EXCURSION
 
 extern unsigned int	generation;
+
+/* Experimental, opt in only. Sharing can change the result of
+ * generalization packing because ACE also tests pointer identity.
+ * A frozen rule must not escape into a chart DAG: the same variables
+ * are unified again by the next application. Give hot syntax rules
+ * a private, already restricted template instead. It can participate
+ * in ordinary copy-on-change sharing under two disjointness proofs:
+ *
+ *  - Binary replay is keyed by the INTERNAL boundary of the completed
+ *    phrase. Two disjoint daughters cannot both contain that boundary.
+ *  - Unary templates are keyed by the first token. Only daughters
+ *    created before the template existed may use it, even in recursive
+ *    unary chains. No such daughter can already contain the template.
+ *
+ * Sharing between competing edges on overlapping spans is normal for
+ * ACE subsumption. Never do this during unpacking or generation. */
+#define RULE_SLOTS 8192
+static struct template_slot {
+	struct dg *source, *snapshot;
+	int anchor, uses, frontier;
+} templates[RULE_SLOTS];
+
+void reset_chart_templates(void)
+{
+	if(share_chart_templates)memset(templates, 0, sizeof(templates));
+}
+
+extern int gen_qc;
+static struct dg *chart_template(struct rule *rule, struct dg *source,
+                                int anchor, int input_id)
+{
+	if(g_mode!=PARSING || inhibit_pack || gen_qc || eager_active ||
+	   lui_mode || preexisting_lui_fd!=-1 || enable_generalize_edge_top_types ||
+	   rule->lexical || rule->hyper || source!=rule->packdg || !FROZEN(source))
+		return source;
+
+	unsigned key = ((unsigned)anchor * 313 + rule->rnum) % RULE_SLOTS;
+	struct template_slot *s = &templates[key];
+	if(s->source!=source || s->anchor!=anchor)
+		*s = (struct template_slot){.source=source, .anchor=anchor};
+	/* Delay the full private copy on cold rules. Binary replay already
+	 * passed the filter, whereas a unary attempt can still fail. */
+	if(!s->snapshot && ++s->uses == (rule->ndaughters==2 ? 2 : 4))
+	{
+		s->snapshot = copy_dg(source);
+		bump_generation();
+		s->frontier = edge_id;
+	}
+	if(!s->snapshot || (rule->ndaughters==1 && input_id>=s->frontier))
+		return source;
+	return s->snapshot;
+}
 
 void	reset_edges()
 {
@@ -354,39 +406,44 @@ int	build_edge(struct edge	*a, struct edge	*b, int	arg, struct dg	*dg, struct ed
 			const int defer = g_mode == PARSING && !eager_active &&
 				!force_noha && nneed == 2 && !a->rule->lexical &&
 				!inhibit_pack && !gen_qc && !lui_mode && preexisting_lui_fd == -1;
-			struct slab_state checkpoint;
-			if(defer)get_slabstate(&checkpoint);
-#ifdef	TIM
-			gettimeofday(&tv1, 0);
-#endif
-//static int	aft = -1;
-//if(aft==-1)aft = new_timer("active copy");
-//start_timer(aft);
-			/*if(g_mode == GENERATING)
+			const int next_arg = a->rtl ? nneed-nhave-1 : nhave;
+			int preview = defer ? preview_active(dg) : 1;
+			if(preview < 0)
 			{
-				u = finalize_tmp_noss(dg, 0);
+				forget_tmp();
+				return -1;
 			}
-			else */u = finalize_tmp(dg, 0);
-//stop_timer(aft, 1);
-#ifdef	TIM
-			gettimeofday(&tv2, 0);
-			base_finalize_time += tv2.tv_sec - tv1.tv_sec + 0.000001 * (tv2.tv_usec - tv1.tv_usec);
-			nbase_finalize++;
-#endif
-			if(!u)return -1;	// cycles might happen, check for them.
-			if(defer)
+			if(!preview)
 			{
-				// The vector contains type pointers only. Keep it off
-				// the slab while discarding the temporary DAG.
+				extern int projected_qc;
 				__qc_use_heap = 1;
-				hqc = extract_qc_arg(u, a->rtl?(nneed-nhave-1):nhave);
+				projected_qc = 1;
+				hqc = extract_qc_arg(dg, next_arg);
+				projected_qc = 0;
 				__qc_use_heap = 0;
-				set_slabstate(&checkpoint);
+				forget_tmp();
 				qc = chart_copy_qc(hqc);
 				free(hqc);
 				u = NULL;
 			}
-			else qc = chart_extract_qc(u, a->rtl?(nneed-nhave-1):nhave);
+			else
+			{
+				struct slab_state checkpoint;
+				if(defer)get_slabstate(&checkpoint);
+				u = finalize_tmp(dg, 0);
+				if(!u)return -1;
+				if(defer)
+				{
+					__qc_use_heap = 1;
+					hqc = extract_qc_arg(u, next_arg);
+					__qc_use_heap = 0;
+					set_slabstate(&checkpoint);
+					qc = chart_copy_qc(hqc);
+					free(hqc);
+					u = NULL;
+				}
+				else qc = chart_extract_qc(u, next_arg);
+			}
 		}
 		e = slab_alloc(sizeof(struct edge));
 		bzero(e, sizeof(*e));
@@ -625,14 +682,17 @@ int	recall_hyper(struct edge	*b)
 	nrecomb[b->rule->rnum]++;
 #endif
 	//printf("hyper reconstruct #%d from %p[%d] <- %p\n", b->id, b->ha_dg, b->ha_arg, b->ha_par);
-	if(unify_dg_tmp(b->ha_dg, b->ha_par, b->ha_arg))
+	struct dg *parent = b->ha_par;
+	if(share_chart_templates && b->need==2 && b->have==1 && b->from<b->to)
+		parent = chart_template(b->rule, parent, b->rtl ? b->from : b->to, 0);
+	if(unify_dg_tmp(b->ha_dg, parent, b->ha_arg))
 		hyperfailure(b);
 	//if(g_mode == GENERATING)// && b->have==b->need)
 	if(g_mode == GENERATING && b->have==b->need)
 	{
 		b->dg = finalize_tmp_noss(b->ha_par, (b->have==b->need)?1:0);
 	}
-	else b->dg = finalize_tmp(b->ha_par, (b->have==b->need)?1:0);
+	else b->dg = finalize_tmp(parent, (b->have==b->need)?1:0);
 #ifdef	TIM
 	gettimeofday(&tv2, 0);
 	base_unify_time += tv2.tv_sec - tv1.tv_sec + 0.000001 * (tv2.tv_usec - tv1.tv_usec);
@@ -925,6 +985,8 @@ int	unify_and_build1(struct edge	*a, struct edge	*b, struct edge	**Eout, int	for
 	if(main_unify_timer == -1)
 		main_unify_timer = new_timer("main unify");
 	IFCLOCK( start_timer(main_unify_timer); )
+	if(share_chart_templates && a->need==1 && !a->have && b->dg && b->from<b->to && b->id>0)
+		rdg = chart_template(a->rule, rdg, b->from, b->id);
 	res = unify_dg_tmp(pdg, rdg, arg);
 #ifdef GG_DIAGNOSE
     if(res) gg_clash(a, b, arg);

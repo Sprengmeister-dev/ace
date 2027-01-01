@@ -91,7 +91,7 @@ static inline void	forward_dg(struct dg	*from, struct dg	*to)
 // been shown to be cycle free, so skip out.
 // the marker is that ->copy is a pointer and ->copy->gen is current
 // also, if ->copy is 0x5, then copy() decided to share the node, and it is also known to be cycle-free.
-int	check_cycles(struct dg	*dg)
+static int walk_cycles(struct dg *dg, int projected)
 {
 	int	i;
 	struct dg	**arcs;
@@ -99,6 +99,7 @@ int	check_cycles(struct dg	*dg)
 	if(!dg)return -1;
 	dg = dereference_dg(dg);
 	if(!dg)return -1;
+	if(projected && !dg->narcs && (dg->gen != generation || !dg->ncarcs))return 0;
 
 	if(dg->gen != generation)
 	{
@@ -117,11 +118,24 @@ int	check_cycles(struct dg	*dg)
 
 	arcs = DARCS(dg);
 	for(i=0;i<dg->narcs;i++)
-		if(check_cycles(arcs[i]))return -1;
-	if(dg->gen == generation)for(i=0;i<dg->ncarcs;i++)
-		if(check_cycles(dg->carcs[i].dest))return -1;
+	{
+		if(projected && PACKING_RESTRICTOR(dg->label[i]))continue;
+		int result = walk_cycles(arcs[i], projected);
+		if(result)return result;
+	}
+	for(i=0;i<dg->ncarcs;i++)
+	{
+		if(projected && PACKING_RESTRICTOR(dg->carcs[i].label))continue;
+		int result = walk_cycles(dg->carcs[i].dest, projected);
+		if(result)return result;
+	}
 	dg->copy = (void*)2;
 	return 0;
+}
+
+int check_cycles(struct dg *dg)
+{
+	return walk_cycles(dg, 0);
 }
 #endif
 
@@ -1500,6 +1514,17 @@ int	trimmed_portion_is_cyclic(struct dg	*d)
 			if(check_cycles(d->carcs[i].dest))return 1;
 #endif
 	return 0;
+}
+
+/* For a speculative binary edge, the only observers of the result
+ * are the cycle test and the type paths of the next daughter. A live
+ * unification already implements both. Ignore packed-away arcs in
+ * both views. Robust and type-filtering copies need the full path. */
+int preview_active(struct dg *d)
+{
+	if(unify_always_succeeds || discard_inappropriate_types_during_copy)return 1;
+	enable_trim(0);
+	return walk_cycles(d, 1);
 }
 
 struct dg	*finalize_tmp(struct dg	*d, int trim)

@@ -119,9 +119,8 @@ struct tdl_line	*freeze_tdl_line(struct tdl_line	*lin)
 	return lout;
 }
 
-struct rule	*freeze_rule(struct rule	*rin)
+static struct rule *freeze_rule(struct rule *rin, struct rule *rout)
 {
-	struct rule	*rout = slab_alloc(sizeof(struct rule));
 
 	*rout = *rin;
 	rout->dg = copy_dg(rin->dg);
@@ -307,6 +306,7 @@ int	freeze_grammar()
 	int		i, j;
 	struct grammar	*G;
 
+	prepare_root_filter();
 	use_freezer();
 	//print_rule("sing_noun_infl_rule");
 
@@ -360,7 +360,10 @@ extern struct type_hierarchy	*main_th, *semi_th, *semi_p_th;
 
 	//printf("\n"); print_rule("sing_noun_infl_rule");
 
-	for(i=0;i<nrules;i++)rules[i] = freeze_rule(rules[i]);
+	/* Keep the small headers together. Scanning rule flags must not
+	 * fault in one page of unrelated feature graphs per rule. */
+	struct rule *headers = slab_alloc(sizeof(struct rule)*nrules);
+	for(i=0;i<nrules;i++)rules[i] = freeze_rule(rules[i], headers+i);
 	for(i=0;i<norules;i++)
 		orules[i]->rule = rules[orules[i]->rule->rnum];
 
@@ -448,6 +451,7 @@ extern void	*token_mapping_rules, *lexical_filtering_rules, *post_generation_map
 	G->lexical_filtering_rules = freeze_lattice_rule_set(lexical_filtering_rules);
 	G->post_generation_mapping_rules = freeze_lattice_rule_set(post_generation_mapping_rules);
 	freezer_note("latmap rules");
+	freeze_root_filter();
 
 	//printf("\n"); print_rule("sing_noun_infl_rule");
 

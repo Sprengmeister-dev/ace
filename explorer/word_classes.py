@@ -6,12 +6,13 @@ The Explorer never downloads data or trains a model on submitted text.
 import collections
 import functools
 import json
+import os
 from pathlib import Path
 import random
 import re
 import sys
 
-MODEL = Path(__file__).resolve().parents[1] / 'build' / 'stts.json'
+MODEL = Path(os.environ.get('ACE_EXPLORER_BUILD', Path(__file__).resolve().parents[1] / 'build')) / 'stts.json'
 NOUNS = MODEL.with_name('gg-nouns.json')
 OPEN = {'NN', 'NE', 'ADJA', 'ADJD', 'ADV', 'VVFIN', 'VVINF', 'VVIZU', 'VVPP'}
 WORD = re.compile(r'[^\W\d_]+(?:[-‐‑][^\W\d_]+)*')

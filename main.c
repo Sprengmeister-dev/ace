@@ -85,6 +85,8 @@ extern char	*transfer_config_path;
 
 int	max_chart_megabytes = 1200, max_unpack_megabytes = 1500;
 int eager_active = 0;
+int share_chart_templates = 0;
+static int explorer_frames, verify_plan;
 int preexisting_lui_fd = -1;
 int input_from_lui = 0;
 
@@ -163,6 +165,9 @@ void	parse_args(int	argc, char	*argv[])
 		{"max-unpack-megabytes", 1, NULL, MAX_UNPACK_MEGABYTES_OPTION},
 #define	MAX_CHART_MEGABYTES_OPTION	1001
 		{"max-chart-megabytes", 1, NULL, MAX_CHART_MEGABYTES_OPTION},
+		{"check-chart-plan", 0, &verify_plan, 1},
+		{"explorer-frames", 0, &explorer_frames, 1},
+		{"share-chart-templates", 0, &share_chart_templates, 1},
 		{"eager-active", 0, &eager_active, 1},
 #define GENERATION_SERVER_OPTION	1002
 		{"generation-server", 1, NULL, GENERATION_SERVER_OPTION},
@@ -498,6 +503,15 @@ struct job_stats	main_input_loop(FILE	*fin)
 			{ if(num_results==-1 && !do_itsdb_stdout)fprintf(stderr, "NOTE: ignore\n"); }
 		else if(num_results>0)st.success++;
 		else if(num_results==0)st.fail++;
+		/* In Explorer mode each request is one input line. Both
+		 * streams are textual and NUL-free. Frame them separately so
+		 * diagnostics cannot slip across the next sentence boundary. */
+		if(explorer_frames && g_mode==PARSING && !lui_mode)
+		{
+			fputc(0, stdout);
+			fflush(stdout);
+			fputc(0, stderr);
+		}
 		fflush(stderr);
 	}
 	if(fin==stdin)stdin_time += timer();
@@ -639,6 +653,7 @@ int	main(int	argc, char	*argv[])
 
 	parse_args(argc, argv);
 	initialize_engine();
+	if(verify_plan)return check_chart_plan();
 
 	if(do_itsdb && !do_itsdb_stdout) itsdb_mode();
 	setup_signal_handlers();

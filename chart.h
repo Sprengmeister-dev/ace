@@ -53,7 +53,6 @@ struct edge
 	struct dg	*ha_dg, *ha_par;
 	struct edge	*hex;	// what edge did we try to combine with on hyperactive excursion?
 
-	int	north_routes;
 	struct orth_route
 	{
 		int len;
@@ -65,6 +64,7 @@ struct edge
 	unsigned long long	*ep_span_bv;
 	//unsigned long long	ep_span;
 	unsigned long long	*accessible_vars_bv, *inaccessible_vars_bv;
+	int	north_routes;
 	int	neps;
 
 	int			ntries;

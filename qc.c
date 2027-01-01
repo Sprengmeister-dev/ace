@@ -46,6 +46,31 @@ struct type	*dg_type(struct dg	*d)
 	return d->xtype;
 }
 
+static const struct qc_program *chart_program;
+
+void use_qc_program(const struct qc_program *program)
+{
+	chart_program = program;
+}
+
+static void run_qc_program(struct type **entries, struct dg *root)
+{
+	extern char *unify_restrictor;
+	extern int projected_qc;
+	const char *drop = projected_qc ? unify_restrictor : NULL;
+	struct dg *stack[64];
+	stack[0] = root;
+	const struct qc_step *pc = chart_program->steps;
+	const struct qc_step *end = pc + chart_program->count;
+	for(;pc!=end;pc++)
+	{
+		struct dg *node = stack[pc->depth];
+		int op = pc->op;
+		if(op<0)entries[-1-op] = node ? dg_type(node) : NULL;
+		else stack[pc->depth+1] = node && !(drop && drop[op]) ? dg_hop(node,op) : NULL;
+	}
+}
+
 struct qc	*extract_qc(struct dg	*d)
 {
 	struct qc	*q;
@@ -58,7 +83,7 @@ struct qc	*extract_qc(struct dg	*d)
 	if(!init)
 	{
 		init = 1;
-		qc_extractor = dynamically_link_qc_extractor();
+		if(!chart_program)qc_extractor = dynamically_link_qc_extractor();
 #ifdef	HIDEOUS_HACK
 		olist = lookup_type("*olist*");
 		assert(olist);
@@ -85,8 +110,12 @@ struct qc	*extract_qc(struct dg	*d)
 
 IFCLOCK( start_timer(eqc_timer);)
 //IFCLOCK(	clock_t	T = clock();for(iter=0;iter<100;iter++)	)
-	assert(qc_extractor != NULL);
-	qc_extractor(q->entries, d);
+	if(chart_program)run_qc_program(q->entries,d);
+	else
+	{
+		if(!qc_extractor)qc_extractor = dynamically_link_qc_extractor();
+		qc_extractor(q->entries, d);
+	}
 //IFCLOCK(	extract_clock += clock() - T; )
 IFCLOCK(	stop_timer(eqc_timer, 1); )
 
@@ -243,11 +272,11 @@ struct qc	*copy_qc(struct qc	*in)
 	return memcpy(out, in, sizeof(struct type*)*qc_size);
 }
 
-/* The chart only reads quick-check vectors. Keep a bounded direct
- * map, never a chain of all vectors ever seen. A collision costs a
+/* The chart only reads quick-check vectors. Keep a bounded two-way
+ * cache, never a chain of all vectors ever seen. A collision costs a
  * miss, not a change to filtering. The slab still owns every vector. */
 #define QC_SLOTS 8192
-static struct qc *chart_vectors[QC_SLOTS];
+static struct qc *chart_vectors[QC_SLOTS][2];
 
 void reset_chart_vectors(void)
 {
@@ -264,14 +293,22 @@ static struct qc **vector_slot(const struct qc *q)
 		key = (key * 33) ^ (value >> 3);
 	}
 	key ^= key >> 16;
-	return &chart_vectors[key % QC_SLOTS];
+	struct qc **pair = chart_vectors[key % QC_SLOTS];
+	/* Promote a hit, or displace the older vector. Both cached
+	 * pointers are borrowed from the current chart arena. */
+	size_t bytes = sizeof(struct type*)*qc_size;
+	if(pair[0] && !memcmp(q, pair[0], bytes))return pair;
+	struct qc *older = pair[1];
+	pair[1] = pair[0];
+	pair[0] = older && !memcmp(q, older, bytes) ? older : NULL;
+	return pair;
 }
 
 struct qc *chart_copy_qc(struct qc *q)
 {
 	if(!q || g_mode!=PARSING)return copy_qc(q);
 	struct qc **slot = vector_slot(q);
-	if(*slot && !memcmp(q, *slot, sizeof(struct type*)*qc_size))return *slot;
+	if(*slot)return *slot;
 	return *slot = copy_qc(q);
 }
 
@@ -283,7 +320,7 @@ struct qc *chart_extract_qc(struct dg *d, int arg)
 	struct qc *q = extract_qc_arg(d, arg);
 	if(!q)return NULL;
 	struct qc **slot = vector_slot(q);
-	if(*slot && !memcmp(q, *slot, sizeof(struct type*)*qc_size))
+	if(*slot)
 	{
 		set_slabstate(&start);
 		return *slot;

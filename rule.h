@@ -37,6 +37,7 @@ void		rule_stats();
 struct edge	*epsilon_edge(struct rule	*r, int	x, int	rtl, struct dg	*rels);
 void		print_rule(char	*name);
 void		setup_rule_filter();
+void		install_rf(int what);
 void		lex_filter_rules();
 void		agenda_rules(int	count);
 int			load_rules();

@@ -80,18 +80,17 @@ struct profiler	*start_lrule_profiler(struct rule	*r)
 	return profs[r->rnum];
 }
 
-int	lexical_parse(struct lattice	*lc, struct lattice_edge	*le, struct edge	**epsila, char	*used)
+/* A column of the rule filter gives the possible lexical mothers of
+ * a derived lexical edge. Construct it lazily, in grammar order, and
+ * keep it local to this lattice and its active rule filter. */
+struct lexical_column { int count, *indices; };
+
+static int lexical_parse(struct lattice *lc, struct lattice_edge *le,
+                         struct edge **epsila, struct lexical_column candidates)
 {
-	struct edge	*e = le->edge;
-	int	i;
-
-	//printf("lexparsing edge #%d '%s'\n", le->edge->id, e->lex->word);
-	//for(i=0;i<le->edge->north_routes;i++)
-	//	printf("oroute %d: next rule %s\n", i, (le->edge->orth_routes[i].len>0)?(rules[le->edge->orth_routes[i].rules[0]]->name):"none");
-	for(i=0;i<nrules;i++)
+	for(int k=0;k<candidates.count;k++)
 	{
-		if(!rules[i]->lexical)continue;
-
+		int i = candidates.indices[k];
 		// check_lexical_rule_constraints is part of filter()... why were we doing this twice?
 		//if(check_lexical_rule_constraints(rules[i], le->edge))continue;
 		//printf("should I try lexrule '%s'?\n", rules[i]->name);
@@ -133,42 +132,52 @@ int	lexical_parse(struct lattice	*lc, struct lattice_edge	*le, struct edge	**eps
 
 int	lexical_parse_lattice(struct lattice	*lc)
 {
-	int i, j;
-	struct edge	*epsila[nrules];
-	char		used[nrules];
-	struct lattice_vertex	*epsila_starts[nrules];
+	extern int trace;
+	int i, saved = inhibit_pack;
+	struct edge *epsila[nrules];
+	int lexical[nrules];
+	struct lexical_column all = {0,lexical};
+	struct lexical_column columns[nrules];
+	memset(columns, 0, sizeof(columns));
 
-	// apply lexical rules as much as possible
-	for(i=0;i<nrules;i++)
-		if(rules[i]->lexical)
-		{
-			used[i] = 1;
-			epsila_starts[i] = NULL;
-		}
-	int	_save_inhibit_pack = inhibit_pack;
 	inhibit_pack = 1;
 	for(i=0;i<lc->nedges;i++)
 	{
-		struct lattice_edge	*e = lc->edges[i];
-		if(e->edge->frozen)continue;
-		for(j=0;j<nrules;j++)
-			if(rules[j]->lexical && used[j] && epsila_starts[j] != e->from)
-			{
-				// prevent structure sharing between edges that start in different places
-				used[j] = 0;
-				epsila_starts[j] = NULL;
-				epsila[j] = epsilon_edge(rules[j], 0, 0, NULL);
-			}
-		if(lexical_parse(lc, lc->edges[i], epsila, used) != 0)
+		struct lattice_edge *le = lc->edges[i];
+		struct edge *e = le->edge;
+		if(e->frozen)continue;
+		/* Epsilon templates are only read by unification. Their input
+		 * position is updated immediately before filter(). */
+		if(!all.count)
+			for(int j=0;j<nrules;j++)
+				if(rules[j]->lexical)
+				{
+					lexical[all.count++] = j;
+					epsila[j] = epsilon_edge(rules[j], 0, 0, NULL);
+				}
+		struct lexical_column *c = &all;
+		if(e->rule && (e->daughters || e->lex) && trace<=1 && !g_profiling)
 		{
-			inhibit_pack = _save_inhibit_pack;
+			c = &columns[e->rule->rnum];
+			if(!c->indices)
+			{
+				int allowed[all.count+1];
+				for(int k=0;k<all.count;k++)
+				{
+					int j = lexical[k];
+					if(check_rf(rules[j], e->rule, 0))allowed[c->count++] = j;
+				}
+				c->indices = slab_alloc(sizeof(int)*(c->count+1));
+				memcpy(c->indices, allowed, c->count*sizeof(int));
+			}
+		}
+		if(lexical_parse(lc, le, epsila, *c) != 0)
+		{
+			inhibit_pack = saved;
 			return -1;
 		}
-		for(j=0;j<nrules;j++)
-			if(rules[j]->lexical && used[j])
-				epsila_starts[j] = e->from;
 	}
-	inhibit_pack = _save_inhibit_pack;
+	inhibit_pack = saved;
 
 	// delete edges which have not satisfied their orth_routes
 	for(i=0;i<lc->nedges;i++)

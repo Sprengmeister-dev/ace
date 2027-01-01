@@ -15,6 +15,37 @@ int		qc_image_size;
 void	*qc_image;
 int		*qc_scope;
 
+/* Store a portable traversal alongside the native extractor. POP is
+ * folded into the depth of the following instruction. No generated
+ * library has to be written to disk on the normal parsing path. */
+static struct qc_step *steps;
+static int nsteps, capacity;
+
+static void emit_step(int depth, int op)
+{
+	if(depth<0 || depth>=64 || (op>=0 && depth==63))
+	{
+		fprintf(stderr, "QC path exceeds extractor stack bounds\n");
+		exit(-1);
+	}
+	if(nsteps==capacity)
+	{
+		capacity = capacity ? capacity*2 : 128;
+		steps = realloc(steps, capacity*sizeof(*steps));
+		if(!steps){perror("QC program"); exit(-1);}
+	}
+	steps[nsteps++] = (struct qc_step){depth,op};
+}
+
+struct qc_program *freeze_qc_program(void)
+{
+	if(!nsteps)return NULL;
+	struct qc_program *p = slab_alloc(sizeof(*p)+nsteps*sizeof(*steps));
+	p->count = nsteps;
+	memcpy(p->steps,steps,nsteps*sizeof(*steps));
+	return p;
+}
+
 struct qc_freezer
 {
 	int	qc_size, qc_image_size;
@@ -60,6 +91,7 @@ void	qc_end_scopes(int	n, int	*qc_depth, int	depth)
 
 int	compile_qc(char	*qccode_path)
 {
+	nsteps = 0;
 	if(!qccode_path)
 	{
 		fprintf(stderr, "no quickcheck-code path configured!\n");
@@ -128,6 +160,7 @@ int	compile_qc(char	*qccode_path)
 				}
 				fprintf(gcc, "	if(stack[sp]) entries[%d] = dg_type(stack[sp]);\n", x);
 				fprintf(gcc, "	else entries[%d] = NULL;\n", x);
+				emit_step(depth, -1-x);
 				qc_depth[n_record] = depth;
 				n_record++;
 				//struct type	*T = strcmp(last_push, "/")?most_general_type_for_feat(default_type_hierarchy(), lookup_fname(last_push)):lookup_type("sign");
@@ -136,6 +169,8 @@ int	compile_qc(char	*qccode_path)
 			else if(1 == sscanf(tok, "PUSH(%[^)])", feat))
 			{
 				int	l = lookup_fname(feat);
+				if(l < 0){fprintf(stderr, "QC-COMPILE: unknown feature %s\n", feat); exit(-1);}
+				emit_step(depth, l);
 				fprintf(gcc, "	if(stack[sp++])stack[sp] = noninline_dg_hop(stack[sp-1], %d);\n", l);
 				fprintf(gcc, "	else stack[sp] = NULL;");
 				//last_push = strdup(feat);

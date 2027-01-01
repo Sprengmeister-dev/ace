@@ -14,42 +14,192 @@ int	ninstances;
 
 char	*use_roots = 0;
 
-char	**rule_inst_filter, *rule_root, *rule_root_utc;//, *rule_left_filter, *rule_right_filter;
-extern char	**rf_tc, **rl_tc;
+char *rule_root_utc;
 
 extern struct path	label_path;
 extern int g_transfer;
 
 char	*type_to_string(struct type*);
 
-void	build_rif()
-{
-	int	i, j, ryes=0, yes, tyes=0, nroot=0;
-	extern int g_loaded;
+/* Compatibility is independent of -r. Store one bit per (rule,
+ * instance) in an optional trailer, leaving existing image offsets
+ * untouched. A reader with no trailer takes the original unifier path. */
+static const char rif_magic[] = "ACEplan2";
+static unsigned char *compiled_rif;
 
-	clear_slab();
-	g_loaded = 1;	// make unify shut up about failures
-	rule_inst_filter = malloc(sizeof(char*)*nrules);
-	rule_root = malloc(nrules);
-	rule_root_utc = malloc(nrules);
+static size_t rif_bytes(void)
+{
+	return (((size_t)nrules * ninstances + 31) / 32) * 4;
+}
+
+static int compatible(int i, int j)
+{
+	int ok = !unify_dg_tmp(rules[i]->dg, instances[j].dg, -1);
+	forget_tmp();
+	return ok;
+}
+
+void prepare_root_filter(void)
+{
+	if(g_transfer || !nrules || !ninstances)return;
+	extern int g_loaded;
+	int old = g_loaded;
+	g_loaded = 1;
+	compiled_rif = calloc(1, rif_bytes());
+	if(compiled_rif)
+		for(int i=0;i<nrules;i++)
+			for(int j=0;j<ninstances;j++)
+			{
+				size_t bit = (size_t)i*ninstances+j;
+				if(compatible(i,j))compiled_rif[bit/8] |= 1u<<(bit%8);
+			}
+	g_loaded = old;
+}
+
+struct rif_footer {
+	char magic[8];
+	int rules, instances;
+	struct qc **initial_qc;
+	struct qc_program *program;
+};
+
+void freeze_root_filter(void)
+{
+	if(!compiled_rif)return;
+	struct rif_footer footer = {.rules=nrules, .instances=ninstances};
+	memcpy(footer.magic, rif_magic, sizeof(footer.magic));
+	/* Only the first daughter of a fresh rule is invariant. Store
+	 * those vectors consecutively, after all types have been relocated. */
+	extern int qc_size, __qc_use_heap;
+	if(qc_size && !__qc_use_heap)
+	{
+		footer.program = freeze_qc_program();
+		footer.initial_qc = slab_alloc(sizeof(struct qc *)*nrules);
+		for(int i=0;i<nrules;i++)
+		{
+			struct rule *r = rules[i];
+			int arg = !r->lexical && r->rtl ? r->ndaughters-1 : 0;
+			footer.initial_qc[i] = r->ndaughters ? extract_qc_arg(r->dg,arg) : NULL;
+		}
+	}
+	freeze_block(compiled_rif, rif_bytes());
+	freeze_block(&footer, sizeof(footer));
+	free(compiled_rif);
+	compiled_rif = NULL;
+}
+
+static const unsigned char *read_root_filter(void)
+{
+	struct rif_footer footer;
+	if(loaded_freeze_size < sizeof(footer)+rif_bytes())return NULL;
+	const unsigned char *end = (const unsigned char *)FREEZER_MMAP_BASE
+		+ loaded_freeze_size - sizeof(footer);
+	memcpy(&footer, end, sizeof(footer));
+	if(memcmp(footer.magic, rif_magic, sizeof(footer.magic)) ||
+	   footer.rules!=nrules || footer.instances!=ninstances)return NULL;
+	extern int gen_qc;
+	extern struct qc **ruleqc;
+	if(g_mode==PARSING && !gen_qc && footer.initial_qc)
+	{
+		ruleqc = footer.initial_qc;
+		use_qc_program(footer.program);
+	}
+	return end - rif_bytes();
+}
+
+/* On legacy images a destructive probe dirties private pages in
+ * thousands of rules. A clash on a shared feature path already rules
+ * out a common type. A budget miss always goes to the full unifier. */
+static int possible_root(struct dg *a, struct dg *b, int *budget)
+{
+	if(*budget<=0)return 1;
+	(*budget)--;
+	a = p_dereference_dg(a);
+	b = p_dereference_dg(b);
+	if(a==b)return 1;
+	if(!glb(a->xtype,b->xtype))return 0;
+	struct dg **left = DARCS(a), **right = DARCS(b);
+	for(int i=0,j=0;i<a->narcs && j<b->narcs && *budget>0;)
+	{
+		if(a->label[i]<b->label[j])i++;
+		else if(a->label[i]>b->label[j])j++;
+		else if(!possible_root(left[i++],right[j++],budget))return 0;
+	}
+	return 1;
+}
+
+static int legacy_compatible(int i, int j)
+{
+	int budget = 64;
+	return possible_root(rules[i]->dg, instances[j].dg, &budget) && compatible(i,j);
+}
+
+/* Offline consistency test. Never pay for a second pass during load. */
+int check_chart_plan(void)
+{
+	extern int qc_size;
+	extern struct qc **ruleqc;
+	const unsigned char *bits = read_root_filter();
+	if(!bits || !ruleqc)
+	{
+		fprintf(stderr, "No chart plan. Recompile the grammar with -G.\n");
+		return 1;
+	}
+	for(int i=0;i<nrules;i++)
+	{
+		for(int j=0;j<ninstances;j++)
+		{
+			size_t bit = (size_t)i*ninstances+j;
+			int match = compatible(i,j);
+			if(((bits[bit/8] >> (bit%8)) & 1) != match || (match && !legacy_compatible(i,j)))
+			{
+				fprintf(stderr, "Root filter mismatch: %s and %s\n",
+					rules[i]->name, instances[j].name);
+				return 1;
+			}
+		}
+		struct rule *r = rules[i];
+		if(!r->ndaughters)continue;
+		struct slab_state saved;
+		get_slabstate(&saved);
+		int arg = !r->lexical && r->rtl ? r->ndaughters-1 : 0;
+		struct qc *q = extract_qc_arg(r->dg, arg);
+		if(!ruleqc[i] || memcmp(q, ruleqc[i], sizeof(struct type *)*qc_size))
+		{
+			fprintf(stderr, "Quick check mismatch: %s\n", r->name);
+			return 1;
+		}
+		set_slabstate(&saved);
+	}
+	printf("Verified %d rule vectors and %zu root filter entries.\n",
+		nrules, (size_t)nrules*ninstances);
+	return 0;
+}
+
+static void build_rif(void)
+{
+	extern int g_loaded;
+	int i, j, yes;
+	const unsigned char *bits = read_root_filter();
+	int old = g_loaded;
+	if(!bits){clear_slab(); g_loaded = 1;}
+	free(rule_root_utc);
+	rule_root_utc = calloc(nrules, 1);
+	char *rule_root = calloc(nrules, 1);
 	for(i=0;i<nrules;i++)
 	{
-		rule_inst_filter[i] = malloc(ninstances);
-		yes = 0;
-		for(j=0;j<ninstances;j++)
+		for(j=0;j<ninstances;j++)if(instances[j].root_flag)
 		{
-			rule_inst_filter[i][j] = unify_dg_tmp(rules[i]->dg, instances[j].dg, -1)?0:1;
-			if(instances[j].root_flag && rule_inst_filter[i][j])yes++;
-			forget_tmp();
+			size_t bit = (size_t)i*ninstances+j;
+			if(bits ? (bits[bit/8] & (1u<<(bit%8))) : legacy_compatible(i,j))
+			{
+				rule_root[i] = 1;
+				rule_root_utc[i] = rules[i]->ndaughters==1;
+				break;
+			}
 		}
-		if(yes)ryes++;
-		rule_root_utc[i] = (rule_root[i] = yes?1:0) && (rules[i]->ndaughters==1);
-		tyes += yes;
 	}
-	g_loaded = 0;
-//	printf("rule-instance filter: %.1f%% total, %d / %d rules\n",
-//		100*(double)tyes/(nrules*ninstances), ryes, nrules);
-	clear_slab();
+	if(!bits){g_loaded = old; clear_slab();}
 
 	install_rf(0);
 	do
@@ -85,23 +235,7 @@ void	build_rif()
 		}
 	}
 
-	for(i=0;i<nrules;i++)if(rule_root_utc[i])nroot++;
-	//printf("%d / %d rules may be root\n", nroot, nrules);
-
-/*
-	rule_left_filter = calloc(1, nrules);
-	rule_right_filter = calloc(1, nrules);
-	for(i=0;i<nrules;i++)
-	{
-		for(j=0;j<nrules;j++)
-		{
-			if(rule_root[j] && rf_tc[j][i])rule_left_filter[i] = 1;
-			if(rule_root[j] && rl_tc[j][i])rule_right_filter[i] = 1;
-		}
-		if(!rule_left_filter[i])printf("`%s' may not be leftmost\n", rules[i]->name);
-		if(!rule_right_filter[i])printf("`%s' may not be rightmost\n", rules[i]->name);
-	}
-*/
+	free(rule_root);
 }
 
 struct instances

@@ -2,6 +2,7 @@
 from functools import lru_cache
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 
@@ -18,7 +19,7 @@ def index_humans(path):
                  if re.search(r'\bKEYSORT\s+(?:human|count-human|mass-human)\b(?=\s|,|\])', entry))
     if not ids:
         raise ValueError('No GG entries with human KEYSORT')
-    dest = Path(__file__).resolve().parents[1] / 'build' / 'gg-human.json'
+    dest = Path(os.environ.get('ACE_EXPLORER_BUILD', Path(__file__).resolve().parents[1] / 'build')) / 'gg-human.json'
     dest.parent.mkdir(exist_ok=True)
     dest.write_text(json.dumps(ids, ensure_ascii=False), encoding='utf8')
 

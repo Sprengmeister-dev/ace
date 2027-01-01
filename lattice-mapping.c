@@ -5,6 +5,7 @@
 //#define	SHOW_OUTPUT_TOKENS
 
 #include	<wctype.h>
+#include <wchar.h>
 #include	<stdio.h>
 #include	<string.h>
 #include	<stdlib.h>
@@ -95,6 +96,81 @@ struct lattice_rule_set	*freeze_lattice_rule_set(struct lattice_rule_set	*rs)
 	return frs;
 }
 
+/* A large anchored alternation of literal words denotes a finite set.
+ * Store sorted slices of the mapped pattern, not a regex program per
+ * alternative. The single capture excludes the optional literal suffix.
+ * Anything outside this grammar is passed unchanged to Boost.Regex. */
+struct literal_word {
+	const wchar_t *start;
+	size_t length;
+};
+
+struct lattice_pattern {
+	regex_t regex;
+	struct literal_word *words;
+	size_t count;
+	const wchar_t *suffix;
+	size_t suffix_length;
+};
+
+static int compare_words(const void *x, const void *y)
+{
+	const struct literal_word *a=x, *b=y;
+	if(a->length != b->length)return a->length < b->length ? -1 : 1;
+	return wmemcmp(a->start, b->start, a->length);
+}
+
+static int compile_words(struct lattice_pattern *p, const wchar_t *pattern)
+{
+	if(wcsncmp(pattern, L"^(?:(", 5) || wcslen(pattern)<256)return 0;
+	const wchar_t *start = pattern+5;
+	int nested = !wcsncmp(start,L"(?:",3);
+	if(nested)start += 3;
+	const wchar_t *end = start;
+	size_t n=1;
+	for(;*end && *end!=L')';end++)
+	{
+		if(*end==L'|')
+		{
+			if(end==start || end[-1]==L'|')return 0;
+			n++;
+		}
+		else if(!iswalnum(*end) && *end!=L'-' && *end!=L'_')return 0;
+	}
+	if(n<2 || !*end || end[-1]==L'|' || (nested && end[1]!=L')'))return 0;
+	const wchar_t *suffix = end+1+nested, *last = suffix;
+	while(iswalnum(*last) || *last==L'-' || *last==L'_')last++;
+	if(wcscmp(last,L")$"))return 0;
+
+	p->words = calloc(n,sizeof(*p->words));
+	if(!p->words)return 0;
+	for(const wchar_t *q=start;q<=end;q++)
+		if(q==end || *q==L'|')
+		{
+			p->words[p->count++] = (struct literal_word){start,q-start};
+			start=q+1;
+		}
+	qsort(p->words,n,sizeof(*p->words),compare_words);
+	p->suffix = suffix;
+	p->suffix_length = last-suffix;
+	p->regex.re_nsub = 1;
+	return 1;
+}
+
+static int match_pattern(struct lattice_pattern *p, const wchar_t *text, regmatch_t *matches)
+{
+	if(!p->words)return regexec(&p->regex,text,p->regex.re_nsub+1,matches,0);
+	size_t len = wcslen(text);
+	if(len<=p->suffix_length)return REG_NOMATCH;
+	struct literal_word key = {text, len-p->suffix_length};
+	if(wmemcmp(text+key.length,p->suffix,p->suffix_length) ||
+	   !bsearch(&key,p->words,p->count,sizeof(key),compare_words))return REG_NOMATCH;
+	matches[0].rm_so = matches[1].rm_so = 0;
+	matches[0].rm_eo = len;
+	matches[1].rm_eo = key.length;
+	return 0;
+}
+
 void	compile_lattice_rule_set(struct lattice_rule_set	*rs)
 {
 	int	i, j, k;
@@ -103,15 +179,16 @@ void	compile_lattice_rule_set(struct lattice_rule_set	*rs)
 		for(j=0;j<rs->rules[i]->ninput+rs->rules[i]->ncontext;j++)
 		{
 			struct lattice_regex_constraints	*rec = rs->rules[i]->regex_constraints+j;
-			rec->re = calloc(sizeof(regex_t),rec->count);
+			rec->re = calloc(sizeof(*rec->re),rec->count);
 			for(k=0;k<rec->count;k++)
 			{
 				//printf("... compiling `%S'\n", rec->regexs[k]);
-				int	err = regcomp(&rec->re[k], rec->regexs[k], REGEX_FLAGS);
+				if(compile_words(&rec->re[k],rec->regexs[k]))continue;
+				int err = regcomp(&rec->re[k].regex, rec->regexs[k], REGEX_FLAGS);
 				if(err)
 				{
 					wchar_t	buf[1024];
-					regerror(err, &rec->re[k], buf, 1023);
+					regerror(err, &rec->re[k].regex, buf, 1023);
 					fprintf(stderr, "lattice-mapping-rule: while compiling `%S' for rule '%s': %S\n", rec->regexs[k], rs->rules[i]->name, buf);
 					exit(-1);
 				}
@@ -548,9 +625,9 @@ void	replace_backrefs(struct dg	*d, struct dg	*rd, struct lattice_rule	*r, struc
 				fprintf(stderr, "bad backref %s in rule '%s': no regex at that path.\n", d->xtype->name, r->name);
 				exit(-1);
 			}
-			if(cgnum >= rec->re[i].re_nsub)
+			if(cgnum >= rec->re[i].regex.re_nsub)
 			{
-				fprintf(stderr, "bad backref %s in rule '%s': asked for capture group %d (but only have %d)\n", d->xtype->name, r->name, (int)(cgnum+1), (int)(rec->re[i].re_nsub));
+				fprintf(stderr, "bad backref %s in rule '%s': asked for capture group %d (but only have %d)\n", d->xtype->name, r->name, (int)(cgnum+1), (int)(rec->re[i].regex.re_nsub));
 				exit(-1);
 			}
 			DEBUG_VERBOSE("should patch from %d path %s refid %d -- and found it (source string '%S')\n", from_which, pathstr, cgnum, mat->strings[i]);
@@ -978,16 +1055,16 @@ int	lattice_rule_matches(struct lattice	*lat, struct lattice_rule	*r, struct lat
 					return 0;
 				}
 				wchar_t	*wcopy = towide(copy);
-				regex_t	re = rec->re[j];
+				size_t nmatches = rec->re[j].regex.re_nsub+1;
 				DEBUG_VERBOSE("... comparing string '%S' against regex '%S'\n", wcopy, rec->regexs[j]);
-				regmatch_t	m[re.re_nsub+1], *M = m;
+				regmatch_t	m[nmatches], *M = m;
 				if(mats)
 				{
 					mats[i].strings[j] = freeze_wcs(wcopy);
-					mats[i].matches[j] = slab_alloc(sizeof(regmatch_t) * (re.re_nsub+1));
+					mats[i].matches[j] = slab_alloc(sizeof(regmatch_t) * (nmatches));
 					M = mats[i].matches[j];
 				}
-				int	result = regexec(&re, wcopy, re.re_nsub+1, M, 0);
+				int	result = match_pattern(&rec->re[j], wcopy, M);
 				//int	wl = wstrlen(wcopy);
 				free(wcopy);
 				if(0 == result)// && M[0].rm_so==0 && M[0].rm_eo==wl)

@@ -17,9 +17,10 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 if __package__:
-    from . import diagnostics, passive, preferences, word_classes
+    from . import ace_worker, diagnostics, passive, preferences, word_classes
     from .mrs_groups import group_readings
 else:
+    import ace_worker
     import diagnostics
     import passive
     import preferences
@@ -27,7 +28,7 @@ else:
     from mrs_groups import group_readings
 
 HERE = Path(__file__).resolve().parent
-BUILD = HERE.parent / 'build'
+BUILD = Path(os.environ.get('ACE_EXPLORER_BUILD', HERE.parent / 'build')).resolve()
 LIMIT = 500
 PORT = 8765
 IDENTITY = b'ACE Explorer / 1'
@@ -188,6 +189,9 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
     hints = []
     text = sentence
     env = dict(os.environ, LC_ALL='en_US.UTF-8')
+    oneshot = rank or estimate or os.environ.get('ACE_EXPLORER_ONESHOT') == '1'
+    if oneshot:
+        ace_worker.worker.close()
     if estimate:
         # Use the same grammar tokenizer as the first attempt, including
         # punctuation and original character offsets. ACE -E exits 255 even
@@ -199,9 +203,12 @@ def parse(sentence, rank=None, estimate=False, strict_case=True, spelling='CH', 
         if not text or tokens.returncode not in (0, 255):
             raise RuntimeError("Keine sichere Zuordnung der Wortarten möglich.")
         cmd.append('-y')
-    proc = subprocess.run(cmd, input=text+'\n', capture_output=True,
-                          timeout=max(1, 45 - (time.monotonic() - start)),
-                          encoding='utf8', env=env)
+    timeout = max(1, 45 - (time.monotonic() - start))
+    if oneshot:
+        proc = subprocess.run(cmd, input=text+'\n', capture_output=True,
+                              timeout=timeout, encoding='utf8', env=env)
+    else:
+        proc = ace_worker.worker.run(cmd, text, env, timeout)
     elapsed = round((time.monotonic() - start) * 1000)
     skipped = proc.returncode == 255 and proc.stdout.startswith('SKIP: ')
     if ((proc.returncode and not skipped) or

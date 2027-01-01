@@ -80,6 +80,8 @@ void	clear_slab()
 	// Lexical edges are processed before clear_chart(). Invalidate
 	// references at the lifetime boundary of the underlying storage.
 	reset_chart_vectors();
+	extern void reset_chart_templates(void);
+	reset_chart_templates();
 
 	if(freeze_next)
 	{
@@ -963,7 +965,12 @@ void enable_packing(int how)
 	else if(how==2)unify_restrictor = generating_packing;
 }
 
+/* The compiled QC path walker calls this for each step. In a binary
+ * preview the graph still contains the arcs that finalize_tmp would
+ * have erased. Never expose those to the vector. */
+int projected_qc;
 struct dg	*noninline_dg_hop(struct dg	*d, int	f)
 {
+	if(projected_qc && unify_restrictor && unify_restrictor[f])return NULL;
 	return dg_hop(d, f);
 }

@@ -1,3 +1,6 @@
+int check_chart_plan(void);
+void prepare_root_filter(void);
+void freeze_root_filter(void);
 int			load_frozen_grammar(char	*path);
 int			setup_save_frozen_grammar(char	*path);
 int			load_grammar();

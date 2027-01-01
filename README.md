@@ -14,6 +14,7 @@ brew install gcc@14 boost
 git clone --depth 1 --branch gg-1337 https://github.com/Sprengmeister-dev/gg.git build/gg
 python3 explorer/passive.py build/gg/lexicon.tdl
 build/ace -g build/gg/ace/config.parse.tdl -G build/gg.dat
+build/ace -g build/gg.dat --check-chart-plan
 echo 'Der Hund schläft.' | build/ace -g build/gg.dat -T
 python3 apple-silicon/test.py --benchmark
 ```
@@ -335,7 +336,7 @@ accepted the same 169 inputs and rejected the other 77.
 In packed parsing, ordinary binary syntax rules still unify with their
 first daughter and run the cycle check and packing restrictor. ACE saves
 the quick-check vector and the information needed to replay that step,
-then releases the temporary feature graph. When a second daughter gets
+without first copying the projected graph. When a second daughter gets
 past the filters, ACE reconstructs the graph once and keeps it for later
 attempts. This trades extra unifications for less memory in the chart.
 Explicit hyperactive rules retain their own strategy. Lexical rules,
@@ -359,9 +360,9 @@ equivalence for other inputs or grammars.
 
 The non-interactive parser clears its sentence arena **before** reading
 the next line. ACE retains at most 16 one-MiB slabs for reuse. LUI still
-keeps the previous chart available for inspection. A direct-mapped table
-of 8,192 slots shares immutable chart quick-check vectors only after an
-exact comparison. The table is cleared with the arena, before lexical
+keeps the previous chart available for inspection. A two-way cache
+with 8,192 sets shares immutable chart quick-check vectors only after
+an exact comparison. The table is cleared with the arena, before lexical
 processing can access a pointer from the previous sentence.
 
 During enumeration ACE recycles detached agenda nodes and rejected
@@ -392,9 +393,10 @@ diagnostic uses a longer timeout than the coverage benchmark.
 On development ID 17669, macOS `/usr/bin/time -l` reported peak RSS
 of 953,450,496 versus 575,160,320 bytes (2.48 versus 2.60 s elapsed).
 In a separate persistent process, after a short warm-up and that same
-sentence, idle RSS was 933,872 versus 355,392 KiB. The Explorer starts
-a fresh process for each request, so only the peak measurement applies
-to that usage pattern. These are single-example observations.
+sentence, idle RSS was 933,872 versus 355,392 KiB. These are single-example
+observations from the earlier one-process-per-request Explorer. The
+current Explorer reuses ACE for ordinary requests. See the [startup,
+memory and throughput measurements](apple-silicon/PERFORMANCE.md).
 
 The Explorer caches only one key and byte offset per 128 TSV entries.
 It reads the blocks requested by the current predicates. An unsorted

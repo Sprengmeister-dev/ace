@@ -43,7 +43,7 @@ struct lattice_rule
 		int	count;
 		struct path	*paths;
 		wchar_t	**regexs;
-		regex_t	*re;
+		struct lattice_pattern *re;
 	}	*regex_constraints;
 	int	nposition_constraints;
 	struct lattice_position_constraint
